@@ -238,7 +238,7 @@ class _Relation:
         return [s for s in rest if head.near([s])]
 
     def _end_of(self, head: _Head) -> int:
-        """선 끝 모양 head가 얹힌 끝 구간이 path에서 몇 번째인지."""
+        """선 끝 모양 head가 얹힌 끝 구간의 path 번호(0부터)."""
         return 0 if math.dist(head.tip, self.points[0]) <= LINE_EPS else len(self.path) - 1
 
     def bent_beside(self, head: _Head, hit: tuple[Segment, ...]) -> bool:

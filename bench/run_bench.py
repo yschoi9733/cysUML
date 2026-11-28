@@ -319,7 +319,7 @@ def read_events(lines) -> list[dict]:
 
 def draw_uses(events: list[dict], tool: str | None = None) -> list[tuple[str, dict]]:
     """그린 순서대로 (tool_use id, 보낸 그림 입력)을 낸다. tool을 주면 그 문제의 도구 호출만(허락하지 않은 도구 호출은
-    그린 것이 아니다), 안 주면 cysUML 그리기 도구 호출을 모두 센다."""
+    그린 것이 아니다), 안 주면 cysUML 그리기 도구 호출을 모두 낸다."""
     uses = []
     for ev in events:
         if ev.get("type") != "assistant":

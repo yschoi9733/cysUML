@@ -656,7 +656,7 @@ def nested_diagram(seed):
     lifelines = [x for x in names if x not in actors]
     later = rnd.sample(lifelines, rnd.randint(0, min(2, len(names) - 2, len(lifelines))))
     alive = [x for x in names if x not in later]
-    waiting = []  # (불린 쪽, 부른 쪽) — 대답할 순서대로 쌓인다
+    waiting = []  # (불린 쪽, 부른 쪽) — 부른 순서대로 쌓이고 맨 뒤부터 대답한다
     messages = []
     for _ in range(rnd.randint(1, 18)):
         pending = [x for x in later if x not in alive]
