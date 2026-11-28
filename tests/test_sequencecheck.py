@@ -408,7 +408,7 @@ def test_arrowhead_over_a_bar_of_another_lifeline_is_caught(base):
 
 def test_report_crossings_must_be_named():
     with pytest.raises(TypeError):
-        K.Report((), (), (1, 1), (1, 1), 1.0)  # 옛 차례(failures, crossings, size, …)로 부르면 조용히 틀리는 대신 멈춘다
+        K.Report((), (), (1, 1), (1, 1), 1.0)  # 옛 순서(failures, crossings, size, …)로 부르면 조용히 틀리는 대신 멈춘다
 
 
 def test_message_line_on_a_frame_line_is_caught_without_bars_nearby():
@@ -644,7 +644,7 @@ def random_diagram(seed):
 
 
 def nested_diagram(seed):
-    """실제 교류도처럼, 불린 쪽이 일하는 동안 더 부르고 부른 차례를 거슬러 돌려주는 입력. 맨 앞 참여자는 액터이기 쉽고, 불린
+    """실제 교류도처럼, 불린 쪽이 일하는 동안 더 부르고 부른 순서를 거슬러 돌려주는 입력. 맨 앞 참여자는 액터이기 쉽고, 불린
     액터도 대답하기도 한다."""
     rnd = random.Random(seed)
     word = lambda: rnd.choice(WORDS)  # noqa: E731
@@ -656,7 +656,7 @@ def nested_diagram(seed):
     lifelines = [x for x in names if x not in actors]
     later = rnd.sample(lifelines, rnd.randint(0, min(2, len(names) - 2, len(lifelines))))
     alive = [x for x in names if x not in later]
-    waiting = []  # (불린 쪽, 부른 쪽) — 대답할 차례대로 쌓인다
+    waiting = []  # (불린 쪽, 부른 쪽) — 대답할 순서대로 쌓인다
     messages = []
     for _ in range(rnd.randint(1, 18)):
         pending = [x for x in later if x not in alive]
@@ -756,7 +756,7 @@ def looping_diagram(seed):
 
 
 def messages_of(seq):
-    """(보내는 쪽, 받는 쪽, 종류) 차례를 메시지로 — 호출·만들기와 반환 둘에 하나는 글자를 단다."""
+    """(보내는 쪽, 받는 쪽, 종류) 목록을 메시지로 — 호출·만들기와 반환 둘에 하나는 글자를 단다."""
     return [{"from": s, "to": t, "kind": k, **({"name": WORDS[(i * 5) % len(WORDS)]} if k != "reply" or i % 2 else {})}
             for i, (s, t, k) in enumerate(seq)]
 

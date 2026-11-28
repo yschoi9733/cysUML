@@ -238,7 +238,7 @@ def parse_flow(spec: Spec, data: Any) -> Diagram:
     diagram = B.parse(spec, data)
     shape_of = {e.key: spec.shapes[e.kind] for e in diagram.boxes}
     problems = []
-    for i, r in enumerate(diagram.relations):  # 읽기가 통과했으면 관계는 입력 차례 그대로 다 있다
+    for i, r in enumerate(diagram.relations):  # 읽기가 통과했으면 관계는 입력 순서 그대로 다 있다
         path, label = _at("relations", i), spec.relations[r.kind].label
         said = f"{label}{josa(label, '은', '는')}"
         if isinstance(shape_of[r.target], StartShape):

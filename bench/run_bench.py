@@ -318,7 +318,7 @@ def read_events(lines) -> list[dict]:
 
 
 def draw_uses(events: list[dict], tool: str | None = None) -> list[tuple[str, dict]]:
-    """그린 차례대로 (tool_use id, 보낸 그림 입력)을 낸다. tool을 주면 그 문제의 도구 호출만(허락하지 않은 도구 호출은
+    """그린 순서대로 (tool_use id, 보낸 그림 입력)을 낸다. tool을 주면 그 문제의 도구 호출만(허락하지 않은 도구 호출은
     그린 것이 아니다), 안 주면 cysUML 그리기 도구 호출을 모두 센다."""
     uses = []
     for ev in events:
@@ -339,7 +339,7 @@ def init_event(events: list[dict]) -> dict:
 
 
 def mcp_status(events: list[dict]) -> str | None:
-    """시작 이벤트에 적힌 cysUML MCP 서버 상태(connected 등). 서버가 안 붙으면 그린 차례가 0인 평범한 불합격처럼 보인다."""
+    """시작 이벤트에 적힌 cysUML MCP 서버 상태(connected 등). 서버가 안 붙으면 한 번도 그리지 않은 평범한 불합격처럼 보인다."""
     init = init_event(events)
     if not init:
         return None
@@ -396,8 +396,8 @@ def build_row(meta: dict, lines, tool: str, spec: dict, timed_out: bool) -> dict
         row["duration_s"] = row["wall_s"]
     seq = row["verdicts"].split()
     last = (seq or [""])[-1]
-    # 결과가 정해졌다: 합격했거나, 지시한 10번을 다 그려 10번째까지 답을 받았다(고장 난 호출도 그린 횟수에 든다 — 첫 합격
-    # 차례와 같은 셈). 10번째가 답을 기다리던 중이면 아직 정해지지 않았다
+    # 결과가 정해졌다: 합격했거나, 지시한 10번을 다 그려 10번째까지 답을 받았다(고장 난 호출도 그린 횟수에 든다 — 첫 합격이
+    # 몇 번째 그림인지 셀 때와 같다). 10번째가 답을 기다리던 중이면 아직 정해지지 않았다
     used_up = len(seq) >= MAX_DRAWS and seq[MAX_DRAWS - 1] != "missing"
     if row["passed"] or used_up:
         why = "timeout" if timed_out else None
@@ -411,7 +411,7 @@ def build_row(meta: dict, lines, tool: str, spec: dict, timed_out: bool) -> dict
         why = "api_error"
     elif not row["draws"] and not row["tool_ready"]:  # 그림 도구 없이 끝났다
         why = (f"mcp_failed: {row['mcp']}" if row["mcp"] else "no_init") + (" (timeout)" if timed_out else "")
-    elif last in ("mcp_error", "tool_error"):  # 그리는 도중 MCP 서버가 끊기거나 cysUML 도구가 예외를 내 그 차례로 끝났다
+    elif last in ("mcp_error", "tool_error"):  # 그리는 도중 MCP 서버가 끊기거나 cysUML 도구가 예외를 내 실행이 끝났다
         why = ("mcp_failed: during run" if last == "mcp_error" else "tool_error") + (" (timeout)" if timed_out else "")
     elif timed_out:  # 그리기 전이면 API가 멈춘 것과 가를 수 없어 빼고, 한 번이라도 그렸으면 모델의 불합격으로 센다
         why = "timeout" if row["draws"] else "no_answer (timeout)"
@@ -441,7 +441,7 @@ def counts_as_pass(first_pass: int | None) -> bool:
 
 
 def parse_stream(lines, tool: str | None = None, spec: dict | None = None) -> dict:
-    """spec(문제)을 주면, 검사에 합격했어도 문제를 바꿔 그린 차례(요소·관계를 빼거나 더하거나 바꿈)는 changed로 적고
+    """spec(문제)을 주면, 검사에 합격했어도 문제를 바꿔 그린 그림(요소·관계를 빼거나 더하거나 바꿈)은 changed로 적고
     합격으로 치지 않는다."""
     events = read_events(lines)
     uses = draw_uses(events, tool)

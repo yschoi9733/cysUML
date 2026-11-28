@@ -157,7 +157,7 @@ def test_mcp_error_then_more_draws_is_measured():
     # MCP가 잠깐 끊긴 뒤에도 계속 그렸으면 모델을 잰 실행이다
     tool, spec = bench.load_problem("order")
     events = [INIT, *_draws(spec, [FAIL, "MCP error -32001: Request timed out", FAIL])]
-    events[4]["message"]["content"][0]["is_error"] = True  # 두 번째 차례의 도구 결과
+    events[4]["message"]["content"][0]["is_error"] = True  # 두 번째 그림의 도구 결과
     row = bench.build_row({"model": "m", "effort": "high", "problem": "order", "run": 1, "exit": 0, "wall_s": 9.0},
                           [json.dumps(e) for e in [*events, ENDED]], tool, spec, False)
     assert row["verdicts"] == "fail mcp_error fail" and bench.is_measured(row["subtype"])
@@ -175,7 +175,7 @@ def test_timeout_before_any_draw_is_not_measured_even_after_text():
 def test_tool_exception_and_internal_crash_are_not_the_models_failure():
     tool, spec = bench.load_problem("order")
     meta = {"model": "m", "effort": "high", "problem": "order", "run": 1, "exit": 0, "wall_s": 9.0}
-    # cysUML 도구가 예외를 내 그 차례로 끝났다
+    # cysUML 도구가 예외를 내 실행이 끝났다
     events = [INIT, *_draws(spec, [FAIL, "Error executing tool draw_class_diagram: KeyError 'x'"])]
     events[-1]["message"]["content"][0]["is_error"] = True
     row = bench.build_row(meta, [json.dumps(e) for e in [*events, ENDED]], tool, spec, False)

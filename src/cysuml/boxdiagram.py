@@ -519,7 +519,7 @@ class HeadMark:
 @dataclass(frozen=True)
 class DrawnRelation:
     """관계 하나를 그린 기록: 선(line), 선 끝 모양(heads — 칠한 모양은 Polygon, 열린 모양은 Line)과 그 이름·끝 점(marks — heads
-    차례로), 선 글자(labels — PlacedRelation.labels 차례로, 글자마다 줄마다의 기록)."""
+    순서로), 선 글자(labels — PlacedRelation.labels 순서로, 글자마다 줄마다의 기록)."""
 
     line: Line
     heads: tuple[Union[Line, Polygon], ...]
@@ -529,7 +529,7 @@ class DrawnRelation:
 
 @dataclass(frozen=True)
 class Drawing:
-    """drawn은 관계마다(layout.relations 차례) 그린 기록이다 — 검사가 그림판 기록을 거꾸로 짚어 찾지 않게 넘긴다. notices는
+    """drawn은 관계마다(layout.relations 순서) 그린 기록이다 — 검사가 그림판 기록을 거꾸로 짚어 찾지 않게 넘긴다. notices는
     읽기에서 나온 표기 규칙 알림(Diagram.notices)이다."""
 
     canvas: Canvas
@@ -872,7 +872,7 @@ def _room(p: Point, q: Point, box: T.Box) -> float:
 
 
 def _steps(points: tuple[Point, ...], box: T.Box) -> Iterator[tuple[int, int, list[float]]]:
-    """이름 글자를 선을 따라 옮길 구간을 길이 차례로 (차례, 구간 번호, 가운데에서 옮길 거리들)로 낸다. 거리는 NAME_STEP씩이고, 글자
+    """이름 글자를 선을 따라 옮길 구간을 길이 순서로 (순서, 구간 번호, 가운데에서 옮길 거리들)로 낸다. 거리는 NAME_STEP씩이고, 글자
     상자(box — 가운데가 원점)가 구간 안에 드는 것만이다(_room). 가운데에도 글자가 들지 않는 구간은 내지 않는다."""
     for n, k in enumerate(_segments_by_length(points)):
         p, q = points[k], points[k + 1]
@@ -889,8 +889,8 @@ def _far(box: T.Box) -> float:
 
 def slide_spots(points: tuple[Point, ...], lines: tuple[str, ...]) -> Iterator[tuple[T.Box, list[list[Point]]]]:
     """이름 글자를 선 옆에서 선을 따라 옮길 때(옮기는 조건은 _Spots.pick_name) 더 볼 자리를 구간마다 (띠, 묶음들)로 낸다. 묶음은
-    가운데에서 가까운 것부터다 — 가장 긴 구간은 가운데에서 양쪽으로 NAME_STEP씩 옮긴 자리마다 선 양옆 둘(진행 방향 앞쪽·뒤쪽 차례로
-    네 자리가 한 묶음), 그다음 구간도 길이 차례로 그 가운데(두 자리)부터 같게 낸다. 구간마다 낸 자리의 글자는 그 구간 옆을 벗어나지
+    가운데에서 가까운 것부터다 — 가장 긴 구간은 가운데에서 양쪽으로 NAME_STEP씩 옮긴 자리마다 선 양옆 둘(진행 방향 앞쪽·뒤쪽 순서로
+    네 자리가 한 묶음), 그다음 구간도 길이 순서로 그 가운데(두 자리)부터 같게 낸다. 구간마다 낸 자리의 글자는 그 구간 옆을 벗어나지
     않는다(_steps). 띠는 그 구간 묶음들의 흰 바탕을 다 덮는 상자다."""
     box = lines_box(0, 0, lines)
     # 글자 가운데는 선에서 (원점에서 가장 먼 모서리까지) + NAME_GAP 안이고, 흰 바탕은 그 가운데에서 다시 그만큼 + LABEL_CLEAR 안이다
@@ -905,7 +905,7 @@ def slide_spots(points: tuple[Point, ...], lines: tuple[str, ...]) -> Iterator[t
 def on_spots(points: tuple[Point, ...], lines: tuple[str, ...]) -> Iterator[tuple[int, T.Box, list[list[Point]]]]:
     """이름 글자를 그 관계의 선 위에 얹은 채 선을 따라 옮길 때(_Spots.pick_on_line) 더 볼 자리를 구간마다 (구간 번호, 띠, 묶음들)로
     낸다. 글자 가운데는 선 위다. 묶음은 가운데에서 가까운 것부터다 — 가장 긴 구간은 가운데에서 NAME_STEP씩 진행 방향(from→to)
-    앞쪽·뒤쪽으로 옮긴 두 자리가 한 묶음, 그다음 구간도 길이 차례로 그 가운데(한 자리)부터 같게 낸다. 구간마다 낸 자리의 글자는 그
+    앞쪽·뒤쪽으로 옮긴 두 자리가 한 묶음, 그다음 구간도 길이 순서로 그 가운데(한 자리)부터 같게 낸다. 구간마다 낸 자리의 글자는 그
     구간을 벗어나지 않는다(_steps). 띠는 그 구간 묶음들의 글자 상자를 NAME_GAP만큼 넓혀 다 덮는 상자다."""
     box = lines_box(0, 0, lines)
     far = _far(box)
@@ -1028,7 +1028,7 @@ class _Spots:
         self.passed = False  # 여유 있는 빈 자리를 고르느라 앞선 빈 자리를 지나친 적이 있다
 
     def _slid(self, tries: Iterable[tuple[_Best, Optional[int]]]) -> Optional[tuple[_Best, Optional[int]]]:
-        """선을 따라 본 묶음들(on_spots·slide_spots가 낸 차례 — 가장 긴 구간의 가운데에서 바깥쪽으로, 그다음 구간들)마다의 (가장 나은
+        """선을 따라 본 묶음들(on_spots·slide_spots가 낸 순서 — 가장 긴 구간의 가운데에서 바깥쪽으로, 그다음 구간들)마다의 (가장 나은
         자리, 얹은 구간 번호) 가운데 옮겨 갈 것. roomy면 여유 있는 빈 자리(_Best.roomy)가 처음 나온 것, 그런 자리가 없으면 빈 자리가
         처음 나온 것이다 — 요소에 막혀 옮긴 글자가 그 요소를 막 비킨 자리에 붙지 않게 한다. roomy가 아니면 빈 자리가 처음 나온 것이다."""
         first = None
@@ -1109,7 +1109,7 @@ class _Spots:
     def pick_name(self, lines: tuple[str, ...], points: tuple[Point, ...], avoid: Obstacles,
                   slide: bool = True, wide: bool = True) -> tuple[Point, bool, bool]:
         """이름 글자 자리와, 선을 따라 옮겼는지와, 좁은 조건이라면 옮기지 않았을 이름인지. 가운데 후보 둘이 다 빈 자리가 아니면(wide가
-        아니면 둘 다 피할 것에 걸리면 — 좁은 조건) slide일 때 선을 따라 더 본 자리(slide_spots)를 구간마다 묶음 차례로 보아 _slid가
+        아니면 둘 다 피할 것에 걸리면 — 좁은 조건) slide일 때 선을 따라 더 본 자리(slide_spots)를 구간마다 묶음 순서로 보아 _slid가
         고른 묶음(roomy면 여유 있는 빈 자리가 처음 나온 묶음, 없으면 빈 자리가 처음 나온 묶음)의 가장 나은 자리로 옮기고, 빈 자리가
         없으면 가운데 후보에 둔다. 피할 것만 비키고 선에 닿는 자리로는 옮기지 않는다 — 선 여러 개에 닿아 불합격이 늘 수 있다."""
         best = self._best(lines, name_spots(points, lines), avoid)
@@ -1127,7 +1127,7 @@ class _Spots:
     def pick_on_line(self, lines: tuple[str, ...], points: tuple[Point, ...], avoid: Obstacles, owner: object,
                      slide: bool = True, show: tuple[float, float] = (0.0, 0.0)) -> Optional[tuple[Point, int, bool]]:
         """이름 글자를 그 관계(owner)의 선 위에 얹을 자리와, 얹은 구간 번호와, 선을 따라 옮겼는지. 선 위 가운데 자리(가장 긴 구간의
-        가운데)가 빈 자리가 아니면 slide일 때 선을 따라 더 본 자리(on_spots)를 구간마다 묶음 차례로 보아 _slid가 고른 묶음(roomy면
+        가운데)가 빈 자리가 아니면 slide일 때 선을 따라 더 본 자리(on_spots)를 구간마다 묶음 순서로 보아 _slid가 고른 묶음(roomy면
         여유 있는 빈 자리가 처음 나온 묶음, 없으면 빈 자리가 처음 나온 묶음)의 가장 나은 자리로 옮기고, 빈 자리가 끝내 없으면 놓지 않고 None을
         돌려준다(그 이름은 선 옆에 놓는다). slide가 아니면 빈 자리가 아니어도 선 위 가운데 자리에 둔다 — 다만 글자 상자를
         LABEL_CLEAR만큼 넓힌 것을 구간 방향으로 비춘 폭이 가장 긴 구간 안에 들지 않으면(_room) None이다. 구간을 넘친 글자의 흰
@@ -1379,12 +1379,12 @@ def _flat(p: PlacedBox, x: float, side: int) -> bool:
 
 
 def trunk_kinds(spec: Spec) -> tuple[str, ...]:
-    """공유 줄기를 받는 관계 종류(도구가 받는 차례)."""
+    """공유 줄기를 받는 관계 종류(도구가 받는 순서)."""
     return tuple(k for k, t in spec.relations.items() if t.trunk)
 
 
 def split_kinds(spec: Spec) -> tuple[str, ...]:
-    """종류마다 향하는 점을 나눌 공유 줄기 관계 종류 둘(도구가 받는 차례 — 이 차례로 왼쪽부터 점을 둔다). 공유 줄기 종류를 둘 받고
+    """종류마다 향하는 점을 나눌 공유 줄기 관계 종류 둘(도구가 받는 순서 — 이 순서로 왼쪽부터 점을 둔다). 공유 줄기 종류를 둘 받고
     둘 다 끝 모양이 삼각형인 도구만 나누고, 그 밖이면 빈 튜플이다 — 셋 이상의 요령은 relations 인자 설명에 쓰지 않았고, 좁은 모양 판정
     (AIM_EDGE·_flat)은 삼각형 크기로 셈한다."""
     kinds = trunk_kinds(spec)
@@ -1431,7 +1431,7 @@ def kind_aim(label: str, x: str, y: str) -> str:
 def layout(diagram: Diagram) -> Layout:
     """요소 크기, 선의 점들, 선 글자 자리를 잡는다. 선을 그을 수 없는 배치면(꺾는 점이 요소 안이다, 두 요소가 겹치거나
     맞닿았다, 끝 구간이 끝 모양보다 짧다 등) 모두 모아 InputError. 선 글자는 관계 순서대로 이름 → from 다중도 → to 다중도
-    차례로 놓고, 앞서 놓은 글자를 뒤 글자가 피한다(_labels). 이름은 그 관계의 선 위에 얹는다(선 위 배치) — 선 위에 빈 자리가 없는
+    순서로 놓고, 앞서 놓은 글자를 뒤 글자가 피한다(_labels). 이름은 그 관계의 선 위에 얹는다(선 위 배치) — 선 위에 빈 자리가 없는
     이름과 같은 요소로 돌아오는 고리 선의 이름은 선 옆에 놓는다. 선 위 배치에 걸린 것이 있으면 이름을 모두 선 옆에 놓은 배치(선 옆
     배치, _beside_layout)로도 놓아 보고, 그림 전체의 (걸린 것의 수, 피할 것에 걸린 글자 수)가 선 위 배치 쪽이 더 크면 선 옆 배치를
     쓴다(둘 다 같으면 선 위 배치) — 얹은 이름이 뒤 관계의 글자가 쓸 자리를 차지해 뒤 글자가 밀리면 선 위에 얹어 더 나빠질 수 있다.
@@ -1563,7 +1563,7 @@ def _labels(spots: _Spots, bare: list[PlacedRelation], placed: tuple[PlacedBox, 
 
 def _relation_labels(spots: _Spots, r: Relation, owner: str, points: tuple[Point, ...], avoid: Obstacles,
                      show: tuple[float, float], slide: bool, wide: bool, on: bool) -> tuple[list[Label], bool, bool]:
-    """관계 하나의 선 글자를 이름 → from 다중도 → to 다중도 차례로 놓는다. 이름을 선을 따라 옮겼는지와, 좁은 조건이라면 옮기지 않았을
+    """관계 하나의 선 글자를 이름 → from 다중도 → to 다중도 순서로 놓는다. 이름을 선을 따라 옮겼는지와, 좁은 조건이라면 옮기지 않았을
     이름인지도 돌려준다(pick_name). on이면 이름을 그 관계의 선 위에 얹고(pick_on_line), 얹을 빈 자리가 없으면 선 옆에 놓는다. 같은
     요소로 돌아오는 고리 선의 이름은 늘 선 옆에 놓는다 — 고리는 짧은 구간 셋 이상이라 얹으면 고리 모양을 가린다."""
     labels = []
@@ -1589,7 +1589,7 @@ def _relation_labels(spots: _Spots, r: Relation, owner: str, points: tuple[Point
 
 def _draw_relation(c: Canvas, r: PlacedRelation, t: RelationType, by_key: Mapping[str, PlacedBox]
                    ) -> tuple[Line, tuple[Union[Line, Polygon], ...], tuple[HeadMark, ...]]:
-    """선과 선 끝 모양(from 쪽, to 쪽 차례)을 그리고 그 기록과 끝 모양마다의 이름·끝 점을 돌려준다. 끝 모양은 끝 요소가 향하게 한
+    """선과 선 끝 모양(from 쪽, to 쪽 순서)을 그리고 그 기록과 끝 모양마다의 이름·끝 점을 돌려준다. 끝 모양은 끝 요소가 향하게 한
     점(_route가 선 끝을 낸 점)도 받는다."""
     pts, o, rel = r.points, r.owner, r.relation
     first, last = r.start, r.aim or by_key[rel.target].anchor
@@ -1619,7 +1619,7 @@ def _draw_label(c: Canvas, lab: Label, owner: str) -> tuple[Text, ...]:
 
 
 def draw(diagram: Diagram, scale: float = SCALE) -> Drawing:
-    """안에 다른 요소를 품은 요소(겉에서 안으로) → 선 → 안에 다른 요소가 없는 요소 → 선 글자 차례로 그린다. 요소를 선 뒤에
+    """안에 다른 요소를 품은 요소(겉에서 안으로) → 선 → 안에 다른 요소가 없는 요소 → 선 글자 순서로 그린다. 요소를 선 뒤에
     그려 선 끝의 화살촉이 요소 테두리 밑으로 들어가고, 품은 요소는 선 앞에 그려 흰 바탕이 안쪽 선을 덮지 않는다. 선 글자는 흰
     바탕을 깔아 맨 위에 쓴다(_draw_label) — 선 위에 얹은 이름은 그 바탕 뒤로 선이 끊긴다."""
     lay = layout(diagram)

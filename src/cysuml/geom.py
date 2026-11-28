@@ -449,7 +449,7 @@ class RectBorder(Border):
 
 
 class PolygonBorder(Border):
-    """볼록 다각형. 꼭짓점 차례는 어느 쪽으로 돌아도 된다."""
+    """볼록 다각형. 꼭짓점 순서는 어느 쪽으로 돌아도 된다."""
 
     def __init__(self, points: Iterable[Point], empty: bool = False):
         pts = _distinct(tuple((float(x), float(y)) for x, y in points))

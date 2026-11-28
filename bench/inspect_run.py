@@ -1,6 +1,6 @@
-"""실행 하나(stream.jsonl)의 인증 출처·모델별 토큰·그린 차례마다의 검사 결과 앞 세 줄을 보여 준다.
+"""실행 하나(stream.jsonl)의 인증 출처·모델별 토큰·그림마다의 검사 결과 앞 세 줄을 보여 준다.
 
-이벤트를 읽고 그린 차례를 세는 법과 그 실행의 도구를 찾는 법(run_tool)은 run_bench.py의 것을 그대로 쓴다(도구를 못 찾으면
+이벤트를 읽고 그린 횟수를 세는 법과 그 실행의 도구를 찾는 법(run_tool)은 run_bench.py의 것을 그대로 쓴다(도구를 못 찾으면
 cysUML 그리기 도구 호출을 모두 센다).
 """
 import sys
@@ -12,7 +12,7 @@ stream = Path(sys.argv[1])
 events = read_events(stream.read_text(encoding="utf-8").split("\n"))
 tool = run_tool(stream.parent)
 if tool is None:
-    print("알림: 이 실행의 도구를 알 수 없어 cysUML 그리기 도구 호출을 모두 그린 차례로 센다(results.csv의 draws와 다를 수 있다)")
+    print("알림: 이 실행의 도구를 알 수 없어 cysUML 그리기 도구 호출을 모두 그린 횟수로 센다(results.csv의 draws와 다를 수 있다)")
 
 init = init_event(events)
 if init:

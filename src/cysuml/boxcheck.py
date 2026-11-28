@@ -2,7 +2,7 @@
 
 불합격은 문서에 못 넣는 그림이다 — 선(선 끝 모양 포함)이 요소·글자·다른 선을 가로지르거나 그것들에 붙어 한데
 보이는 것, 요소나 글자끼리 겹치는 것이다. 관계 이름은 자리 잡기가 그 관계의 선 위에 얹고(boxdiagram), 이름이 얹힌 그 선
-구간은 이름을 지나도 된다. 종류는 KINDS에 낸 차례대로 있다. 선끼리 엇갈린 곳, 읽기에서 나온 표기 규칙 알림, 그림
+구간은 이름을 지나도 된다. 종류는 KINDS에 낸 순서대로 있다. 선끼리 엇갈린 곳, 읽기에서 나온 표기 규칙 알림, 그림
 크기는 알림으로만 준다.
 상속·실체화처럼 공유 줄기를 받는 관계에서 자식 여럿의 선이 한 줄기로 부모의 한 삼각형에 모이는 것은 포개짐으로도, 선 끝
 모양에 닿는 것으로도 치지 않는다. 공유 줄기처럼 여러 선이 한 자리에 겹쳐 그려진 곳이 걸리면 한 항목으로 묶어 알린다.
@@ -38,7 +38,7 @@ HEAD_HIDE = 2  # 선 끝 모양이 그 끝의 요소 안으로 이만큼 넘게 
 OWN_MARGIN = 0.5  # 같은 선의 끝에 단 삼각형·마름모는 선이 그 안쪽으로 이만큼 넘게 들어가야 지난 것으로 본다(테두리에 닿거나 따라가면 이어진 것)
 
 ROLES = {"name": "이름", "from_multiplicity": "from 쪽 다중도", "to_multiplicity": "to 쪽 다중도"}
-KINDS = (  # 불합격 종류(이 차례로 낸다)
+KINDS = (  # 불합격 종류(이 순서로 낸다)
     "box_overlap",  # 요소끼리 겹치거나 붙었다(품고 품긴 사이는 빼고)
     "inner_off_area",  # 안의 요소가 바깥 요소의 칸(안의 요소를 두는 곳) 밖으로 나가거나 테두리·이름 칸에 붙었다
     "line_through_box",  # 선이 양 끝도 아니고 끝을 품지도 않은 요소를 지나거나 붙어 지나간다
@@ -238,7 +238,7 @@ class _Relation:
         return [s for s in rest if head.near([s])]
 
     def _end_of(self, head: _Head) -> int:
-        """선 끝 모양 head가 얹힌 끝 구간의 차례(path)."""
+        """선 끝 모양 head가 얹힌 끝 구간의 순서(path)."""
         return 0 if math.dist(head.tip, self.points[0]) <= LINE_EPS else len(self.path) - 1
 
     def bent_beside(self, head: _Head, hit: tuple[Segment, ...]) -> bool:
@@ -330,7 +330,7 @@ def _parts(segments: Iterable[Segment], rect: Box) -> list[Segment]:
 
 
 def _same(a: Any, b: Any) -> bool:
-    """두 열쇠가 같은지 — 수는 PLACE_EPS 안이면 같다(계산 차례에 따른 오차나 반올림 경계로 한 자리가 갈리지 않게)."""
+    """두 열쇠가 같은지 — 수는 PLACE_EPS 안이면 같다(계산 순서에 따른 오차나 반올림 경계로 한 자리가 갈리지 않게)."""
     if isinstance(a, tuple) and isinstance(b, tuple):
         return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
     if isinstance(a, float) and isinstance(b, float):
@@ -339,7 +339,7 @@ def _same(a: Any, b: Any) -> bool:
 
 
 class _Places:
-    """열쇠가 _same인 항목을 한 자리로 모은다(입력 차례를 지킨다)."""
+    """열쇠가 _same인 항목을 한 자리로 모은다(입력 순서를 지킨다)."""
 
     def __init__(self) -> None:
         self.items: list[tuple[Any, Any]] = []
@@ -745,7 +745,7 @@ def _lines_through_labels(relations: list[_Relation], labels: list[_Label], w: W
     for k, lab in enumerate(labels):
         wide = grow(lab.box, TEXT_CLEARANCE)
         for r in relations:
-            segments = r.segments  # 관계선 구간(path 차례) 다음에 선 끝 모양 테두리
+            segments = r.segments  # 관계선 구간(path 순서) 다음에 선 끝 모양 테두리
             if r is lab.relation and lab.segment is not None:
                 segments = segments[:lab.segment] + segments[lab.segment + 1:]
             if meets(r.bounds, wide) and (parts := _parts(segments, wide)):
