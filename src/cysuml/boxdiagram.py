@@ -872,8 +872,9 @@ def _room(p: Point, q: Point, box: T.Box) -> float:
 
 
 def _steps(points: tuple[Point, ...], box: T.Box) -> Iterator[tuple[int, int, list[float]]]:
-    """이름 글자를 선을 따라 옮길 구간을 길이 순서로 (길이 순위(가장 긴 구간이 0), 구간 번호, 가운데에서 옮길 거리들)로 낸다. 거리는 NAME_STEP씩이고, 글자
-    상자(box — 가운데가 원점)가 구간 안에 드는 것만이다(_room). 가운데에도 글자가 들지 않는 구간은 내지 않는다."""
+    """이름 글자를 선을 따라 옮길 구간을 긴 것부터 (순위, 구간 번호, 가운데에서 옮길 거리들)로 낸다. 순위는 가장 긴 구간이 0이다.
+    거리는 NAME_STEP씩이고, 글자 상자(box — 가운데가 원점)가 구간 안에 드는 것만이다(_room). 가운데에도 글자가 들지 않는 구간은
+    내지 않는다."""
     for n, k in enumerate(_segments_by_length(points)):
         p, q = points[k], points[k + 1]
         if p == q:
