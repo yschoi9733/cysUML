@@ -872,7 +872,7 @@ def _room(p: Point, q: Point, box: T.Box) -> float:
 
 
 def _steps(points: tuple[Point, ...], box: T.Box) -> Iterator[tuple[int, int, list[float]]]:
-    """이름 글자를 선을 따라 옮길 구간을 길이 순서로 (순서, 구간 번호, 가운데에서 옮길 거리들)로 낸다. 거리는 NAME_STEP씩이고, 글자
+    """이름 글자를 선을 따라 옮길 구간을 길이 순서로 (몇 번째로 긴지, 구간 번호, 가운데에서 옮길 거리들)로 낸다. 거리는 NAME_STEP씩이고, 글자
     상자(box — 가운데가 원점)가 구간 안에 드는 것만이다(_room). 가운데에도 글자가 들지 않는 구간은 내지 않는다."""
     for n, k in enumerate(_segments_by_length(points)):
         p, q = points[k], points[k + 1]
@@ -1430,7 +1430,7 @@ def kind_aim(label: str, x: str, y: str) -> str:
 
 def layout(diagram: Diagram) -> Layout:
     """요소 크기, 선의 점들, 선 글자 자리를 잡는다. 선을 그을 수 없는 배치면(꺾는 점이 요소 안이다, 두 요소가 겹치거나
-    맞닿았다, 끝 구간이 끝 모양보다 짧다 등) 모두 모아 InputError. 선 글자는 관계 순서대로 이름 → from 다중도 → to 다중도
+    맞닿았다, 끝 구간이 끝 모양보다 짧다 등) 모두 모아 InputError. 선 글자는 앞 관계부터 이름 → from 다중도 → to 다중도
     순서로 놓고, 앞서 놓은 글자를 뒤 글자가 피한다(_labels). 이름은 그 관계의 선 위에 얹는다(선 위 배치) — 선 위에 빈 자리가 없는
     이름과 같은 요소로 돌아오는 고리 선의 이름은 선 옆에 놓는다. 선 위 배치에 걸린 것이 있으면 이름을 모두 선 옆에 놓은 배치(선 옆
     배치, _beside_layout)로도 놓아 보고, 그림 전체의 (걸린 것의 수, 피할 것에 걸린 글자 수)가 선 위 배치 쪽이 더 크면 선 옆 배치를

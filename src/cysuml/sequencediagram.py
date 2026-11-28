@@ -666,7 +666,7 @@ def parse(data: Any) -> Diagram:
 
 @dataclass(eq=False)
 class _Bar:
-    """terms는 밑변의 후보 (일의 순서, 그 높이에 더할 길이)이고, 밑변은 그 가운데 가장 낮은 곳이다."""
+    """terms는 밑변의 후보 (몇 번째 일, 그 높이에 더할 길이)이고, 밑변은 그 가운데 가장 낮은 곳이다."""
 
     life: int
     top: int
@@ -676,7 +676,7 @@ class _Bar:
     top_off: float = 0.0  # 윗변 = top번째 일의 높이 + top_off(alt 칸 나눔선 아래에서 이어지는 막대만 0이 아니다)
     parent: Optional[_Bar] = None  # 이 막대를 연 호출을 보낸 막대 — 닫을 때 밑변을 넘겨받는다
     depth: int = 0
-    last: int = 0  # terms 가운데 가장 늦은 일의 순서(다 놓인 뒤에야 밑변이 정해진다)
+    last: int = 0  # terms 가운데 가장 늦은 일이 몇 번째인지(다 놓인 뒤에야 밑변이 정해진다)
     loop: bool = False  # 자기 호출 막대 — 윗변이 그 메시지의 돌아오는 높이(top번째 일의 높이 + LOOP_H)다
 
 
@@ -905,9 +905,9 @@ class _Plan:
     events: list[_Event]
     bars: list[_Bar]
     attach: list[tuple[Optional[_Bar], Optional[_Bar]]]  # 메시지마다 (선이 시작하는 막대, 화살촉이 닿는 막대)
-    at: list[int]                                          # 메시지마다 그 일의 순서
+    at: list[int]                                          # 메시지마다 그 일이 몇 번째인지
     created: dict[int, tuple[int, ...]]                    # 만들어지는 참여자 → 만드는 메시지 자리(alt 칸마다 다시 만들면 여럿)
-    ends: dict[int, int]                                   # 앞 칸에서 만드는 메시지 자리 → 그 생명선이 끝나는 칸 나눔의 순서
+    ends: dict[int, int]                                   # 앞 칸에서 만드는 메시지 자리 → 그 생명선이 끝나는 칸 나눔이 몇 번째 일인지
     spanning: list[tuple[int, ...]]                        # 메시지마다, 사이 생명선 가운데 막대가 그 높이를 지나는 것
 
     def alive(self, z: int, k: int) -> bool:

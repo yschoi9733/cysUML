@@ -411,7 +411,7 @@ def build_row(meta: dict, lines, tool: str, spec: dict, timed_out: bool) -> dict
         why = "api_error"
     elif not row["draws"] and not row["tool_ready"]:  # 그림 도구 없이 끝났다
         why = (f"mcp_failed: {row['mcp']}" if row["mcp"] else "no_init") + (" (timeout)" if timed_out else "")
-    elif last in ("mcp_error", "tool_error"):  # 그리는 도중 MCP 서버가 끊기거나 cysUML 도구가 예외를 내 실행이 끝났다
+    elif last in ("mcp_error", "tool_error"):  # 그리는 도중 MCP 서버가 끊기거나 cysUML 도구가 예외를 낸 뒤 더 그리지 않았다
         why = ("mcp_failed: during run" if last == "mcp_error" else "tool_error") + (" (timeout)" if timed_out else "")
     elif timed_out:  # 그리기 전이면 API가 멈춘 것과 가를 수 없어 빼고, 한 번이라도 그렸으면 모델의 불합격으로 센다
         why = "timeout" if row["draws"] else "no_answer (timeout)"

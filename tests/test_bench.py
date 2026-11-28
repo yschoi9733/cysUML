@@ -175,7 +175,7 @@ def test_timeout_before_any_draw_is_not_measured_even_after_text():
 def test_tool_exception_and_internal_crash_are_not_the_models_failure():
     tool, spec = bench.load_problem("order")
     meta = {"model": "m", "effort": "high", "problem": "order", "run": 1, "exit": 0, "wall_s": 9.0}
-    # cysUML 도구가 예외를 내 실행이 끝났다
+    # cysUML 도구가 예외를 낸 뒤 더 그리지 않았다
     events = [INIT, *_draws(spec, [FAIL, "Error executing tool draw_class_diagram: KeyError 'x'"])]
     events[-1]["message"]["content"][0]["is_error"] = True
     row = bench.build_row(meta, [json.dumps(e) for e in [*events, ENDED]], tool, spec, False)
