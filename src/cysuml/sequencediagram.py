@@ -682,7 +682,7 @@ class _Bar:
 
 def _after(term: tuple[int, float], e: int) -> bool:
     """밑변 후보가 e번째 일의 높이보다 아래인지. 다음 일은 앞 일에서 생기는 후보보다 아래에 놓이므로(DY ≥ ACT_H, 자기 호출
-    뒤에는 LOOP_H + ACT_H보다 LOOP_AFTER만큼 아래, 프레임·ref 뒤 간격 ≥ EDGE_CLEAR — 테스트가 상수 순서를 확인한다) 순서만으로
+    뒤에는 LOOP_H + ACT_H보다 LOOP_AFTER만큼 아래, 프레임·ref 뒤 간격 ≥ EDGE_CLEAR — 테스트가 상수 순서를 확인한다) 몇 번째 일인지만으로
     가려진다."""
     j, off = term
     return j > e or (j == e and off > 0)
