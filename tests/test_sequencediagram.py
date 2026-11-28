@@ -189,7 +189,7 @@ def test_all_problems_are_reported_together():
 
 
 def test_spacing_constants_keep_bar_ends_in_event_order():
-    # 막대 밑변을 "몇 번째 일 + 얼마"로 적고 차례만으로 견주는 셈(_after)이 기대는 순서 — 다음 일은 앞 일에서 생긴
+    # 막대 밑변을 "몇 번째 일 + 얼마"로 적고 몇 번째 일인지만으로 견주는 셈(_after)이 기대는 순서 — 다음 일은 앞 일에서 생긴
     # 밑변 후보보다 아래에 놓인다. 자기 호출 막대 밑변(나가는 높이 + LOOP_H + ACT_H) 아래로는 다음 메시지가 LOOP_AFTER,
     # 프레임·ref 가로 선이 EDGE_CLEAR만큼 떨어진다
     assert S.DY >= S.ACT_H >= S.CLEAR

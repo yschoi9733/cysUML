@@ -323,7 +323,7 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
                   f"가운데 x가 x2와 같으면 [x2, 부모 가운데 y] 하나만){away}. x2 줄(y + {TRUNK_SPLIT}에서 부모 가운데 y까지)에 다른 "
                   f"{noun}{josa(noun, '이', '가')} 걸리거나, 부모 오른쪽 {edge}에 다른 선이 닿거나, 아래 {edge}{to} 가는 자식의 가운데 "
                   f"x가 x2에서 {TRUNK_NEAR}px 안이면 거울처럼 x2 = 부모 왼쪽 {edge}의 x(왼{within}) − {TRUNK_SIDE}로 두어 왼쪽 "
-                  f"{edge}{to} 들인다. 양쪽 다 막히면 걸린 {noun}{josa(noun, '을', '를')} 옮기거나 자식 차례를 바꾼다."]
+                  f"{edge}{to} 들인다. 양쪽 다 막히면 걸린 {noun}{josa(noun, '을', '를')} 옮기거나 자식 순서를 바꾼다."]
     return "\n".join(lines)
 
 
@@ -354,6 +354,6 @@ def box_tool(intro: str, spec: Spec, tips: str, kinds: Iterable[str] = KINDS, er
 def box_args(spec: Spec, elements: str, relations: str, notation: str = "") -> dict[str, str]:
     """(차) 상자 그림 도구의 요소 목록·relations 인자 설명(인자 이름 → 글). 그림 모듈은 요소 필드(elements)·관계 필드(relations)·
     표기 절(notation)을 넘긴다. 요소 목록 인자 설명에는 요소 필드 뒤에 공용 입력 절, 중첩 절(안에 요소를 두는 모양이 있는 도구만),
-    표기 절을 이 차례로 붙인다 — 요소와 관계를 함께 설명하는 절도 쪼개지 않고 이 인자 한곳에 둔다."""
+    표기 절을 이 순서로 붙인다 — 요소와 관계를 함께 설명하는 절도 쪼개지 않고 이 인자 한곳에 둔다."""
     parts = [elements, NEW_INPUT] + ([NESTING] if _holds(spec) else []) + ([notation] if notation else [])
     return {spec.list_field: "\n\n".join(parts), "relations": relations}

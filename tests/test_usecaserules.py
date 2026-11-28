@@ -86,7 +86,7 @@ def test_the_inputs_the_issue_lists_are_input_errors_that_say_where_and_how_to_f
 
 
 def test_rule_errors_come_in_input_order():
-    # 고리는 따로 보지만 오류는 입력 차례(요소 다음 관계)로 나온다
+    # 고리는 따로 보지만 오류는 입력 순서(요소 다음 관계)로 나온다
     found = problems([rel("dependency", "주문한다", "결제한다", stereotype="include"), rel("association", "고객", "은행"),
                       rel("dependency", "결제한다", "주문한다", stereotype="include"),
                       rel("dependency", "주문한다", "주문한다", stereotype="extend", via=LOOP)], ACTOR_INSIDE[:3] + [

@@ -718,7 +718,7 @@ def two_kinds_to(parent, *relations, more=(), spec=SPEC):
 
 
 def test_two_trunk_kinds_get_a_point_either_side_of_the_parent_in_the_tools_order():
-    # 입력 차례와 상관없이 도구가 받는 관계 차례(상속, 실체화)로 왼쪽부터, 가운데(245, 24)에서 AIM_SPLIT/2씩. 꺾는 점 없이 비스듬히
+    # 입력 순서와 상관없이 도구가 받는 관계 순서(상속, 실체화)로 왼쪽부터, 가운데(245, 24)에서 AIM_SPLIT/2씩. 꺾는 점 없이 비스듬히
     # 오는 선은 그 점 바로 아래에서 오지 않으니 그대로 가운데를 향한다
     d = two_kinds_to(el("class", "P", 200, 0))
     p, half = d.layout.by_key["P"], B.AIM_SPLIT / 2
@@ -879,7 +879,7 @@ def test_three_trunk_kinds_are_not_split_and_the_description_says_nothing_of_poi
         d = draw(boxes, [rel(k, child, "P") for k, child in zip(kinds, "ABC")], spec)
         assert d.layout.by_key["P"].aims == (), kinds
     assert "종류마다 향하는 점" not in guide.relation_fields(spec) and guide.trunk_aims(spec) == ""
-    # 엔진과 도구 설명이 함께 쓰는 판정: 두 종류를 받고 둘 다 끝 모양이 삼각형인 도구만 그 차례로, 나머지는 빈 튜플(좁은 모양
+    # 엔진과 도구 설명이 함께 쓰는 판정: 두 종류를 받고 둘 다 끝 모양이 삼각형인 도구만 그 순서로, 나머지는 빈 튜플(좁은 모양
     # 판정이 삼각형 크기로 셈한다)
     assert B.split_kinds(SPEC) == ("generalization", "realization") and B.split_kinds(spec) == ()
     other_end = B.Spec(SHAPES, {**RELATIONS, "realization": B.RelationType("실체화", end=B.FILLED_DIAMOND, trunk=True)})

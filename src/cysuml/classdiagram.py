@@ -402,7 +402,7 @@ class ClassRules(Rules):
             text = quoted(kinds)
             return text + (" 가운데 하나" if "·" in text else "")
 
-        families: dict[str, list[str]] = {}  # 같은 종류로 치는 것끼리 — 기본 종류 → 그 종류들(도구가 받는 차례)
+        families: dict[str, list[str]] = {}  # 같은 종류로 치는 것끼리 — 기본 종류 → 그 종류들(도구가 받는 순서)
         for k in spec.shapes:
             if k not in NOT_INHERITED:
                 families.setdefault(_base(k), []).append(k)

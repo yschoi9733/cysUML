@@ -66,7 +66,7 @@ def main() -> None:
             if was != now:  # 표에 드는 실행 수가 바뀐다
                 print(f"{name} {'표에 들어옴' if now else '표에서 빠짐'}: {r.get('subtype') or '-'}→{row['subtype'] or '-'}")
             if str(row["passed"]) != r.get("passed") or str(row["first_pass_draw"] or "") != (r.get("first_pass_draw") or ""):
-                print(f"{name} 합격 {r.get('passed')}→{row['passed']}, 첫 합격 차례 {r.get('first_pass_draw') or '-'}"
+                print(f"{name} 합격 {r.get('passed')}→{row['passed']}, 첫 합격 그림 번호 {r.get('first_pass_draw') or '-'}"
                       f"→{row['first_pass_draw'] or '-'}, 판정 {row['verdicts']}")
         with (tag_dir / "rescored.csv").open("w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")

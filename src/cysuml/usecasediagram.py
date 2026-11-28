@@ -188,7 +188,7 @@ class UseCaseRules(Rules):
 
     def check(self, r: Reader, spec: Spec, elements: list[tuple[str, Element]],
               relations: list[tuple[str, B.Relation]]) -> list[Notice]:
-        out, r = r, _InOrder()  # 규칙 오류는 모아 두었다가 입력 차례로 넘긴다
+        out, r = r, _InOrder()  # 규칙 오류는 모아 두었다가 입력 순서로 넘긴다
         kinds = {e.key: e.kind for _, e in elements}
 
         def holds(key: str) -> bool:
@@ -229,7 +229,7 @@ class UseCaseRules(Rules):
                 inherits.append((path, rel))
             elif (stereotype := _stereo(rel)) in steps:
                 steps[stereotype].append((path, rel))
-        # 고리는 고치는 법을 계획에 더하기 전의 입력으로 본다 — 알린 차례는 _InOrder가 입력 차례로 다시 놓는다
+        # 고리는 고치는 법을 계획에 더하기 전의 입력으로 본다 — 알린 순서는 _InOrder가 입력 순서로 다시 놓는다
         graphs = plan.graphs
         fail_loops(r, inherits, graphs["generalization"], "일반화", "조상이 다시 자식이 될 수 없다")
         fail_loops(r, steps["include"], graphs["include"], "«include»", "유즈케이스는 저를 포함하는 유즈케이스를 다시 포함할 수 없다")
@@ -297,7 +297,7 @@ def _same(edge: Edge) -> tuple:
 
 
 class _Plan:
-    """고치는 법을 모두 따랐을 때 남을 관계. 오류 없는 관계에서 시작해, 오류마다 입력 차례대로 고치는 법이 권하는 관계를 더한다.
+    """고치는 법을 모두 따랐을 때 남을 관계. 오류 없는 관계에서 시작해, 오류마다 입력 순서대로 고치는 법이 권하는 관계를 더한다.
     권하는 관계와 같은 관계가 이미 있거나(권한 것 포함) 권하는 관계가 일반화·«include»·«extend» 고리를 만들면 권하지 않고 지우라고
     한다.
     같은 관계와 고리는 관계가 있어야 생기는 문제라, 권한 관계를 다 더한 집합에 문제가 없으면 어느 것을 고르거나 지워도 문제가 생기지
@@ -371,8 +371,8 @@ class _Plan:
 
 
 class _InOrder(Reader):
-    """규칙 오류를 모아 두는 읽기. 입력 차례(요소 다음 관계, 그 안에서는 입력의 자리, 같은 자리면 알린 차례)로 다른 읽기에 넘긴다 —
-    규칙마다 따로 보느라 알린 차례가 입력 차례와 다르다."""
+    """규칙 오류를 모아 두는 읽기. 입력 순서(요소 다음 관계, 그 안에서는 입력의 자리, 같은 자리면 알린 순서)로 다른 읽기에 넘긴다 —
+    규칙마다 따로 보느라 알린 순서가 입력 순서와 다르다."""
 
     def __init__(self) -> None:
         super().__init__()

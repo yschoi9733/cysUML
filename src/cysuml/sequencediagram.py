@@ -666,7 +666,7 @@ def parse(data: Any) -> Diagram:
 
 @dataclass(eq=False)
 class _Bar:
-    """terms는 밑변의 후보 (일의 차례, 그 높이에 더할 길이)이고, 밑변은 그 가운데 가장 낮은 곳이다."""
+    """terms는 밑변의 후보 (몇 번째 일, 그 높이에 더할 길이)이고, 밑변은 그 가운데 가장 낮은 곳이다."""
 
     life: int
     top: int
@@ -676,13 +676,13 @@ class _Bar:
     top_off: float = 0.0  # 윗변 = top번째 일의 높이 + top_off(alt 칸 나눔선 아래에서 이어지는 막대만 0이 아니다)
     parent: Optional[_Bar] = None  # 이 막대를 연 호출을 보낸 막대 — 닫을 때 밑변을 넘겨받는다
     depth: int = 0
-    last: int = 0  # terms 가운데 가장 늦은 일의 차례(다 놓인 뒤에야 밑변이 정해진다)
+    last: int = 0  # terms 가운데 가장 늦은 일이 몇 번째인지(다 놓인 뒤에야 밑변이 정해진다)
     loop: bool = False  # 자기 호출 막대 — 윗변이 그 메시지의 돌아오는 높이(top번째 일의 높이 + LOOP_H)다
 
 
 def _after(term: tuple[int, float], e: int) -> bool:
     """밑변 후보가 e번째 일의 높이보다 아래인지. 다음 일은 앞 일에서 생기는 후보보다 아래에 놓이므로(DY ≥ ACT_H, 자기 호출
-    뒤에는 LOOP_H + ACT_H보다 LOOP_AFTER만큼 아래, 프레임·ref 뒤 간격 ≥ EDGE_CLEAR — 테스트가 상수 순서를 확인한다) 차례만으로
+    뒤에는 LOOP_H + ACT_H보다 LOOP_AFTER만큼 아래, 프레임·ref 뒤 간격 ≥ EDGE_CLEAR — 테스트가 상수 순서를 확인한다) 몇 번째 일인지만으로
     가려진다."""
     j, off = term
     return j > e or (j == e and off > 0)
@@ -718,14 +718,14 @@ class _Activations:
     프레임 안에서 연 막대는 칸이 끝날 때 닫는다. alt의 칸은 서로 대신하는 갈래라 칸마다 프레임이 열릴 때의 막대에서 시작한다
     — 앞 칸에서 반환한 그런 막대는 거기서 끝나고, 다음 칸에서는 칸 나눔선 EDGE_CLEAR 아래에서 이어지는 막대를 새로 연다.
     어느 한 칸에서라도 반환한 막대는 alt와 함께 끝나고(이어 가던 막대는 밑변 EDGE_CLEAR 위에서 닫는다), 모든 칸에서 계속
-    일한 막대만 프레임 밖으로 이어진다 — 칸 차례에 따라 그 뒤 그림이 달라지지 않게.
+    일한 막대만 프레임 밖으로 이어진다 — 칸 순서에 따라 그 뒤 그림이 달라지지 않게.
     ref는 그때 열린 막대를 ref 아래까지 잇는다(바로 다음 메시지가 닫을 막대는 ref 앞에서 닫는다).
     """
 
     def __init__(self):
         self.stack: list[_Bar] = []
         self.bars: list[_Bar] = []
-        self.kept: list[_Bar] = []    # 지금 프레임이 열릴 때 열려 있던 막대(쌓인 차례대로, alt는 지금 칸에서 잇는 막대)
+        self.kept: list[_Bar] = []    # 지금 프레임이 열릴 때 열려 있던 막대(쌓인 순서대로, alt는 지금 칸에서 잇는 막대)
         self.ended: list[bool] = []   # kept 자리마다, 앞 칸에서 반환한 적이 있는지
 
     def open(self, life: int, e: int, fixed: bool = False, parent: Optional[_Bar] = None, sticky: bool = False,
@@ -858,7 +858,7 @@ class _Activations:
     def branch(self, e: int) -> None:
         """alt 칸 나눔: 앞 칸에서 연 막대를 닫고, 프레임이 열릴 때의 막대로 돌아간다. 앞 칸에서 반환해 끝난 막대는 이 칸에서
         이어 가는 막대를 새로 연다. (대답을 기다리는 액터 막대는 프레임 선을 넘지 않으므로 여기 오지 않는다.)"""
-        self.close_all(keep_sticky=False)  # 남는 것은 지킨 막대뿐이고, 쌓인 차례는 kept와 같다
+        self.close_all(keep_sticky=False)  # 남는 것은 지킨 막대뿐이고, 쌓인 순서는 kept와 같다
         now: dict[int, _Bar] = {}  # 바꾼 막대 → 이 칸에서 잇는 막대
         for i, b in enumerate(self.kept):
             if b not in self.stack:
@@ -905,9 +905,9 @@ class _Plan:
     events: list[_Event]
     bars: list[_Bar]
     attach: list[tuple[Optional[_Bar], Optional[_Bar]]]  # 메시지마다 (선이 시작하는 막대, 화살촉이 닿는 막대)
-    at: list[int]                                          # 메시지마다 그 일의 차례
+    at: list[int]                                          # 메시지마다 그 일이 몇 번째인지
     created: dict[int, tuple[int, ...]]                    # 만들어지는 참여자 → 만드는 메시지 자리(alt 칸마다 다시 만들면 여럿)
-    ends: dict[int, int]                                   # 앞 칸에서 만드는 메시지 자리 → 그 생명선이 끝나는 칸 나눔의 차례
+    ends: dict[int, int]                                   # 앞 칸에서 만드는 메시지 자리 → 그 생명선이 끝나는 칸 나눔이 몇 번째 일인지
     spanning: list[tuple[int, ...]]                        # 메시지마다, 사이 생명선 가운데 막대가 그 높이를 지나는 것
 
     def alive(self, z: int, k: int) -> bool:

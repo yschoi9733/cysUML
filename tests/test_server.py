@@ -286,7 +286,7 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
         assert tool.startswith(f"{module.INTRO}\n\n{guide.ARGS_NOTE}\n\n결과\n") and tool.endswith("\n\n" + module.TIPS), name
         for part in (guide.places_result(spec), guide.IMAGE_RESULT):
             assert tool.count(part) == 1, name
-        # 공용 입력·중첩·표기 절은 요소 목록 인자 설명 끝에 이 차례로, 빈 줄 하나씩 띄워 붙는다
+        # 공용 입력·중첩·표기 절은 요소 목록 인자 설명 끝에 이 순서로, 빈 줄 하나씩 띄워 붙는다
         sections = [guide.NEW_INPUT] + ([guide.NESTING] if holds else []) + ([module.NOTATION] if module is deploymentdiagram else [])
         assert elements.endswith("\n\n" + "\n\n".join(sections)) and elements.count(guide.NEW_INPUT) == 1, name
         assert guide.NEW_INPUT not in tool and guide.NESTING not in tool and guide.NEW_INPUT not in module.ARGS["relations"], name
@@ -378,7 +378,7 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
            f"x2 줄(y + {split}에서 부모 가운데 y까지)에 다른 {noun}가 걸리거나, 부모 "
            f"오른쪽 {edge}에 다른 선이 닿거나, 아래 {edge}{to} 가는 자식의 가운데 x가 x2에서 {guide.TRUNK_NEAR}px 안이면 거울처럼 "
            f"x2 = 부모 왼쪽 {edge}의 x(왼{within}) − {guide.TRUNK_SIDE}로 두어 왼쪽 {edge}{to} 들인다. 양쪽 다 막히면 걸린 "
-           f"{noun}를 옮기거나 자식 차례를 바꾼다.")
+           f"{noun}를 옮기거나 자식 순서를 바꾼다.")
     for phrase in two:  # 줄기 종류가 하나인 도구(유즈케이스도)에는 종류마다 향하는 점이 없다
         assert (phrase in text) == (len(trunks) > 1), phrase
     # 가운데는 그 도구의 결과에 덧붙는 것으로 셈한다 — 패키지를 받는 도구는 향하는 점, 모양 밖 이름이 있는 도구(유즈케이스도의
@@ -1020,7 +1020,7 @@ def test_an_input_that_cannot_be_encoded_is_still_valid_json():
 def test_calls_saving_the_same_name_at_the_same_time_leave_a_matching_pair(tmp_path, monkeypatch):
     # 관계가 있는 부름(하나뿐이고 먼저 그린다)이 그림을 바꿔 넣고 입력 파일을 바꿔 넣기 전에 오래 멈춘다. 저장을 한 번에 하나씩
     # 하지 않으면 그 사이 뒤 부름들이 두 파일을 다 바꿔 넣고, 마지막에 그 부름의 입력 파일이 뒤 부름의 그림과 짝지어진다. 멈출 부름은
-    # 차례가 아니라 내용으로 고른다 — 느린 기계에서 그리는 차례가 바뀌어도 관계 없는 부름끼리만 멈춰 경합을 놓치지 않게
+    # 순서가 아니라 내용으로 고른다 — 느린 기계에서 그리는 순서가 바뀌어도 관계 없는 부름끼리만 멈춰 경합을 놓치지 않게
     real = os.replace
 
     def replace(src, dst):
