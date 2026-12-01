@@ -351,14 +351,14 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
     two = (f"    - 같은 부모로 generalization·realization가 함께 오면 종류마다 향하는 점이 정해진다 — generalization는 가운데에서 왼쪽으로 {half}px, realization는 "
            f'오른쪽으로 {half}px이고, 결과의 그 부모 자리 뒤에 "generalization aim point x, y, realization aim point x, y"로 덧붙는다(덧붙은 값을 '
            "그대로 쓴다).",
-           f"generalization 선은 generalization 향하는 점, realization 선은 realization 향하는 점 바로 아래(x가 같게 — {boxdiagram.AIM_EPS}px 안이면 그 점에 "
+           f"generalization 선은 generalization aim point, realization 선은 realization aim point 바로 아래(x가 같게 — {boxdiagram.AIM_EPS}px 안이면 그 점에 "
            "맞춘다)에 마지막 꺾는 점을 두면 그 점을 향해 곧게 들어가 두 종류의 triangle가 나란히 놓인다.",
            "꺾는 점 없이 곧게 잇는 선은 자식 가운데가 그 점 바로 아래면 그 점을 향하고, 그 밖의 선은 그대로 가운데를 향한다.",
-           "그러니 위 두 점의 [부모 가운데 x, y] 대신 generalization 자식은 [generalization 향하는 점의 x, 줄기 높이 y]를, realization 자식은 [realization 향하는 "
-           "점의 x, 줄기 높이 y]를 주어 종류마다 줄기를 따로 모은다(자식 가운데 x가 그 점의 x와 같으면 그 점 하나만 주거나 꺾는 점 "
+           "그러니 위 두 점의 [부모 가운데 x, y] 대신 generalization 자식은 [generalization aim point의 x, 줄기 높이 y]를, realization 자식은 [realization aim point"
+           "의 x, 줄기 높이 y]를 주어 종류마다 줄기를 따로 모은다(자식 가운데 x가 그 점의 x와 같으면 그 점 하나만 주거나 꺾는 점 "
            "없이 곧게 잇는다).",
-           f"    - generalization 자식의 가운데 x가 모두 realization 향하는 점과 realization 자식들보다 {guide.TRUNK_CLEAR}px 이상 왼쪽에 있고, realization "
-           f"자식의 가운데 x가 모두 generalization 향하는 점보다 {guide.TRUNK_CLEAR}px 이상 오른쪽에 있으면 두 가로 줄기가 떨어지니 같은 높이 "
+           f"    - generalization 자식의 가운데 x가 모두 realization aim point과 realization 자식들보다 {guide.TRUNK_CLEAR}px 이상 왼쪽에 있고, realization "
+           f"자식의 가운데 x가 모두 generalization aim point보다 {guide.TRUNK_CLEAR}px 이상 오른쪽에 있으면 두 가로 줄기가 떨어지니 같은 높이 "
            "y에 둔다.",
            f"아니면 같은 높이에서 두 가로 줄기가 포개지거나 한 줄로 이어져 보이니, 한 종류의 줄기를 y + {split}(자식 쪽)에 둔다. "
            f"그때 위 줄기 종류의 자식 가운데 x가 다른 종류의 향하는 점 x에서 {guide.TRUNK_NEAR}px 안이면 세로 줄끼리 포개지니 그 자식을 "

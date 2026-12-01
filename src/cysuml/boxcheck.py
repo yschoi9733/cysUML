@@ -398,7 +398,7 @@ def _box_overlaps(boxes: list[_Box], lay: Layout, w: Words) -> Iterator[Finding]
             what = (f"{sentence(w.nouns)} overlap" if g < -LINE_EPS else f"{sentence(w.nouns)} touch" if round1(g) == 0
                     else f"{sentence(w.nouns)} are only {fmt_num(g)}px apart")
             hint = (f"Move one so they are more than {BOX_CLEARANCE}px apart horizontally or vertically. The {w.noun} sizes "
-                    f"above have grown to fit {fit}, so move them by those sizes.")
+                    f"above have grown to fit {fit}, so use those sizes when you move them.")
             for outer, inner in ((a, b), (b, a)):
                 o = outer.placed.inner  # 안의 요소를 두는 칸에 든 요소만 — 칸 밖(패키지 탭 오른쪽 등)이면 in을 줘도 걸린다
                 if (lay.spec.extended and o is not None and o[0] <= inner.rect[0] and o[1] <= inner.rect[1]
