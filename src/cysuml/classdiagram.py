@@ -237,7 +237,7 @@ SAME_KIND = {"abstract": "class", **ICONS}  # 같은 종류로 치는 요소 종
 NOT_INHERITED = {  # 상속의 끝이 될 수 없는 요소 종류 → (부르는 말, 고치는 법)
     "package": ("package", "draw a relation that ends at a package as a dependency (put «import» and the like between "
                 "packages in stereotype)"),
-    "lollipop": ("lollipop", "draw a generalization between interfaces between boxes of kind 'interface'"),
+    "lollipop": ("lollipop", "to draw a generalization between interfaces, connect boxes of kind 'interface'"),
 }
 INTERFACES = ("interface", "lollipop")  # 실체화의 from이 되면 알리는 종류(인터페이스는 다른 것을 구현하지 않는다)
 

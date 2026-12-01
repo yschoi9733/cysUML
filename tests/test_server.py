@@ -293,7 +293,7 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
         # 중첩 절과 "안의 요소"는 안에 요소를 두는 모양이 있는 도구에만(액티비티도는 없다)
         assert (guide.NESTING in elements) == holds == (name != "draw_activity_diagram"), name
         assert module.TIPS.endswith("\n" + guide.spacing_tips(spec, label))
-        assert ("글자와 안의 element에 맞춰" in module.TIPS) == holds
+        assert ("글자와 안의 요소에 맞춰" in module.TIPS) == holds
         # 따로 모아 알리는 오류는 시작·끝 점이 있는 그림(상태도·액티비티도)만, 표기 절은 배치도만 넣는다
         more = flowshapes.ends_errors(spec) + " " if module in (statediagram, activitydiagram) else ""
         assert ("따로 모아 알린다" in tool) == bool(more), name
@@ -329,7 +329,7 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
     trunks = [t for t in spec.relations.values() if t.trunk]
     assert trunks
     text = guide.relation_fields(spec)
-    noun, edge = spec.words.noun, spec.words.edge
+    noun, edge = guide.ko(spec.words.noun), spec.words.edge
     outside = any(s.outside_name for s in spec.shapes.values())
     edges = "(모양 자리가 덧붙어 있으면 모양 자리의 변)" if outside else ""
     pairs = ", ".join(f"{t.label}끼리" for t in trunks)  # 클래스도·패키지도는 "상속끼리, 실체화끼리", 유즈케이스도는 "일반화끼리"
@@ -409,7 +409,7 @@ def test_trunk_numbers_fit_together():
 
 
 NUM = r"(-?[\d.]+)"
-PLACE = re.compile(rf"([^\s(),:]+)\({NUM}, {NUM}, {NUM}×{NUM}(?:, shape {NUM}, {NUM}, {NUM}×{NUM})?(?:, aim point {NUM}, {NUM})?"
+PLACE = re.compile(rf"([^\s(),:]+) \({NUM}, {NUM}, {NUM}×{NUM}(?:, shape {NUM}, {NUM}, {NUM}×{NUM})?(?:, aim point {NUM}, {NUM})?"
                    rf"((?:, [^\s(),:]+ aim point {NUM}, {NUM})*)\)")
 KIND_AIM = re.compile(rf", ([^\s(),:]+) aim point {NUM}, {NUM}")
 INNER = {"kind": "class", "name": "Inner", "in": "P", "left": 300, "top": 44}  # 부모 패키지를 오른쪽·아래로 넓힌다
@@ -669,8 +669,8 @@ def test_result_adds_the_point_each_kind_aims_at_after_the_place(tmp_path):
     relations = [{"kind": R, "from": "A", "to": "P"}, {"kind": G, "from": "B", "to": "P"}, {"kind": R, "from": "D", "to": "B"}]
     (r,) = run(server.mcp, ("draw_component_diagram", {"file_name": "aims", "elements": boxes, "relations": relations,
                                                        "out_dir": str(tmp_path)}))[2]
-    assert ("Element positions (left, top, width×height): P(200, 0, 140×48, aim point 274, 24, generalization aim point 259, 24, "
-            "realization aim point 289, 24), A(0, 150, 90×48), B(400, 150, 98×48, aim point 453, 174), D(400, 300, 90×48)") in text(r), text(r)
+    assert ("Element positions (left, top, width×height): P (200, 0, 140×48, aim point 274, 24, generalization aim point 259, 24, "
+            "realization aim point 289, 24), A (0, 150, 90×48), B (400, 150, 98×48, aim point 453, 174), D (400, 300, 90×48)") in text(r), text(r)
     assert 274 - boxdiagram.AIM_SPLIT / 2 == 259
     m = middles("draw_component_diagram", "elements", {"file_name": "aims", "elements": boxes, "out_dir": str(tmp_path)})
     assert m["P"][4] == {}  # 관계가 없으면 나누지 않는다
@@ -678,8 +678,8 @@ def test_result_adds_the_point_each_kind_aims_at_after_the_place(tmp_path):
 
 def test_relation_fields_say_where_lines_start_for_each_tool():
     # 클래스도는 상자 가운데, 새 도구는 요소 종류에 따로 적은 점(패키지는 탭 오른쪽 몸통의 가운데)
-    assert "선은 box 가운데에서 첫 꺾는 점(없으면 상대 box 가운데)으로 가는 선이 box side와" in server.CLASS_ARGS["relations"]
-    assert "선은 element 가운데(요소 종류에 따로 적은 모양은 그 점)에서" in packagediagram.ARGS["relations"]
+    assert "선은 상자 가운데에서 첫 꺾는 점(없으면 상대 상자 가운데)으로 가는 선이 상자 side와" in server.CLASS_ARGS["relations"]
+    assert "선은 요소 가운데(요소 종류에 따로 적은 모양은 그 점)에서" in packagediagram.ARGS["relations"]
     elements = packagediagram.ARGS["elements"]
     assert "탭 오른쪽 몸통의 가운데를 향한다" in elements
     # 아이콘 표기 두 종류도 "따로 적은 점"을 적는다
@@ -706,8 +706,8 @@ def test_new_tools_tell_what_the_result_adds_to_the_places_of_their_shapes():
     kinds = ('  같은 부모로 generalization·realization가 함께 오는 {0}는 그 {0}의 자리 뒤에 종류마다 향하는 점을 "generalization aim point x, y, realization aim point x, '
              'y"로 덧붙인다(마지막 꺾는 점 — 꺾는 점이 없으면 자식 가운데 — 이 그 점 바로 아래인 그 종류의 선이 그 점을 향한다. '
              "공유 줄기를 종류마다 그 점으로 모을 때 쓴다. 모양이 좁아 두 종류의 삼각형이 나란히 들지 않으면 덧붙지 않는다).")
-    assert guide.places_result(packagediagram.SPEC).endswith("\n" + kinds.format("element"))
-    class_aims = kinds.format("box")
+    assert guide.places_result(packagediagram.SPEC).endswith("\n" + kinds.format("요소"))
+    class_aims = kinds.format("상자")
     assert guide.trunk_aims(classdiagram.SPEC) == class_aims and class_aims in server.CLASS_TOOL
     # 유즈케이스도: 액터의 모양 자리는 붙고, 액터·유즈케이스가 향하는 점은 가운데를 정수로 내린 점이라 붙이지 않는다. 공유 줄기는
     # 일반화 하나뿐이라 종류마다 향하는 점도 없다
@@ -754,7 +754,7 @@ def test_component_tool_returns_the_circle_place_of_a_lollipop(tmp_path):
     (r,) = run(server.mcp, ("draw_component_diagram", {"file_name": "c", "elements": elements, "relations": relations,
                                                          "out_dir": str(tmp_path)}))[2]
     assert not r.is_error and text(r).startswith("Passed"), text(r)
-    assert "OrderApi(160, 14, " in text(r) and ", shape 160, 14, 20×20)" in text(r)
+    assert "OrderApi (160, 14, " in text(r) and ", shape 160, 14, 20×20)" in text(r)
 
 
 def test_deployment_diagram_always_carries_its_english_name():
@@ -772,7 +772,7 @@ def test_draws_saves_and_returns_the_check_the_boxes_and_the_image(tmp_path):
     saved = tmp_path / "order.png"
     t = text(r)
     assert t.startswith("Passed")
-    assert "Box positions (left, top, width×height): Order(0, 0, 90×48), Customer(200, 0, 90×48)" in t
+    assert "Box positions (left, top, width×height): Order (0, 0, 90×48), Customer (200, 0, 90×48)" in t
     with Image.open(saved) as f:
         assert t.splitlines()[-1] == f"Saved: {saved} ({f.width}×{f.height}px), input {tmp_path / 'order.cysuml.json'}"
         assert image(r).size == f.size
@@ -816,7 +816,7 @@ def test_unwritable_folder_is_a_clear_error(tmp_path):
     assert r.is_error
     assert text(r).startswith(f"Could not save the diagram — cannot write order.png to out_dir {blocker / 'sub'} (")
     assert "in out_dir as an absolute path" in text(r)
-    assert "Box positions (left, top, width×height): Order(0, 0, 90×48)" in text(r)
+    assert "Box positions (left, top, width×height): Order (0, 0, 90×48)" in text(r)
 
 
 def test_home_of_an_unknown_user_is_an_error_not_a_folder_named_tilde(tmp_path, monkeypatch):

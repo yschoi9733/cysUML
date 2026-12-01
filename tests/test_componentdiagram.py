@@ -280,7 +280,7 @@ def test_place_of_a_lollipop_lists_its_circle_too():
     d = draw([el("lollipop", "Api", 0, 0), el("component", "C", 0, 120)])
     (line,) = server._places(d)
     p = placed(d, "Api")
-    assert f"Api(0, 0, {p.width:g}×{p.height:g}, shape " in line and "C(0, 120, " in line
+    assert f"Api (0, 0, {p.width:g}×{p.height:g}, shape " in line and "C (0, 120, " in line
 
 
 @pytest.mark.parametrize("side, user", [("bottom", (-40, -150)), ("top", (-40, 150)), ("left", (200, -12)),

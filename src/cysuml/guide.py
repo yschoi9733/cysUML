@@ -70,15 +70,21 @@ PLACED_FLOW = """AI가 배치하는 그림(클래스도·패키지도 등)을 �
 엇갈림은 적을수록 읽기 좋다."""
 
 
-# 검사 글의 말(Words, 영어)을 한국어 도구 설명에 쓰는 말. 도구 설명을 영어로 옮길 때(#103) 걷어 낸다 — 그때까지 불합격 종류
-# 이름에 영어 낱말을 끼우면 설명만 길어진다(컴포넌트도 설명이 상한 MAX_DESCRIPTION을 넘었다)
+# 검사 글의 말(Words, 영어)을 한국어 도구 설명에 쓰는 말. 도구 설명을 영어로 옮길 때(#103) 걷어 낸다 — 그때까지 한국어 문장에
+# 영어 낱말을 끼우면 한 문장에 두 말이 섞이고 설명만 길어진다(컴포넌트도 설명이 상한 MAX_DESCRIPTION을 넘었다)
 KO_WORDS = {"element": "요소", "border": "테두리", "box": "상자", "side": "변"}
+
+
+def ko(word: str) -> str:
+    """한국어 도구 설명에 쓰는 말(KO_WORDS). 표에 없는 말은 그대로 쓴다. 요소를 부르는 말(요소·상자)은 받침이 없어 설명 문장의
+    조사(가·는·를·와·나)가 맞는다 — 테두리·변은 조사가 갈리므로 조사를 붙이는 자리에는 넣지 않는다(그 자리는 영어 그대로다)."""
+    return KO_WORDS.get(word, word)
 
 
 def kind_names(kinds: Iterable[str], words: Words = ELEMENT_WORDS) -> list[str]:
     """불합격 종류를 도구 설명에 쓰는 말. "요소"·"테두리"를 그 도구의 말(words — 클래스도는 상자·변)로 바꿔 쓴다. 바꿔 넣는 요소의
     말은 받침이 없어("요소"·"상자") 뒤 조사가 그대로 맞고, 클래스도 종류에서 "테두리" 뒤 조사는 받침과 상관없는 "에"뿐이다."""
-    return [KIND_NAMES[k].replace("요소", KO_WORDS[words.noun]).replace("테두리", KO_WORDS[words.edge]) for k in kinds]
+    return [KIND_NAMES[k].replace("요소", ko(words.noun)).replace("테두리", ko(words.edge)) for k in kinds]
 
 
 def flow(kinds: Optional[Iterable[str]] = None, words: Words = ELEMENT_WORDS) -> str:
@@ -87,7 +93,7 @@ def flow(kinds: Optional[Iterable[str]] = None, words: Words = ELEMENT_WORDS) ->
     if kinds is None:
         return PLACED_FLOW
     names = kind_names(tuple(kinds), words)
-    return (f"{PLACED_FLOW}\n\n불합격(선이 {words.noun}나 글자를 지나는 등 문서에 넣을 수 없는 그림) "
+    return (f"{PLACED_FLOW}\n\n불합격(선이 {ko(words.noun)}나 글자를 지나는 등 문서에 넣을 수 없는 그림) "
             f"{len(names)}가지: {', '.join(names)}.")
 
 
@@ -138,7 +144,7 @@ def trunk_aims(spec: Spec) -> str:
     types = _types(spec, split_kinds(spec))
     if not types:
         return ""
-    noun, labels = spec.words.noun, _joined(t.label for t in types)
+    noun, labels = ko(spec.words.noun), _joined(t.label for t in types)
     shown = ", ".join(kind_aim(t.label, "x", "y") for t in types)
     return (f"  같은 부모로 {labels}가 함께 오는 {noun}는 그 {noun}의 자리 뒤에 종류마다 "
             f"향하는 점을 \"{shown}\"로 덧붙인다(마지막 꺾는 점 — 꺾는 점이 없으면 자식 가운데 — 이 그 점 바로 아래인 그 종류의 선이 "
@@ -257,7 +263,7 @@ def relation_fields(spec: Spec) -> str:
             lines.append(f"  - from_multiplicity·to_multiplicity: {_joined(t.label for t in counted)}만 쓴다.")
         if steered:
             lines.append(f"  - navigable: {_joined(t.label for t in steered)}만 쓴다. 화살촉을 둘 쪽 {options}이다{tail}.")
-    noun, edge = spec.words.noun, spec.words.edge
+    noun, edge = ko(spec.words.noun), spec.words.edge
     middle, other = ((f"{noun} 가운데", f"상대 {noun} 가운데") if box
                      else (f"{noun} 가운데(요소 종류에 따로 적은 모양은 그 점)", f"상대 {noun}의 그 점"))
     arrows = any(t.navigable or t.start is ARROW_HEAD or t.end is ARROW_HEAD for t in types.values())  # 화살촉을 그리는 관계가 있는지
@@ -279,7 +285,7 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
     pairs = ", ".join(f"{t.label}끼리" for t in types)
     head = _joined(t.end.name for t in types if t.end is not None)
     longest = max(t.end.length for t in types if t.end is not None)
-    noun, edge = spec.words.noun, spec.words.edge
+    noun, edge = ko(spec.words.noun), spec.words.edge
     ga = "가"
     outside = _outside(spec)
     shape = " — 모양 자리가 덧붙어 있으면 모양 자리로 셈한다(반 픽셀이면 정수로 내린다)" if outside else ""
@@ -334,7 +340,7 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
 def spacing_tips(spec: Spec, label: str, size_note: str = "") -> str:
     """(아) 배치 요령 끝 두 항목. label은 선 글자 이름("관계 이름·스테레오타입"·"전이" 등), size_note는 크기 문장에 붙이는
     괄호 말이다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다."""
-    noun = spec.words.noun
+    noun = ko(spec.words.noun)
     inner = f"와 안의 {noun}" if _holds(spec) else ""
     return (f"- {noun} 사이는 {label} 글자가 들어갈 만큼 띄운다. 가로 80px·세로 60px쯤에서 시작하고, 글자가 길면 더 띄운다.\n"
             f"- {noun} 크기는 도구가 글자{inner}에 맞춰 늘린다{size_note}. 그린 크기는 결과의 \"{spec.words.places}\"에서 보고 다음 입력에 쓴다.")

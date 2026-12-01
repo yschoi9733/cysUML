@@ -317,7 +317,7 @@ def _places(drawing: boxdiagram.Drawing) -> list[str]:
         shape = f", shape {fmt_rect(p.shape_rect)}" if p.shape_rect != p.rect else ""
         aim = f", aim point {fmt_num(p.anchor[0])}, {fmt_num(p.anchor[1])}" if boxdiagram.aims_off_center(p.shape) else ""
         aim += "".join(f", {boxdiagram.kind_aim(relations[k].label, fmt_num(x), fmt_num(y))}" for k, (x, y) in p.aims)
-        return f"{p.key}({fmt_rect(p.rect)}{shape}{aim})"
+        return f"{p.key} ({fmt_rect(p.rect)}{shape}{aim})"
     return [f"{drawing.layout.spec.words.places} (left, top, width×height): " + ", ".join(one(p) for p in drawing.layout.boxes)]
 
 

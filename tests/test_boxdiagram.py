@@ -243,7 +243,7 @@ def test_outside_name_goes_below_the_shape_and_the_place_covers_both():
     (t,) = owned(d, "LongInterfaceName", Text)
     assert t.text == "LongInterfaceName" and t.y == pytest.approx(24 + B.NAME_SEP + B.LABEL_LINE / 2)
     assert p.zones == (B.NameZone((0, 24 + B.NAME_SEP, tw, p.rect[3]), True),)
-    assert server._places(d) == [f"Element positions (left, top, width×height): LongInterfaceName({fmt_rect(p.rect)}, shape {fmt_rect(p.shape_rect)})"]
+    assert server._places(d) == [f"Element positions (left, top, width×height): LongInterfaceName ({fmt_rect(p.rect)}, shape {fmt_rect(p.shape_rect)})"]
 
 
 def test_outside_name_shape_ignores_a_default_width():
@@ -336,7 +336,7 @@ def test_keys_point_to_nameless_two_line_and_same_named_elements():
     assert [t.text for t in owned(d, "take", Text)] == ["주문을", "받는다"]
     assert K.check(d).passed, K.check(d).summary()
     (places,) = server._places(d)
-    assert [part.split("(")[0] for part in places.split(": ", 1)[1].split("), ")] == ["room", "start", "take", "item1",
+    assert [part.split(" (")[0] for part in places.split(": ", 1)[1].split("), ")] == ["room", "start", "take", "item1",
                                                                                      "item2"]
 
 

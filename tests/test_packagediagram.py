@@ -166,8 +166,8 @@ def test_result_adds_the_aim_point_of_packages_only():
     (line,) = server._places(d)
     p = placed(d, "P")
     assert p.anchor == ((50 + 300) / 2, (HEAD + p.height) / 2)
-    assert f"P(0, 0, 300×{p.height:g}, aim point 175, {p.anchor[1]:g})" in line
-    assert "A(20, 44, 90×48)" in line and line.count("aim point") == 1
+    assert f"P (0, 0, 300×{p.height:g}, aim point 175, {p.anchor[1]:g})" in line
+    assert "A (20, 44, 90×48)" in line and line.count("aim point") == 1
 
 
 @pytest.mark.parametrize("parent", ["base", "infrastructure.persistence"])
@@ -637,4 +637,4 @@ def test_package_tool_input_errors():
 def test_result_lists_the_place_of_every_element_by_key():
     d = draw(NESTED)
     (line,) = server._places(d)
-    assert line.startswith("Element positions (left, top, width×height): P(0, 0, ") and "A(40, 88, 90×48)" in line
+    assert line.startswith("Element positions (left, top, width×height): P (0, 0, ") and "A (40, 88, 90×48)" in line

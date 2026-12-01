@@ -281,7 +281,7 @@ def test_lines_stay_straight_when_odd_sizes_or_half_pixels_are_given():
 def test_places_list_the_actor_figure():
     d = draw([el("actor", "고객", 0, 0)])
     p = d.layout.boxes[0]
-    assert server._places(d) == [f"Element positions (left, top, width×height): 고객({B.fmt_rect(p.rect)}, shape {B.fmt_rect(p.shape_rect)})"]
+    assert server._places(d) == [f"Element positions (left, top, width×height): 고객 ({B.fmt_rect(p.rect)}, shape {B.fmt_rect(p.shape_rect)})"]
 
 
 # ---------------------------------------------------------------- 입력

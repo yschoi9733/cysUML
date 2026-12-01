@@ -377,8 +377,8 @@ def test_packages_are_never_an_end_of_inheritance(module, source, target, end):
 
 
 @pytest.mark.parametrize("source, target, end, fix", [
-    ("lollipop", "lollipop", "a", "draw a generalization between interfaces between boxes of kind 'interface'"),
-    ("interface", "lollipop", "b", "draw a generalization between interfaces between boxes of kind 'interface'"),
+    ("lollipop", "lollipop", "a", "to draw a generalization between interfaces, connect boxes of kind 'interface'"),
+    ("interface", "lollipop", "b", "to draw a generalization between interfaces, connect boxes of kind 'interface'"),
     # 원 -> 클래스 상속은 클래스가 원을 구현하는 실체화를 거꾸로 적었을 수 있다
     ("lollipop", "class", "a", "if you meant a realization in the opposite direction, swap from and to and change kind to "
                                "'realization'"),
