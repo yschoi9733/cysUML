@@ -19,14 +19,14 @@ cysUML draws exactly the input it is given, so we need that input to reproduce a
 - The PNG, if one was drawn.
 - The text the tool returned: the check result, or the error.
 - Your cysUML version. If you pinned one (`uvx cysuml@<version>`), it is that one. If you run it from a git URL or a
-  working copy, give the commit. Otherwise this prints the version uvx runs now:
+  working copy, say so, with the commit if you know it. Otherwise this prints the version uvx starts now:
 
   ```
   uvx --from cysuml python -c "from importlib.metadata import version; print(version('cysuml'))"
   ```
 
-  If a release came out after your client started the server, restart the client first and check that the problem is
-  still there.
+  Your client may still be running an older version it started earlier, so restart the client and check that the
+  problem is still there.
 
 - Your MCP client (Claude Code, Claude Desktop, Cursor, …) and operating system.
 

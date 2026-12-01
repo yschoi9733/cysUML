@@ -18,10 +18,10 @@ body:
       label: cysUML version
       description: >-
         If you pinned one (`uvx cysuml@<version>`), it is that one. If you run it from a git URL or a working copy,
-        give the commit. Otherwise
+        say so, with the commit if you know it. Otherwise
         `uvx --from cysuml python -c "from importlib.metadata import version; print(version('cysuml'))"`
-        prints the version uvx runs now (if a release came out after your client started the server, restart the
-        client and check again). If cysUML won't install or start, give the command you ran.
+        prints the version uvx starts now; your client may still be running an older one, so restart it and check
+        that the problem is still there. If cysUML won't install or start, give the command you ran.
     validations:
       required: true
   - type: textarea
