@@ -39,4 +39,4 @@
 - 타입: `feat` · `fix` · `refactor` · `docs` · `chore` — 라벨은 이 5개. 커밋에는 필요하면 `build` · `ci` · `style` · `test` · `perf`도 쓴다.
 - 영역: `area: class`(클래스도 입력·그리기·검사) · `area: sequence`(교류도 배치·그리기·검사) · `area: server`(MCP 서버·도구 설명·설치)
 - 이슈·PR에는 **타입 라벨 1개**를 붙이고, 작업이 한 영역에 분명히 속하면 그 **영역 라벨 1개**를 더 붙인다. 여러 영역에 걸치거나 공통 코드(그림판·글꼴·검사 틀)·빌드 설정·문서·스킬 작업은 영역 라벨 없이 둔다.
-- 상태·메타 라벨: 위 타입·영역이 아닌 라벨(GitHub 기본 `bug`·`enhancement`·`question` 등).
+- 상태·메타 라벨: 위 타입·영역이 아닌 라벨(GitHub 기본 `bug`·`enhancement`·`question` 등). 이슈 양식은 `bug`·`enhancement`만 붙이니, 받은 뒤 타입 라벨을 붙인다.
