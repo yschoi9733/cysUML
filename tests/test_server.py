@@ -1200,7 +1200,7 @@ def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_ima
 
 
 def test_readme_before_after_pictures_fail_and_pass_as_the_readme_says(tmp_path, readme_images):
-    korean = README.read_text(encoding="utf-8").split("\n## 한국어\n", 1)[1]
+    english, korean = README.read_text(encoding="utf-8").split("\n## 한국어\n", 1)
     calls = [(tool, {**args, "out_dir": str(tmp_path)}) for tool, args in readme_images.before_after()]
     for (name, passes), (_, args), r in zip(readme_images.BEFORE_AFTER.items(), calls, run(server.mcp, *calls)[2], strict=True):
         assert not r.is_error and text(r).startswith("Passed") == passes, (name, text(r))
@@ -1227,8 +1227,9 @@ def test_readme_before_after_pictures_fail_and_pass_as_the_readme_says(tmp_path,
             (px, py), (qx, qy) = placed.points[label.segment], placed.points[label.segment + 1]
             t = ((label.x - px) * (qx - px) + (label.y - py) * (qy - py)) / ((qx - px) ** 2 + (qy - py) ** 2)
             assert 1 / 3 <= t <= 2 / 3, f"{name}: 관계 이름이 앉은 토막의 가운데에서 벗어났다(토막 위 자리 {t:.2f})"
-            if name.endswith("-ko"):  # 한국어 절은 이 항목을 그대로 옮겨 보여 준다
-                assert f"> {crossing[0]}" in korean, f"README 한국어 절이 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
+            # 두 절 모두 첫 배치 그림 앞에 이 항목을 그대로 옮겨 보여 준다(한국어 절도 결과는 영어 그대로)
+            section, which = (korean, "한국어") if name.endswith("-ko") else (english, "영어")
+            assert f"> {crossing[0]}" in section, f"README {which} 절이 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
 
 
 def test_readme_before_after_english_and_korean_pictures_share_one_layout(readme_images):

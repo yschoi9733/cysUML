@@ -24,6 +24,8 @@ not related to Customer or Payment, yet it looks as if `pays` joined Customer to
 line to Payment. The check fails on exactly this and tells the assistant to move that box or change the line's bend
 points:
 
+> A line passes through a box: line Customer->Payment (relations[3]), box Product (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
+
 ![First try, which fails the check: the line from Customer to Payment is hidden under the Product box, so pays looks like a relation between Customer and Product, and Product seems to have its own line to Payment](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/first-try.png)
 
 The assistant moved Product to the right of OrderLine, pulled Payment and CardPayment left into the room it left,
@@ -487,9 +489,10 @@ cysUML은 그대로 그리고 그림을 검사한다. 어시스턴트가 자리�
 
 예를 들어 어시스턴트가 처음에 상품을 주문항목 바로 아래, 고객과 결제를 잇는 선 위에 두면, 그 선이 상품 상자 밑으로 지나가
 가려진다. 그러면 그림이 모델에 없는 것을 말한다 — 상품은 고객·결제와 관계가 없는데, `낸다`가 고객과 상품 사이의 관계처럼
-보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고 이렇게 알려 준다.
+보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고 이렇게 알려 준다. 검사 결과는
+영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
 
-> 선이 상자를 지난다: 선 고객->결제(relations[3]), 상자 상품(190, 240, 130×93). 그 상자를 옮기거나, 꺾는 점(via)을 고쳐 그 상자를 비켜 가게 한다.
+> A line passes through a box: line 고객->결제 (relations[3]), box 상품 (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
 
 ![첫 배치는 검사에 불합격한다: 고객에서 결제로 가는 선이 상품 상자 밑에 가려져, 낸다가 고객과 상품 사이의 관계처럼 보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/first-try-ko.png)
 
