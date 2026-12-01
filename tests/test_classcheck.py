@@ -42,7 +42,7 @@ def test_line_through_a_third_box_fails_with_its_rect_and_a_hint():
     assert f.kind == "line_through_box" and f.elements == ("A->B", "P")
     assert f.where == pytest.approx((196, 24, 294, 24))
     assert "box P (200, 0, 90×48)" in f.problem and "relations[0]" in f.problem
-    assert "add bend points (via) to the line" in f.hint
+    assert "add bend points (via) so the line goes around it" in f.hint
 
 
 def test_line_crossing_text_inside_a_third_box_is_one_box_finding():

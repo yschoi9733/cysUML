@@ -499,7 +499,7 @@ def _lines_through_boxes(relations: list[_Relation], boxes: list[_Box], w: Words
         else:
             what = (f"A line passes through {article(w.noun)}" if hit.inside
                     else f"A line passes within {BOX_CLEARANCE}px of {article(w.noun)}")
-            fix = ("fix the bend points (via)" if vias == {True} else "add bend points (via) to the line" if vias == {False}
+            fix = ("fix the bend points (via)" if vias == {True} else "add bend points (via)" if vias == {False}
                    else "add or fix bend points (via)")
             yield Finding("line_through_box", (*_owners(rels), b.name), hit.where, f"{what}: {_titles(rels)}, {b.title}.",
                           f"Move that {w.noun}, or {fix} so the line goes around it.")

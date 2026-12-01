@@ -240,7 +240,7 @@ class _Scene:
         self.lines = [(f, self.edges(f), self.sides(f)) for f in self.framed]
         texts = []
         for k, m in enumerate(lay.messages):
-            texts += [_label(m.owner, f"the text of {_message(m)}", lab, True, k) for lab in m.labels]
+            texts += [_label(m.owner, f"the text of {m.owner}", lab, True, k) for lab in m.labels]
         for f in lay.frames:
             texts.append(_tag(f))
             texts += [_label(f.owner, f"the condition of {_frame(f)}", lab, True) for lab in f.conditions]
@@ -607,7 +607,7 @@ class _Scene:
                 if r.top < m.tip_y and m.y < r.bottom:  # 자기 호출은 나가는 높이~돌아오는 높이 가운데 어디든
                     ys = fmt_num(m.y) if m.riser is None else f"{fmt_num(m.y)}~{fmt_num(m.tip_y)}"
                     yield self.found("message_in_ref", (m.owner, r.owner), m.extent,
-                                     f"Message {_message(m)} (y {ys}) is inside the box of {_frame(r)} (y {fmt_num(r.top)}~"
+                                     f"{_message(m)} (y {ys}) is inside the box of {_frame(r)} (y {fmt_num(r.top)}~"
                                      f"{fmt_num(r.bottom)}).")
 
     def lines_on_frames(self) -> Iterator[Finding]:
@@ -772,7 +772,7 @@ class _Scene:
             hits += [(o.owner, o.owner) for o in self.lay.notes[:j] if _overlap(box, o.rect)]  # 나중 노트가 덮는다
             if hits:
                 yield self.found("note_covers", (n.owner, *(e for e, _ in hits)), box,
-                                 f"Note {n.owner} at ({fmt_rect(box)}) covers other parts: {', '.join(t for _, t in hits)}.")
+                                 f"{n.owner} at ({fmt_rect(box)}) covers other parts: {', '.join(t for _, t in hits)}.")
 
     def texts_outside(self) -> Iterator[Finding]:
         for f in self.lay.frames:
@@ -792,7 +792,7 @@ class _Scene:
             box = n.label.box
             if not (n.left < box[0] and box[2] < n.left + n.width - NOTE_FOLD and n.top < box[1] and box[3] < n.top + n.height):
                 yield self.found("text_outside", (n.owner,), box,
-                                 f"Note text sticks out of note {n.owner} at ({fmt_rect(n.rect)}) or touches its folded "
+                                 f"Note text sticks out of {n.owner} at ({fmt_rect(n.rect)}) or touches its folded "
                                  f"corner: '{n.text}' at ({fmt_rect(box)}).")
 
     RULES = (  # 검사 순서 — 결과 순서(KINDS)와 같고, 규칙 하나가 한 종류를 낸다

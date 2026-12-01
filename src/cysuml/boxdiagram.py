@@ -693,7 +693,7 @@ class _Reader(Reader):
                                                   f"the {t.start.name} — use 'to' or 'none'")
         elif "navigable" in o and t is not None:
             which = either([x.label for x in types if x.navigable])
-            tail = " — its arrowhead is always on the to end" if t.end is not None else ""
+            tail = f" — its {t.end.name} is always on the to end" if t.end is not None else ""
             self.fail(_at(path, "navigable"), f"navigable is only for {which} (this relation is {kind!r}{tail})")
         via: list[Optional[Point]] = []
         for i, p in enumerate(self.items(o["via"], _at(path, "via")) if "via" in o else []):
