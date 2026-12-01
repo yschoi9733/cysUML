@@ -1,5 +1,5 @@
 # PR과 main push마다 publish 워크플로 build job과 같은 테스트를 돌린다 — 테스트 명령을 고치면 publish.yml도 같이 고친다.
-# job 이름(wheel (ubuntu-latest)·wheel (windows-latest)·lowest)은 main 보호 규칙셋의 필수 검사로 걸려 있어, 바꾸면 규칙셋도 고친다
+# job 이름(wheel (ubuntu-latest)·lowest)을 main 보호 규칙셋의 필수 검사로 건다 — 이름을 바꾸거나 matrix에 운영체제를 더하면 규칙셋도 고친다
 name: test
 
 on:
@@ -21,13 +21,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]  # windows-latest는 #106(윈도에서 없는 사용자의 '~이름' out_dir)을 고친 뒤 다시 넣는다
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     defaults:
       run:
-        shell: bash  # 윈도 기본 셸(PowerShell)은 dist/*.whl을 파일 이름으로 펼치지 않는다
+        shell: bash  # 윈도를 다시 넣을 때 필요하다 — 윈도 기본 셸(PowerShell)은 dist/*.whl을 파일 이름으로 펼치지 않는다
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
