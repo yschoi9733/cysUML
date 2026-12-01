@@ -17,9 +17,10 @@ body:
     attributes:
       label: cysUML version
       description: >-
-        If you pinned one (`uvx cysuml@<version>`), it is that one. Otherwise
+        If you pinned one (`uvx cysuml@<version>`), it is that one. If you run it from a git URL or a working copy,
+        give the commit. Otherwise
         `uvx --from cysuml python -c "from importlib.metadata import version; print(version('cysuml'))"`
-        prints the version uvx runs.
+        prints the version uvx runs. If cysUML won't install or start, give the command you ran.
     validations:
       required: true
   - type: textarea
@@ -28,7 +29,8 @@ body:
       label: Input file (.cysuml.json)
       description: >-
         For a problem with a drawing, please paste this: we need the input to reproduce it. cysUML saves it next to
-        the PNG as `<file_name>.cysuml.json`, and the last line of the tool's result gives its path.
+        the PNG as `<file_name>.cysuml.json`, and the tool's result gives its path. If the tool returned an error
+        instead of a drawing, nothing was saved: paste the arguments your assistant passed to the tool.
       render: json
   - type: textarea
     id: result

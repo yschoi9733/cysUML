@@ -11,13 +11,14 @@ comments already in the code are in Korean.
 
 cysUML draws exactly the input it is given, so we need that input to reproduce a problem. Please include:
 
-- The input file, `<file_name>.cysuml.json`. cysUML saves it next to the PNG every time it draws, and the last line of
-  the tool's result gives the paths of both (by default they are under `diagrams/` in the folder the server runs in).
-  Paste its contents into the issue.
-- The PNG.
+- The input file, `<file_name>.cysuml.json`. cysUML saves it next to the PNG whenever it draws, and the tool's result
+  gives the paths of both (by default they are under `diagrams/` in the folder the server runs in). Paste its contents
+  into the issue. If the tool returned an error instead of a drawing, nothing was saved: paste the arguments your
+  assistant passed to the tool (MCP clients usually let you expand a tool call to see them).
+- The PNG, if one was drawn.
 - The text the tool returned: the check result, or the error.
-- Your cysUML version. If you pinned one (`uvx cysuml@<version>`), it is that one. Otherwise this prints the version
-  uvx runs:
+- Your cysUML version. If you pinned one (`uvx cysuml@<version>`), it is that one. If you run it from a git URL or a
+  working copy, give the commit. Otherwise this prints the version uvx runs:
 
   ```
   uvx --from cysuml python -c "from importlib.metadata import version; print(version('cysuml'))"
