@@ -26,6 +26,7 @@
 - 기능 작업은 `/issue <번호> cysUML`로 한다(`.claude/skills/issue`).
 - **Squash 머지 전용**(merge commit·rebase 비활성, 머지하면 브랜치 자동 삭제) — PR 제목이 곧 `main`의 커밋 메시지이므로 PR 제목은 커밋 컨벤션(`feat: ...`)을 따른다.
 - 커밋 메시지·이슈·PR은 한국어로 쓴다. 커밋·PR 어디에도 AI 관여 표기(Co-Authored-By, Generated with 등)를 넣지 않는다.
+- 외부 기여자는 이슈·PR·커밋·주석을 영어로 써도 되고, 그 영어 주석은 한국어로 고치지 않는다(CONTRIBUTING.md).
 - PR 본문에 머지 조건·머지 담당 문장을 넣지 않는다.
 - 배포: 버전은 SemVer로 올린다(1.0 전에는 기능이 늘거나 도구 입력·결과가 바뀌면 minor, 고침만이면 patch). 버전을 올리는 PR은 `uv version --bump`로 올린 번호를 `server.json`의 두 version과 README의 `cysuml@<버전>` 예시에도 쓰고, README 그림을 `uv run python scripts/readme_images.py`로 다시 그린다. 그 PR을 머지한 뒤 작성자가 그 머지로 `main`에 생긴 squash 커밋에 `v<버전>` 태그를 달면 `publish` 워크플로가 PyPI와 MCP 레지스트리에 올린다.
 - 스테이징은 파일을 지정해서 한다 — `git add -A` 금지.

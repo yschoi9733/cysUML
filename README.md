@@ -464,6 +464,10 @@ example pictures under [Use](#use) are drawn from the JSON examples above, so ru
 before/after pictures at the top are drawn from their input files, `docs/images/first-try.cysuml.json` and the like:
 edit those, then run it.
 
+Issues and pull requests are welcome, in English or Korean.
+[CONTRIBUTING.md](https://github.com/yschoi9733/cysUML/blob/main/CONTRIBUTING.md) says what to include when you report
+a problem with a drawing, and how to title a pull request.
+
 ## License
 
 cysUML is under the [MIT License](https://github.com/yschoi9733/cysUML/blob/main/LICENSE). The bundled fonts are
@@ -637,6 +641,9 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 이 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 그림 도구마다 붙은 예시 그림은 영어
 안내 [Use](#use) 절의 JSON 예시로 그리므로, 그 예시를 고쳤으면 다시 돌린다. 맨 위 전후 그림은 `docs/images/first-try.cysuml.json`
 같은 입력 파일로 그리므로, 그 파일을 고친 뒤 돌린다.
+
+이슈와 PR은 한국어로 써도 된다. 그림 문제를 알릴 때 함께 올릴 것과 PR 제목을 쓰는 법은
+[CONTRIBUTING.md](https://github.com/yschoi9733/cysUML/blob/main/CONTRIBUTING.md)(영어)에 있다.
 
 ### 라이선스
 
