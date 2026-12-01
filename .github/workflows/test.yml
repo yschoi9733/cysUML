@@ -23,6 +23,7 @@ jobs:
       matrix:
         os: [ubuntu-latest]  # windows-latest는 #106(윈도에서 없는 사용자의 '~이름' out_dir)을 고친 뒤 다시 넣는다
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     permissions:
       contents: read
     defaults:
@@ -41,6 +42,7 @@ jobs:
 
   lowest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
