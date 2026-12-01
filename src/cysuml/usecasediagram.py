@@ -321,7 +321,9 @@ class _Plan:
             if kind == "association":
                 what = "an association between the two ends"
             elif kind == "dependency":  # 의존은 stereotype이 다르면 다른 관계다 — 밝히지 않으면 다른 stereotype의 의존도 막힌 것으로 읽힌다
-                what = (article(f"«{edge[3]}» dependency") if edge[3] else "a dependency without a stereotype") + " with the same from and to"
+                # 사용자가 준 stereotype 앞에는 관사를 짐작하지 않는다(«uses»는 모음 글자로 시작해도 a)
+                what = "a dependency " + (f"with stereotype «{edge[3]}» and" if edge[3] else "without a stereotype and")
+                what += " the same from and to"
             else:
                 what = f"{article(kind)} with the same from and to"
             origin = self.edges[key]
@@ -472,7 +474,7 @@ def _explain(plan: _Plan, fault: str, path: str, rel: B.Relation, s: str, t: str
         together = (f"if it is an «include» or an «extend», {change} 'include' or 'extend' (from is the including or extending "
                     f"side — {FLIP})")
     if rel.stereotype is not None:  # «include»·«extend» 밖의 stereotype — 그 뜻대로 의존으로만 바꿔도 된다
-        options.append((f"if you meant a {_show(rel.stereotype)} dependency, change only kind to 'dependency'{UNASSOCIATE}", "",
+        options.append((f"if you meant a dependency with stereotype {_show(rel.stereotype)}, change only kind to 'dependency'{UNASSOCIATE}", "",
                         ("dependency", a, b, _stereo(rel)), "dependency"))
         together = ""
     how = plan.offer(path, "association", options, maybe=True, together=together)

@@ -24,7 +24,7 @@ from .boxdiagram import (ARROW_BEND, ARROW_HEAD, BOX_WORDS, LABEL_CLEAR, NEST_PA
 from .canvas import Line, Point, Polygon
 from .geom import (Border, Box, RectBorder, Segment, alongside, axis_gap, between, border_gap, crossings, distance, enters,
                    grow, hits, inside, meets, outline, overlap, span)
-from .report import Finding, Notice, article, either, fmt_num, fmt_rect, nouns, round1
+from .report import Finding, Notice, article, either, fmt_num, fmt_rect, nouns, round1, sentence
 from .report import Report as _Report
 
 # 검사 여유값(논리 좌표 px)
@@ -395,8 +395,8 @@ def _box_overlaps(boxes: list[_Box], lay: Layout, w: Words) -> Iterator[Finding]
                             key=operator.itemgetter(0))
             if g > BOX_CLEARANCE:
                 continue
-            what = (f"{w.nouns.capitalize()} overlap" if g < -LINE_EPS else f"{w.nouns.capitalize()} touch" if round1(g) == 0
-                    else f"{w.nouns.capitalize()} are only {fmt_num(g)}px apart")
+            what = (f"{sentence(w.nouns)} overlap" if g < -LINE_EPS else f"{sentence(w.nouns)} touch" if round1(g) == 0
+                    else f"{sentence(w.nouns)} are only {fmt_num(g)}px apart")
             hint = (f"Move one so they are more than {BOX_CLEARANCE}px apart horizontally or vertically. The {w.noun} sizes "
                     f"above have grown to fit {fit}, so move them by those sizes.")
             for outer, inner in ((a, b), (b, a)):
@@ -645,7 +645,7 @@ def _aim_hint(rels: Iterable[_Relation], where: Box) -> str:
             shown = ", ".join(f"\"{kind_aim(m.label, fmt_num(m.point[0]), fmt_num(m.point[1]))}\"" for m in chosen)
             groups.append(f"for {kinds} lines, put {what} {at} the aim point of the same kind listed after the parent's "
                           f"position in the result ({shown})" if not groups else
-                          f"for {kinds} lines, {at} the aim point of the same kind ({shown})")
+                          f"for {kinds} lines, put {what} {at} the aim point of the same kind ({shown})")
     said = "; ".join(groups)
     return f" {said[:1].upper()}{said[1:]}." if groups else ""
 

@@ -13,6 +13,7 @@ from .text import Box
 
 
 # 서버 결과 첫 줄의 앞머리 — 검사 결과(Report.PASSED·"Failed")와 함께 결과를 가른다(bench/run_bench.py)
+FAILED_HEAD = "Failed"  # 불합격 결과 첫 줄의 앞머리(합격은 Report.PASSED로 시작한다)
 INPUT_ERROR = "Input error"
 TOO_LARGE = "Too large"
 
@@ -42,7 +43,7 @@ def article(word: str) -> str:
     """영어 낱말 앞 부정관사를 붙인 말: an element, a box, an «include». 앞의 «·따옴표는 건너뛰고 첫 글자가 모음인지로 가린다(이
     도구가 쓰는 말에는 그것으로 충분하다)."""
     first = word.lstrip("«'\"")[:1].lower()
-    return f"{'an' if first in 'aeiou' else 'a'} {word}"
+    return f"{'an' if first in 'aeiou' else 'a'} {word}" if word else word
 
 
 def sentence(s: str) -> str:
@@ -132,7 +133,7 @@ class Report:
                          "png_width": png[0], "png_height": png[1], "scale": self.scale}}
 
     def summary(self) -> str:
-        out = [f"Failed — {plural(len(self.failures), 'problem')}{self.FAILED}" if self.failures else self.PASSED]
+        out = [f"{FAILED_HEAD} — {plural(len(self.failures), 'problem')}{self.FAILED}" if self.failures else self.PASSED]
         out += [f"{i}. {f}" for i, f in enumerate(self.failures, 1)]
         out += self._notices()
         png = (f"PNG {self.png_size[0]}×{self.png_size[1]}px (scale {self.scale:g})" if self.png_size else

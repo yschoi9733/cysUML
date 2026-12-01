@@ -27,7 +27,7 @@ from .geom import Border, RectBorder, Segment, clip, gap, grow, hits, meets, out
 from .parsing import InputError, Reader
 from .parsing import at as _at
 from .parsing import show as _show
-from .report import Notice, article, either, fmt_num, fmt_rect, nouns
+from .report import Notice, article, either, fmt_num, fmt_rect, nouns, sentence
 
 NAVIGABLE = ("to", "from", "both", "none")
 SIDES = ("bottom", "top", "left", "right")
@@ -83,6 +83,11 @@ class Words:
     @property
     def nouns(self) -> str:
         return nouns(self.noun)
+
+    @property
+    def places(self) -> str:
+        """결과 글에서 요소마다 그린 자리를 적은 줄의 머리(Element positions). 도구 설명이 이 말로 그 줄을 가리킨다."""
+        return f"{sentence(self.noun)} positions"
 
 
 BOX_WORDS = Words("box", "side", "name")

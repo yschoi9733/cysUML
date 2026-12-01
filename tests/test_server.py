@@ -309,7 +309,7 @@ def test_closing_tips_of_every_placed_tool_say_the_next_input():
     instructions, tools, _ = run(server.mcp)
     for name, (tips, _, spec) in PLACED_TOOLS.items():
         noun = spec.words.noun
-        assert tips.endswith(f'그린 크기는 결과의 "{noun.capitalize()} positions"에서 보고 다음 입력에 쓴다.'), name
+        assert tips.endswith(f'그린 크기는 결과의 "{spec.words.places}"에서 보고 다음 입력에 쓴다.'), name
     for text_ in (instructions, *(whole(t) for t in tools.values())):
         assert "다음 배치에" not in text_
     assert server.CLASS_TIPS.endswith("\n" + guide.spacing_tips(classdiagram.SPEC, "관계 이름·다중도",
@@ -336,7 +336,7 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
     for phrase in (f"  - 공유 줄기: 같은 부모(to)로 가는 {pairs}는 여러 선을 한 줄기로 모아 triangle 하나를 함께 쓰게 "
                    "그려도 된다. triangle가 정확히 같은 자리에 그려지면 그 선들이 포개져도 불합격이 아니다",
                    "부모를 위에, 자식들을 그 아래 한 줄에 두고", " 이렇게 준다:\n    - 가운데 x·y:",
-                   f"    - 가운데 x·y: 결과의 {noun} 자리에서 왼 + 폭/2, 위 + 높이/2",
+                   f'    - 가운데 x·y: 결과의 "{spec.words.places}"에서 {noun} 자리의 왼 + 폭/2, 위 + 높이/2',
                    f"    - 줄기 높이 y는 부모 {noun}의 아래 {edge}",
                    f"자식 {noun}들의 위 {edge}{edges} 사이 가운데쯤에 정한다",
                    f"부모 아래 {edge}에서 triangle 길이 {boxdiagram.TRIANGLE[0]}px보다 가까우면 입력 오류다",

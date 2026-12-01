@@ -284,7 +284,7 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
     outside = _outside(spec)
     shape = " — 모양 자리가 덧붙어 있으면 모양 자리로 셈한다(반 픽셀이면 정수로 내린다)" if outside else ""
     aim = ". 관계 이름이 붙지 않은 \"aim point x, y\"가 덧붙어 있으면 그 점을 쓴다" if _aiming(spec) else ""
-    middle = f"결과의 {noun} 자리에서 왼 + 폭/2, 위 + 높이/2{shape}{aim}"
+    middle = f"결과의 \"{spec.words.places}\"에서 {noun} 자리의 왼 + 폭/2, 위 + 높이/2{shape}{aim}"
     edges = "(모양 자리가 덧붙어 있으면 모양 자리의 변)" if outside else ""
     sides = '(모양 밖 이름은 name_side "left"·"right"로 옆에 쓴다 — 위·아래면 줄기가 이름을 지난다)' if outside else ""
     lines = [f"  - 공유 줄기: 같은 부모(to)로 가는 {pairs}는 여러 선을 한 줄기로 모아 {head} 하나를 함께 쓰게 그려도 된다. "
@@ -333,12 +333,11 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
 
 def spacing_tips(spec: Spec, label: str, size_note: str = "") -> str:
     """(아) 배치 요령 끝 두 항목. label은 선 글자 이름("관계 이름·스테레오타입"·"전이" 등), size_note는 크기 문장에 붙이는
-    괄호 말이다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다. noun(요소·상자)은 받침이 없어
-    조사가 그대로 맞는다(Words가 막는다)."""
+    괄호 말이다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다."""
     noun = spec.words.noun
     inner = f"와 안의 {noun}" if _holds(spec) else ""
     return (f"- {noun} 사이는 {label} 글자가 들어갈 만큼 띄운다. 가로 80px·세로 60px쯤에서 시작하고, 글자가 길면 더 띄운다.\n"
-            f"- {noun} 크기는 도구가 글자{inner}에 맞춰 늘린다{size_note}. 그린 크기는 결과의 \"{noun.capitalize()} positions\"에서 보고 다음 입력에 쓴다.")
+            f"- {noun} 크기는 도구가 글자{inner}에 맞춰 늘린다{size_note}. 그린 크기는 결과의 \"{spec.words.places}\"에서 보고 다음 입력에 쓴다.")
 
 
 def box_tool(intro: str, spec: Spec, tips: str, kinds: Iterable[str] = KINDS, errors: str = "") -> str:

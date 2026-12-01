@@ -363,9 +363,9 @@ def test_two_use_case_associations_the_other_way_round_do_not_become_includes_of
                           "'extend' (from is the including or extending side — you may swap from and to to fit the meaning); otherwise delete this "
                           "association")
     # 앞 것이 두 방향을 다 권했으니(뜻에 맞게 뒤집어도 되게) 거꾸로 쓴 같은 연관에는 권할 것이 없다
-    same = "dependency with the same from and to would come from the fix for relations[0]"
-    assert then.endswith(f"«include» is not an option (an «include» {same}). «extend» is not an option (an «extend» "
-                         f"{same}). Delete this association")
+    same = "and the same from and to would come from the fix for relations[0]"
+    assert then.endswith(f"«include» is not an option (a dependency with stereotype «include» {same}). «extend» is not an option "
+                         f"(a dependency with stereotype «extend» {same}). Delete this association")
 
 
 def test_the_same_relation_twice_is_not_offered():
@@ -383,7 +383,7 @@ def test_association_between_use_cases_of_one_subject_is_an_input_error():
         "relations[0]: an association connects use cases inside the same system boundary ('sys') (from '주문한다': 'use_case', to "
         f"'결제한다': 'use_case') — {SAME_SYSTEM}. If it is an «include», {change} 'include' (from is the including side — "
         f"you may swap from and to to fit the meaning); if it is an «extend», {change} 'extend' (from is the extending side — you may swap from and to to fit the meaning); "
-        "if you meant a 'trace' dependency, change only kind to 'dependency' (remove multiplicity and navigable if present); "
+        "if you meant a dependency with stereotype 'trace', change only kind to 'dependency' (remove multiplicity and navigable if present); "
         "otherwise delete this association",)
     reads([rel("dependency", "주문한다", "결제한다", stereotype="trace")])
     bare = [el("use_case", "A", 0, 0), el("use_case", "B", 300, 0)]
@@ -403,12 +403,12 @@ def test_association_between_use_cases_joined_by_another_kind_is_told_to_become_
 
 def test_association_between_use_cases_already_included_may_only_extend():
     (p,) = problems([rel("dependency", "주문한다", "결제한다", stereotype="include"), rel("association", "주문한다", "결제한다")])
-    assert p.endswith("«include» is not an option (an «include» dependency with the same from and to already exists; with from "
+    assert p.endswith("«include» is not an option (a dependency with stereotype «include» and the same from and to already exists; with from "
                       "and to swapped, as an «include» dependency, it would form a cycle ('결제한다' → '주문한다' → '결제한다')). If "
                       "it is an «extend», change kind to 'dependency' (remove multiplicity and navigable if present) and set stereotype to 'extend' (from is the extending side — "
                       "you may swap from and to to fit the meaning); otherwise delete this association")
     (p,) = problems([rel("dependency", "주문한다", "결제한다", stereotype="extend"), rel("association", "주문한다", "결제한다")])
-    assert p.endswith(f"{SAME_SYSTEM}. «extend» is not an option (an «extend» dependency with the same from and to already "
+    assert p.endswith(f"{SAME_SYSTEM}. «extend» is not an option (a dependency with stereotype «extend» and the same from and to already "
                       "exists; with from and to swapped, as an «extend» dependency, it would form a cycle ('결제한다' → '주문한다' → "
                       "'결제한다')). If it is an «include», change kind to 'dependency' (remove multiplicity and navigable if present) and set stereotype to 'include' (from is the "
                       "including side — you may swap from and to to fit the meaning); otherwise delete this association")
@@ -418,8 +418,8 @@ def test_association_between_use_cases_that_can_become_neither_tells_both_reason
     (p,) = problems([rel("dependency", "결제한다", "주문한다", stereotype="include"),
                      rel("dependency", "주문한다", "결제한다", stereotype="extend"), rel("association", "주문한다", "결제한다")])
     assert p.endswith(f"{SAME_SYSTEM}. «include» is not an option (as an «include» dependency, it would form a cycle ('주문한다' "
-                      "→ '결제한다' → '주문한다'); with from and to swapped, an «include» dependency with the same from and to already "
-                      "exists). «extend» is not an option (an «extend» dependency with the same from and to already exists; with from "
+                      "→ '결제한다' → '주문한다'); with from and to swapped, a dependency with stereotype «include» and the same from and to already "
+                      "exists). «extend» is not an option (a dependency with stereotype «extend» and the same from and to already exists; with from "
                       "and to swapped, as an «extend» dependency, it would form a cycle ('결제한다' → '주문한다' → '결제한다')). Delete "
                       "this association")
 
@@ -428,8 +428,8 @@ def test_the_same_use_case_association_twice_is_offered_a_dependency_once():
     first, then = problems([rel("association", "주문한다", "결제한다"), rel("association", "주문한다", "결제한다")])
     assert first.endswith("set stereotype to 'include' or 'extend' (from is the including or extending side — you may swap from and to to fit the meaning); "
                           "otherwise delete this association")
-    assert then.endswith(f"{SAME_SYSTEM}. «include» is not an option (an «include» dependency with the same from and to would come "
-                         "from the fix for relations[0]). «extend» is not an option (an «extend» dependency with the same from and to "
+    assert then.endswith(f"{SAME_SYSTEM}. «include» is not an option (a dependency with stereotype «include» and the same from and to would come "
+                         "from the fix for relations[0]). «extend» is not an option (a dependency with stereotype «extend» and the same from and to "
                          "would come from the fix for relations[0]). Delete this association")
 
 
@@ -492,11 +492,11 @@ REFUND = inside("sys", "use_case", "환불한다", 480, 160)
     # 막힌 까닭을 모두 적는다
     ([rel("generalization", "결제한다", "주문한다"), rel("dependency", "주문한다", "결제한다", stereotype="include"),
       rel("generalization", "주문한다", "결제한다", stereotype="include")],
-     "Dependency is not an option (an «include» dependency with the same from and to already exists). Generalization is not "
+     "Dependency is not an option (a dependency with stereotype «include» and the same from and to already exists). Generalization is not "
      "an option (as a generalization, it would form a cycle ('주문한다' → '결제한다' → '주문한다')). Delete this relation"),
     ([rel("dependency", "주문한다", "결제한다", stereotype="include"),
       rel("association", "주문한다", "결제한다", stereotype="include")],
-     "An «include» dependency with the same from and to already exists; with from and to swapped, as an «include» dependency, "
+     "A dependency with stereotype «include» and the same from and to already exists; with from and to swapped, as an «include» dependency, "
      "it would form a cycle ('결제한다' → '주문한다' → '결제한다'). Delete this relation"),
     # 종류·stereotype이 다른 관계와 선이 포개지는 것은 꺾는 점으로 푼다
     ([rel("dependency", "주문한다", "결제한다", stereotype="trace"),
