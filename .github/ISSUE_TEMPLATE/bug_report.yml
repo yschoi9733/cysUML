@@ -1,0 +1,48 @@
+name: Bug report
+description: A wrong drawing, a check that judges a drawing wrongly, an error, or a problem installing or running cysUML
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Korean.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you got, and what you expected. For a problem with a drawing, attach the PNG here.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: cysUML version
+      description: >-
+        If you pinned one (`uvx cysuml@<version>`), it is that one. Otherwise
+        `uvx --from cysuml python -c "from importlib.metadata import version; print(version('cysuml'))"`
+        prints the version uvx runs.
+    validations:
+      required: true
+  - type: textarea
+    id: input-file
+    attributes:
+      label: Input file (.cysuml.json)
+      description: >-
+        For a problem with a drawing, please paste this: we need the input to reproduce it. cysUML saves it next to
+        the PNG as `<file_name>.cysuml.json`, and the last line of the tool's result gives its path.
+      render: json
+  - type: textarea
+    id: result
+    attributes:
+      label: Tool result
+      description: The text the tool returned, the check result or the error.
+      render: text
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      placeholder: Claude Code, Claude Desktop, Cursor, …
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS, Windows, Linux (with the version)
