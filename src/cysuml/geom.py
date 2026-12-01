@@ -454,7 +454,7 @@ class PolygonBorder(Border):
     def __init__(self, points: Iterable[Point], empty: bool = False):
         pts = _distinct(tuple((float(x), float(y)) for x, y in points))
         if len(pts) < 3 or _area(pts) == 0:
-            raise ValueError(f"넓이가 있는 볼록 다각형이어야 한다: {pts}")
+            raise ValueError(f"must be a convex polygon with area: {pts}")
         self.points = pts
         self._sign = 1 if _area(pts) > 0 else -1
         self._empty = empty
@@ -569,7 +569,7 @@ class EllipseBorder(Border):
 
     def __init__(self, cx: float, cy: float, rx: float, ry: float):
         if not (rx > 0 and ry > 0):
-            raise ValueError(f"타원 반지름은 0보다 커야 한다: {rx}, {ry}")
+            raise ValueError(f"ellipse radii must be greater than 0: {rx}, {ry}")
         self.cx, self.cy, self.rx, self.ry = cx, cy, rx, ry
         r = max(rx, ry)
         n = ELLIPSE_SIDES if r <= ELLIPSE_SAG else max(ELLIPSE_SIDES, math.ceil(math.pi / math.acos(1 - ELLIPSE_SAG / r)))

@@ -27,7 +27,7 @@ from .geom import Border, RectBorder, Segment, clip, gap, grow, hits, meets, out
 from .parsing import InputError, Reader
 from .parsing import at as _at
 from .parsing import show as _show
-from .report import Notice, fmt_num, fmt_rect
+from .report import Notice, article, either, fmt_num, fmt_rect, nouns
 
 NAVIGABLE = ("to", "from", "both", "none")
 SIDES = ("bottom", "top", "left", "right")
@@ -74,24 +74,22 @@ NAME_SEP = 4        # 모양과 모양 밖 이름 사이
 
 @dataclass(frozen=True)
 class Words:
-    """오류·검사 글의 말. 클래스도는 상자·변·이름, 새 그림 도구는 요소·테두리·열쇠다. noun 뒤 조사는 글마다 받침 없는 말에 맞춰
-    적어 두었으므로(가·를·와·는), noun은 받침 없는 말만 받는다."""
+    """오류·검사 글의 말(영어). 클래스도는 box·side·name(상자·변·이름), 새 그림 도구는 element·border·key(요소·테두리·열쇠)다."""
 
     noun: str
     edge: str
     key: str
 
-    def __post_init__(self):
-        last = self.noun[-1:]
-        if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28:
-            raise ValueError(f"요소를 부르는 말은 받침 없는 말이어야 한다(검사·오류 글의 조사가 그에 맞춰져 있다): {self.noun!r}")
+    @property
+    def nouns(self) -> str:
+        return nouns(self.noun)
 
 
-BOX_WORDS = Words("상자", "변", "이름")
-ELEMENT_WORDS = Words("요소", "테두리", "열쇠")
+BOX_WORDS = Words("box", "side", "name")
+ELEMENT_WORDS = Words("element", "border", "key")
 
 
-NAME_AREA = "이름 칸"  # NameZone.what의 기본값 — 요소의 글자를 쓰는 자리
+NAME_AREA = "name area"  # NameZone.what의 기본값 — 요소의 글자를 쓰는 자리
 
 
 def floored(rect: T.Box) -> Point:
@@ -208,12 +206,12 @@ class EndShape:
     gap: float = 0.0
 
 
-ARROW_HEAD = EndShape("화살촉", ARROW, lambda c, tip, frm, at, o: c.open_arrow(tip, frm, size=ARROW, owner=o))
-TRIANGLE_HEAD = EndShape("삼각형", TRIANGLE[0], lambda c, tip, frm, at, o: c.closed_arrow(
+ARROW_HEAD = EndShape("arrowhead", ARROW, lambda c, tip, frm, at, o: c.open_arrow(tip, frm, size=ARROW, owner=o))
+TRIANGLE_HEAD = EndShape("triangle", TRIANGLE[0], lambda c, tip, frm, at, o: c.closed_arrow(
     tip, frm, filled=False, size=TRIANGLE[0], half=TRIANGLE[1], owner=o))
-OPEN_DIAMOND = EndShape("마름모", DIAMOND, lambda c, tip, frm, at, o: c.diamond(tip, frm, filled=False, size=DIAMOND,
+OPEN_DIAMOND = EndShape("diamond", DIAMOND, lambda c, tip, frm, at, o: c.diamond(tip, frm, filled=False, size=DIAMOND,
                                                                                  owner=o))
-FILLED_DIAMOND = EndShape("마름모", DIAMOND, lambda c, tip, frm, at, o: c.diamond(tip, frm, filled=True, size=DIAMOND,
+FILLED_DIAMOND = EndShape("diamond", DIAMOND, lambda c, tip, frm, at, o: c.diamond(tip, frm, filled=True, size=DIAMOND,
                                                                                   owner=o))
 
 
@@ -236,9 +234,9 @@ class RelationType:
 
     def __post_init__(self):
         if self.navigable and self.end is not None:
-            raise ValueError("방향을 받는 관계는 to 쪽 끝 모양을 따로 두지 않는다(화살촉이 겹친다)")
+            raise ValueError("a navigable relation type has no separate to-end shape (the arrowheads would overlap)")
         if self.trunk and self.end is None:
-            raise ValueError("공유 줄기를 받는 관계는 자식 선들이 함께 쓸 to 쪽 끝 모양이 있어야 한다")
+            raise ValueError("a relation type with shared trunks needs a to-end shape for the child lines to share")
 
 
 class Rules:
@@ -312,13 +310,14 @@ def fail_loops(r: Reader, inherits: list[tuple[str, Relation]], parents: dict[st
         loops.add(edges)
         pairs = list(zip(ring, ring[1:]))
         if all(count[e] == 1 for e in pairs):
-            fix = "둘 가운데 하나를 지운다" if len(pairs) == 2 else f"고리 안의 {label} 하나를 지운다"
+            fix = "Delete one of the two" if len(pairs) == 2 else f"Delete one {label} in the cycle"
         elif len(pairs) == 2:  # 같은 from·to가 여럿이면 하나만 지워서는 고리가 남는다 — 방향마다 몇 개인지 적는다
-            fix = "한 방향의 관계를 모두 지운다(" + ", ".join(f"{_show(x)} → {_show(y)} {count[(x, y)]}개" for x, y in pairs) + ")"
+            fix = ("Delete every relation in one direction ("
+                   + ", ".join(f"{_show(x)} → {_show(y)}: {count[(x, y)]}" for x, y in pairs) + ")")
         else:
-            fix = (f"고리 안의 from·to 하나를 골라 그 {label}{josa(label, '을', '를')} 모두 지운다(같은 from·to의 "
-                   f"{label}{josa(label, '이', '가')} 여럿 있다)")
-        r.fail(path, f"{label}{josa(label, '이', '가')} 고리를 이룬다({' → '.join(_show(k) for k in ring)}) — {why}. {fix}")
+            fix = (f"Pick one from–to pair in the cycle and delete every {label} with that from and to (some pairs have "
+                   f"more than one {label})")
+        r.fail(path, f"{label} relations form a cycle ({' → '.join(_show(k) for k in ring)}) — {why}. {fix}")
 
 
 @dataclass(frozen=True, eq=False)
@@ -339,10 +338,10 @@ class Spec:
 
     def __post_init__(self):
         if self.navigable not in ("to", "none"):
-            raise ValueError(f"연관의 기본 방향은 'to'나 'none'이다: {self.navigable!r}")
+            raise ValueError(f"the default navigable must be 'to' or 'none': {self.navigable!r}")
         for shape in self.shapes.values():
             if shape.holds and shape.outside_name or shape.outside_name and shape.sized:
-                raise ValueError(f"모양 밖 이름을 쓰는 모양은 안에 요소를 두거나 크기를 받지 않는다: {shape!r}")
+                raise ValueError(f"a shape with its name outside cannot hold elements or take a size: {shape!r}")
 
     @property
     def default_relation(self) -> Optional[str]:
@@ -562,12 +561,6 @@ def holders(lines: Mapping[str, tuple[str, ...]], r: Relation) -> frozenset[str]
     return frozenset(lines.get(r.source, ())) | frozenset(lines.get(r.target, ()))
 
 
-def josa(word: str, with_final: str, without_final: str) -> str:
-    """word 뒤에 붙는 조사(받침이 있으면 with_final). 한글 음절이 아니면 받침 없는 쪽."""
-    last = word[-1:]
-    return with_final if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else without_final
-
-
 class _Reader(Reader):
     def __init__(self, spec: Spec):
         super().__init__()
@@ -579,16 +572,16 @@ class _Reader(Reader):
         except OverflowError:  # float으로 못 바꾸는 큰 정수(JSON 정수는 자릿수 제한이 없다)
             f = math.inf
         if math.isnan(f):
-            self.fail(path, f"수여야 한다(받은 값 {_show(v)})")
+            self.fail(path, f"must be a number (got {_show(v)})")
             return None
         if not least <= f <= COORD_LIMIT:
-            self.fail(path, f"{fmt_num(least)}~{fmt_num(COORD_LIMIT)} 사이여야 한다(받은 값 {_show(v)})")
+            self.fail(path, f"must be between {fmt_num(least)} and {fmt_num(COORD_LIMIT)} (got {_show(v)})")
             return None
         return f
 
     def point(self, v, path: str) -> Optional[Point]:
         if not isinstance(v, (list, tuple)) or len(v) != 2:
-            self.fail(path, f"[x, y]여야 한다(받은 값 {_show(v)})")
+            self.fail(path, f"must be [x, y] (got {_show(v)})")
             return None
         x, y = self.number(v[0], _at(path, 0)), self.number(v[1], _at(path, 1))
         return None if x is None or y is None else (x, y)
@@ -597,12 +590,12 @@ class _Reader(Reader):
         """글자 한 줄이나, 새 도구면 줄마다 문자열인 목록(여러 줄). 줄 안에 줄바꿈은 넣지 못한다."""
         if self.spec.extended and isinstance(v, (list, tuple)):
             if not v:
-                self.fail(path, "비어 있다")
+                self.fail(path, "is empty")
                 return None
             got = [self.text(s, _at(path, i), bold, name) for i, s in enumerate(v)]
             return None if None in got else tuple(got)  # type: ignore[arg-type]
         if self.spec.extended and not isinstance(v, str):
-            self.fail(path, f"문자열이나 줄마다 문자열인 목록이어야 한다(받은 값 {_show(v)})")
+            self.fail(path, f"must be a string or a list of strings, one per line (got {_show(v)})")
             return None
         s = self.text(v, path, bold, name)
         return None if s is None else (s,)
@@ -612,7 +605,7 @@ class _Reader(Reader):
             return None
         s = self.text(o["stereotype"], _at(path, "stereotype"), name=True)
         if s and (s[:1] in "«<" or s[-1:] in "»>"):
-            self.fail(_at(path, "stereotype"), f"«» 없이 이름만 쓴다(받은 값 {_show(s)})")
+            self.fail(_at(path, "stereotype"), f"write the name only, without «» (got {_show(s)})")
         return s
 
     # -------- 요소
@@ -622,7 +615,7 @@ class _Reader(Reader):
         요소"로 또 알리지 않으려고 열쇠를 따로 돌려준다."""
         spec = self.spec
         if not isinstance(v, dict):
-            self.fail(path, f"객체여야 한다(받은 값 {_show(v)})")
+            self.fail(path, f"must be an object (got {_show(v)})")
             return None, None, None
         peek = v.get("kind", spec.default_kind)
         shape = spec.shapes.get(peek) if isinstance(peek, str) else None
@@ -657,9 +650,9 @@ class _Reader(Reader):
         elif name is not None and len(name) == 1:
             key, key_path = name[0], _at(path, "name")
         elif name is not None:
-            self.fail(path, "'id' 필드가 빠졌다 — 이름이 여러 줄이면 관계·in이 가리킬 열쇠를 id로 준다")
+            self.fail(path, "missing field 'id' — a multi-line name needs an id as the key that relations and in refer to")
         elif shape is not None and not shape.named:
-            self.fail(path, "'id' 필드가 빠졌다 — 이름이 없는 요소는 관계·in이 id로 가리킨다")
+            self.fail(path, "missing field 'id' — relations and in refer to an element without a name by its id")
         if len(self.problems) > before:
             return key, key_path, None
         assert key is not None and kind is not None and left is not None and top is not None
@@ -688,33 +681,33 @@ class _Reader(Reader):
         mults = []
         for key in ("from_multiplicity", "to_multiplicity"):
             if key in o and t is not None and not t.multiplicity:
-                which = "·".join(x.label for x in types if x.multiplicity)
-                self.fail(_at(path, key), f"다중도는 {which}에만 쓴다(이 관계는 {kind!r})")
+                which = either([x.label for x in types if x.multiplicity])
+                self.fail(_at(path, key), f"multiplicity is only for {which} (this relation is {kind!r})")
             mults.append(self.text(o[key], _at(path, key)) if key in o and t is not None and t.multiplicity else None)
         navigable = None
         if t is not None and t.navigable:
             navigable = self.choice(o["navigable"], _at(path, "navigable"), NAVIGABLE) if "navigable" in o else spec.navigable
             if t.start is not None and navigable in ("from", "both"):
-                kinds = "·".join(x.label for x in types if x.navigable and x.start is not None)
-                shape = t.start.name
-                self.fail(_at(path, "navigable"), f"{kinds}{josa(kinds, '은', '는')} {shape}{josa(shape, '이', '가')} 있는 "
-                                                  "from 쪽에 화살촉을 둘 수 없다 — 'to'나 'none'을 쓴다")
+                kinds = either([x.label for x in types if x.navigable and x.start is not None])
+                self.fail(_at(path, "navigable"), f"{article(kinds)} cannot have an arrowhead on its from end, which has "
+                                                  f"the {t.start.name} — use 'to' or 'none'")
         elif "navigable" in o and t is not None:
-            which = "·".join(x.label for x in types if x.navigable)
-            tail = " — 화살촉은 늘 to 쪽이다" if t.end is not None else ""
-            self.fail(_at(path, "navigable"), f"방향은 {which}에만 쓴다(이 관계는 {kind!r}{tail})")
+            which = either([x.label for x in types if x.navigable])
+            tail = " — its arrowhead is always on the to end" if t.end is not None else ""
+            self.fail(_at(path, "navigable"), f"navigable is only for {which} (this relation is {kind!r}{tail})")
         via: list[Optional[Point]] = []
         for i, p in enumerate(self.items(o["via"], _at(path, "via")) if "via" in o else []):
             q = self.point(p, _at(_at(path, "via"), i))
             if q is not None and via and q == via[-1]:
-                self.fail(_at(_at(path, "via"), i), f"앞 꺾는 점과 같다 {q}")
+                self.fail(_at(_at(path, "via"), i), f"same as the previous bend point {q}")
             via.append(q)
         if source is not None and source == target:
             if t is not None and not t.reflexive:
-                self.fail(path, f"{t.label}{josa(t.label, '은', '는')} 자기 자신으로 갈 수 없다 — from과 to를 다른 "
-                                f"{spec.words.noun}{josa(spec.words.noun, '으로', '로')} 고친다")
+                self.fail(path, f"a relation of kind {kind!r} cannot go from {article(spec.words.noun)} to itself — make from and to "
+                                f"different {spec.words.nouns}")
             elif len(via) < 2:
-                self.fail(path, "자기 자신으로 가는 관계는 꺾는 점(via)이 둘 이상 있어야 고리로 그릴 수 있다")
+                self.fail(path, "a relation whose from and to are the same needs at least two bend points (via) to be drawn "
+                                "as a loop")
         if len(self.problems) > before:
             return source, target, None
         assert kind is not None and source is not None and target is not None and name is not None
@@ -728,8 +721,7 @@ class _Reader(Reader):
 
     def _missing(self, path: str, key: str, seen: dict[str, Any]) -> None:
         w = self.spec.words
-        self.fail(path, f"{w.key}{josa(w.key, '이', '가')} {_show(key)}인 {w.noun}{josa(w.noun, '이', '가')} 없다"
-                        f"(있는 {w.noun}: {self._known(seen) or '없음'})")
+        self.fail(path, f"no {w.noun} has the {w.key} {_show(key)} (existing {w.nouns}: {self._known(seen) or 'none'})")
 
     def _parents(self, read: list[tuple[str, Element]], seen: dict[str, int],
                  parent_of: dict[str, Optional[str]]) -> None:
@@ -744,19 +736,19 @@ class _Reader(Reader):
             if e.parent not in seen:
                 self._missing(where, e.parent, seen)
             elif e.parent == e.key:
-                self.fail(where, "자기 자신 안에 둘 수 없다")
+                self.fail(where, "cannot be inside itself")
             elif e.parent not in by_key:
                 continue  # 그 요소가 다른 곳이 틀려 읽히지 않았다(그 문제는 이미 알렸다)
             elif not self.spec.shapes[by_key[e.parent].kind].holds:
                 holding = " · ".join(repr(k) for k, s in self.spec.shapes.items() if s.holds)
-                self.fail(where, f"{field_}[{seen[e.parent]}]({by_key[e.parent].kind!r})는 안에 요소를 둘 수 없다 — 안에 "
-                                 f"요소를 두는 종류: {holding or '없음'}")
+                self.fail(where, f"{field_}[{seen[e.parent]}] ({by_key[e.parent].kind!r}) cannot hold elements — kinds that "
+                                 f"can: {holding or 'none'}")
             else:
                 chain = [e.key, *ancestors(parent_of, e.key)]
                 # 이 요소로 돌아오는 고리만, 고리마다 입력에서 처음 나온 요소에서 한 번 알린다
                 if parent_of.get(chain[-1]) == e.key and frozenset(chain) not in loops:
                     loops.add(frozenset(chain))
-                    self.fail(where, f"in이 고리를 이룬다({' → '.join(_show(k) for k in chain + [e.key])})")
+                    self.fail(where, f"in forms a cycle ({' → '.join(_show(k) for k in chain + [e.key])})")
 
     def diagram(self, data) -> Optional[Diagram]:
         spec, w = self.spec, self.spec.words
@@ -766,7 +758,7 @@ class _Reader(Reader):
             return None
         raw = self.items(o[field_], field_) if field_ in o else []
         if field_ in o and isinstance(o[field_], (list, tuple)) and not raw:
-            self.fail(field_, f"{w.noun}{josa(w.noun, '이', '가')} 하나 이상 있어야 한다")
+            self.fail(field_, f"needs at least one {w.noun}")
         got = [(_at(field_, i), self.element(v, _at(field_, i))) for i, v in enumerate(raw)]
         seen: dict[str, int] = {}
         for i, (path, (key, key_path, _)) in enumerate(got):
@@ -774,13 +766,13 @@ class _Reader(Reader):
                 continue
             if key in seen:
                 if not spec.extended:
-                    why = f"관계가 {w.key}으로 {w.noun}를 가리키므로 {w.key}은 달라야 한다"
+                    why = f"relations refer to {w.nouns} by {w.key}, so {nouns(w.key)} must differ"
                 elif key_path is not None and key_path.endswith(".id"):
-                    why = "관계·in이 열쇠로 요소를 가리키므로 열쇠는 달라야 한다"
+                    why = "relations and in refer to elements by key, so keys must differ"
                 else:
-                    why = "id가 없으면 이름이 열쇠다 — 이름이 같은 요소는 id로 가른다"
-                what = "이름" if not spec.extended else "열쇠"
-                self.fail(key_path or path, f"{field_}[{seen[key]}]와 {what}{josa(what, '이', '가')} 같다 — {why}")
+                    why = "without an id the name is the key — give elements with the same name different ids"
+                what = "name" if not spec.extended else "key"
+                self.fail(key_path or path, f"same {what} as {field_}[{seen[key]}] — {why}")
             else:
                 seen[key] = i
         read = [(path, e) for path, (_, _, e) in got if e is not None]
@@ -799,8 +791,8 @@ class _Reader(Reader):
             outer_first = r.source in lines_of.get(r.target, ())
             if outer_first or r.target in lines_of.get(r.source, ()):
                 inner, outer = (r.target, r.source) if outer_first else (r.source, r.target)
-                self.fail(path, f"한 끝({_show(inner)})이 다른 끝({_show(outer)}) 안에 있다 — 품은 {w.noun}와 그 안의 "
-                                f"{w.noun}는 선으로 잇지 않는다")
+                self.fail(path, f"one end ({_show(inner)}) is inside the other ({_show(outer)}) — do not connect "
+                                f"{article(w.noun)} to the {w.nouns} inside it")
                 continue
             relations.append((path, r))
         notices = spec.rules.check(self, spec, read, relations)
@@ -938,7 +930,7 @@ class Obstacles:
     def __post_init__(self) -> None:
         for things, keys in ((self.solids, self.solid_keys), (self.frames, self.frame_keys)):
             if keys and len(keys) != len(things):
-                raise ValueError("요소 열쇠는 피할 것마다 하나씩이거나 없어야 한다")
+                raise ValueError("element keys must be given one per obstacle or not at all")
 
     @cached_property
     def keyed(self) -> tuple[list[tuple[Border, object]], list[tuple[Segment, object]]]:
@@ -1207,14 +1199,14 @@ def _route(r: Relation, a: PlacedBox, b: PlacedBox, path: str, t: RelationType, 
 
     def given(j: int, q: Point) -> str:
         """입력의 꺾는 점 j. 종류 점의 x로 맞춘 점(q)이 다르면 맞춘 자리도 적는다 — 테두리와 견준 것은 맞춘 자리다."""
-        moved = (f"({t.label} 향하는 점의 x에 맞추면 ({fmt_num(q[0])}, {fmt_num(q[1])}))"
+        moved = (f" (({fmt_num(q[0])}, {fmt_num(q[1])}) after moving to the x of the {t.label} aim point)"
                  if tuple(r.via[j]) != tuple(q) else "")
         return f"{r.via[j]}{moved}"
 
     if via:
         start, end = a.border.exit(ca, via[0]), b.border.exit(cb, via[-1])
-        problems = [f"{_at(_at(path, 'via'), j)}: 꺾는 점 {given(j, q)}이 {key} {w.noun} {_show(p_.key)}"
-                    f"({fmt_rect(p_.border.bounds)}) 안이나 {w.edge} 위에 있다 — {w.noun} 밖으로 옮긴다"
+        problems = [f"{_at(_at(path, 'via'), j)}: bend point {given(j, q)} is inside the {key} {w.noun} {_show(p_.key)} "
+                    f"({fmt_rect(p_.border.bounds)}) or on its {w.edge} — move it outside the {w.noun}"
                     for p, p_, j, q, key in ((start, a, 0, via[0], "from"), (end, b, len(r.via) - 1, via[-1], "to"))
                     if p is None]
         if problems:
@@ -1222,48 +1214,51 @@ def _route(r: Relation, a: PlacedBox, b: PlacedBox, path: str, t: RelationType, 
     else:
         start, end = a.border.exit(ca, cb), b.border.exit(cb, ca)
         if start is None or end is None or (end[0] - start[0]) * (cb[0] - ca[0]) + (end[1] - start[1]) * (cb[1] - ca[1]) <= 0:
-            return None, [f"{path}: {w.noun} {_show(r.source)}와 {_show(r.target)}가 겹치거나 맞닿아 둘 사이에 선을 그을 자리가 "
-                          f"없다 — 떼어 놓거나 {w.noun} 밖을 도는 꺾는 점(via)을 준다"], ca
+            return None, [f"{path}: {w.nouns} {_show(r.source)} and {_show(r.target)} overlap or touch, leaving no room "
+                          f"for a line between them — move them apart or add bend points (via) that go around the "
+                          f"{w.nouns}"], ca
     assert start is not None and end is not None
     points = (start, *via, end)
     if start == end:
-        return None, [f"{path}: 선의 두 끝이 같은 점 {start}이다 — 첫·마지막 꺾는 점을 {w.noun}의 다른 쪽으로 옮긴다"], ca
+        return None, [f"{path}: both ends of the line are the same point {start} — move the first or last bend point "
+                      f"to another side of the {w.noun}"], ca
     problems = []
     # 선 끝은 테두리 위에 있으므로, 테두리에서 EDGE_SLACK 안쪽으로 줄인 것을 지나면 선이 끝 요소 안으로 들어간 것이다.
     # 요소가 선 위에 그려지면 그 부분은 가려지므로 선이 엉뚱한 곳에서 시작하는 것처럼 보인다.
     for key, p_ in (("from", a),) + ((("to", b),) if r.target != r.source else ()):
         inner = p_.border.grown(-EDGE_SLACK)
         if any(inner.hits(p, q) for p, q in zip(points, points[1:])):
-            problems.append(f"{path}: 선이 {key} {w.noun} {_show(p_.key)}({fmt_rect(p_.border.bounds)}) 안을 지난다 — 꺾는 점을 그 "
-                            f"{w.noun} 밖으로 돌린다")
+            problems.append(f"{path}: the line passes through the {key} {w.noun} {_show(p_.key)} "
+                            f"({fmt_rect(p_.border.bounds)}) — move the bend points so the line goes around that {w.noun}")
     lengths = [math.dist(p, q) for p, q in zip(points, points[1:])]
     shapes = (_end_shape(r, t, "from"), _end_shape(r, t, "to"))  # 끝 모양 길이와 띄운 거리
     gaps = tuple(s.gap if s else 0.0 for s in shapes)
     head, tail = ((s.length if s else 0) + g for s, g in zip(shapes, gaps))
 
-    def short(length: float, needs: tuple[float, ...], gap: bool) -> Optional[str]:
+    def short(length: float, needs: tuple[float, ...], gap: bool, whose: str) -> Optional[str]:
         """구간이 모자라면 그 글. needs는 그 구간이 품어야 할 끝마다의 길이(끝 모양 길이와 띄운 거리)다. 선 끝을 띄우는 끝이 있으면
         그 길이를 다 쓰고도 길이가 남아야 한다 — 같으면 당긴 선 끝이 앞 점에 겹쳐 길이 0인 선이 된다."""
         need, shown = sum(needs), "+".join(fmt_num(n) for n in needs)
         if gap:
             if len(needs) == 2:  # 끝마다 더한 수가 무엇인지 헷갈리지 않게 쪽을 붙인다
-                shown = f"from 쪽 {fmt_num(needs[0])}, to 쪽 {fmt_num(needs[1])}"
-            return f"끝 모양 길이와 띄운 거리를 더한 길이({shown})보다 길지 않다" if length <= need else None
-        return f"끝 모양 길이({shown})보다 짧다" if length < need else None
+                shown = f"from end {fmt_num(needs[0])}, to end {fmt_num(needs[1])}"
+            return f"is not longer than {whose} plus the gap ({shown})" if length <= need else None
+        return f"is shorter than {whose} ({shown})" if length < need else None
 
     if len(lengths) == 1:
-        if (why := short(lengths[0], (head, tail), any(gaps))) is not None:
-            problems.append(f"{path}: 선 길이 {fmt_num(lengths[0])}가 양 {why} — {w.noun}를 더 떼어 놓는다")
+        if (why := short(lengths[0], (head, tail), any(gaps), "the end shapes at both ends")) is not None:
+            problems.append(f"{path}: line length {fmt_num(lengths[0])} {why} — move the {w.nouns} farther apart")
     else:
-        for length, need, gap, key, which, shape in ((lengths[0], head, gaps[0], "from", "첫", shapes[0]),
-                                                     (lengths[-1], tail, gaps[1], "to", "마지막", shapes[1])):
-            if (why := short(length, (need,), bool(gap))) is not None:
+        for length, need, gap, key, which, shape in ((lengths[0], head, gaps[0], "from", "first", shapes[0]),
+                                                     (lengths[-1], tail, gaps[1], "to", "last", shapes[1])):
+            if (why := short(length, (need,), bool(gap), "the end shape")) is not None:
                 # 화살촉은 끝 모양 길이만큼만 떼면 꺾은 앞 구간이 갈래 끝에 붙어 검사에 걸리므로 그만큼 떼라고 한다
-                far = f"{ARROW_BEND}px 이상" if shape is ARROW_HEAD else "더"
-                problems.append(f"{path}: {key} 쪽 끝 구간 길이 {fmt_num(length)}가 {why} — {which} 꺾는 점을 {w.noun}에서 {far} "
-                                "떼어 놓는다")
+                far = f"at least {ARROW_BEND}px" if shape is ARROW_HEAD else "farther"
+                problems.append(f"{path}: the end segment at the {key} end, length {fmt_num(length)}, {why} — move the "
+                                f"{which} bend point {far} away from the {w.noun}")
     if sum(lengths) > MAX_LINE:
-        problems.append(f"{path}: 선 길이 {fmt_num(sum(lengths))}가 {MAX_LINE}을 넘는다 — {w.noun}를 가까이 모은다")
+        problems.append(f"{path}: line length {fmt_num(sum(lengths))} exceeds {MAX_LINE} — move the {w.nouns} closer "
+                        "together")
     return (None if problems else _shorten(points, *gaps)), problems, ca
 
 
@@ -1425,8 +1420,8 @@ def _aim(r: Relation, a: PlacedBox, b: PlacedBox) -> Optional[Point]:
 
 
 def kind_aim(label: str, x: str, y: str) -> str:
-    """결과 글의 자리 뒤에 덧붙는 종류마다 향하는 점 하나("상속 향하는 점 x, y")."""
-    return f"{label} 향하는 점 {x}, {y}"
+    """결과 글의 자리 뒤에 덧붙는 종류마다 향하는 점 하나("generalization aim point x, y")."""
+    return f"{label} aim point {x}, {y}"
 
 
 def layout(diagram: Diagram) -> Layout:

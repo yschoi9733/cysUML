@@ -22,7 +22,7 @@ def show(v: Any) -> str:
     try:
         s = repr(v)
     except ValueError:  # 파이썬이 글자로 바꾸지 않는 아주 큰 정수(4300자리 넘게)
-        return "(아주 큰 정수)"
+        return "(a very large integer)"
     return s if len(s) <= 40 else s[:37] + "..."
 
 
@@ -35,34 +35,34 @@ class Reader:
         self.problems: list[str] = []
 
     def fail(self, path: str, message: str) -> None:
-        self.problems.append(f"{path or '입력'}: {message}")
+        self.problems.append(f"{path or 'input'}: {message}")
 
     def obj(self, v, path: str, fields: tuple[str, ...], required: tuple[str, ...] = ()) -> Optional[dict]:
         if not isinstance(v, dict):
-            self.fail(path, f"객체여야 한다(받은 값 {show(v)})")
+            self.fail(path, f"must be an object (got {show(v)})")
             return None
         for k in v:
             if k not in fields:
                 self.fail(at(path, k) if isinstance(k, str) else path,
-                          f"모르는 필드다{'' if isinstance(k, str) else f' {show(k)}'}. 쓸 수 있는 필드: {', '.join(fields)}")
+                          f"unknown field{'' if isinstance(k, str) else f' {show(k)}'}. Allowed fields: {', '.join(fields)}")
         for k in required:
             if k not in v:
-                self.fail(path, f"'{k}' 필드가 빠졌다")
+                self.fail(path, f"missing field '{k}'")
         return v
 
     def items(self, v, path: str) -> list:
         if not isinstance(v, (list, tuple)):
-            self.fail(path, f"목록이어야 한다(받은 값 {show(v)})")
+            self.fail(path, f"must be a list (got {show(v)})")
             return []
         return list(v)
 
     def text(self, v, path: str, bold: bool = False, name: bool = False) -> Optional[str]:
         """name이면 상자·참여자를 가리키는 이름이라 앞뒤 공백을 뗀다("A "와 "A"를 같은 것으로)."""
         if not isinstance(v, str):
-            self.fail(path, f"문자열이어야 한다(받은 값 {show(v)})")
+            self.fail(path, f"must be a string (got {show(v)})")
             return None
         if not v.strip():
-            self.fail(path, "비어 있다")
+            self.fail(path, "is empty")
             return None
         try:
             T.text_width(v, bold)
@@ -73,12 +73,12 @@ class Reader:
 
     def flag(self, v, path: str) -> bool:
         if not isinstance(v, bool):
-            self.fail(path, f"true나 false여야 한다(받은 값 {show(v)})")
+            self.fail(path, f"must be true or false (got {show(v)})")
             return False
         return v
 
     def choice(self, v, path: str, options: tuple[str, ...]) -> Optional[str]:
         if not isinstance(v, str) or v not in options:
-            self.fail(path, f"{' · '.join(repr(o) for o in options)} 가운데 하나여야 한다(받은 값 {show(v)})")
+            self.fail(path, f"must be one of {' · '.join(repr(o) for o in options)} (got {show(v)})")
             return None
         return v

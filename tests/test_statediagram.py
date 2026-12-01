@@ -137,7 +137,7 @@ def test_transition_text_on_the_actions_of_a_composite_state_fails(monkeypatch):
     beside_only(monkeypatch)
     r = report(*scene)
     assert kinds(r) == ["text_on_box"]
-    assert "끝을 품은 요소의 이름 칸에 겹친다" in r.failures[0].problem and r.failures[0].elements == ("검증->저장", "처리 중")
+    assert "overlaps the name area of the element that holds its end" in r.failures[0].problem and r.failures[0].elements == ("검증->저장", "처리 중")
 
 
 def test_line_through_another_state_and_through_a_transition_text_fail(monkeypatch):
@@ -250,24 +250,24 @@ def test_two_diamonds_whose_boxes_overlap_but_not_their_shapes_pass():
 
 
 @pytest.mark.parametrize("elements, relations, expected", [
-    ([el("initial", "시작")], [], "elements[0].name: 모르는 필드다"),
-    ([el("initial")], [], "elements[0]: 'id' 필드가 빠졌다 — 이름이 없는 요소는"),
-    ([el("choice", id="c", actions=["x"])], [], "elements[0].actions: 모르는 필드다"),
-    ([el("state", "A", stereotype="x")], [], "elements[0].stereotype: 모르는 필드다"),
-    ([el("final", id="f", width=40)], [], "elements[0].width: 모르는 필드다"),
-    ([el("action", "A")], [], "elements[0].kind: 'initial' · 'final' · 'state' · 'choice' 가운데 하나"),
-    ([el("state", "A"), el("state", "B", left=200)], [tr("A", "B", kind="flow")], "relations[0].kind: 'transition' 가운데"),
-    ([el("state", "A"), el("state", "B", left=200)], [tr("A", "B", navigable="to")], "relations[0].navigable: 모르는 필드다"),
+    ([el("initial", "시작")], [], "elements[0].name: unknown field"),
+    ([el("initial")], [], "elements[0]: missing field 'id' — relations and in refer to an element without a name"),
+    ([el("choice", id="c", actions=["x"])], [], "elements[0].actions: unknown field"),
+    ([el("state", "A", stereotype="x")], [], "elements[0].stereotype: unknown field"),
+    ([el("final", id="f", width=40)], [], "elements[0].width: unknown field"),
+    ([el("action", "A")], [], "elements[0].kind: must be one of 'initial' · 'final' · 'state' · 'choice'"),
+    ([el("state", "A"), el("state", "B", left=200)], [tr("A", "B", kind="flow")], "relations[0].kind: must be one of 'transition'"),
+    ([el("state", "A"), el("state", "B", left=200)], [tr("A", "B", navigable="to")], "relations[0].navigable: unknown field"),
     ([el("state", "A"), el("state", "B", left=200)], [tr("A", "B", to_multiplicity="1")],
-     "relations[0].to_multiplicity: 모르는 필드다"),
-    ([el("state", "A", actions="entry / x")], [], "elements[0].actions: 목록이어야 한다"),
-    ([el("state", "A"), el("initial", id="s", left=200, **{"in": "s"})], [], "elements[1].in: 자기 자신 안에"),
-    ([el("choice", id="c"), el("state", "A", left=200, **{"in": "c"})], [], "안에 요소를 둘 수 없다 — 안에 요소를 두는 종류: 'state'"),
-    ([el("state", "A")], [tr("A", "A", via=[[200, 0]])], "꺾는 점(via)이 둘 이상"),
+     "relations[0].to_multiplicity: unknown field"),
+    ([el("state", "A", actions="entry / x")], [], "elements[0].actions: must be a list"),
+    ([el("state", "A"), el("initial", id="s", left=200, **{"in": "s"})], [], "elements[1].in: cannot be inside itself"),
+    ([el("choice", id="c"), el("state", "A", left=200, **{"in": "c"})], [], "cannot hold elements — kinds that can: 'state'"),
+    ([el("state", "A")], [tr("A", "A", via=[[200, 0]])], "needs at least two bend points (via)"),
     ([el("initial", id="s"), el("state", "A", left=100)], [tr("A", "s")],
-     "relations[0].to: 시작 점('s')으로 들어오는 전이는 그릴 수 없다 — 시작 점은 from에만 쓴다"),
+     "relations[0].to: cannot draw a transition into 's', which is an 'initial' — an 'initial' is only used as from"),
     ([el("final", id="f"), el("state", "A", left=100)], [tr("f", "A")],
-     "relations[0].from: 끝 점('f')에서 나가는 전이는 그릴 수 없다 — 끝 점은 to에만 쓴다"),
+     "relations[0].from: cannot draw a transition out of 'f', which is a 'final' — a 'final' is only used as to"),
 ])
 def test_wrong_input(elements, relations, expected):
     with pytest.raises(InputError) as e:

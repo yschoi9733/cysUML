@@ -104,7 +104,7 @@ def test_line_through_the_tab_of_the_package_holding_its_end_fails():
     r = report([el("package", "P", 0, 0), inside("P", "class", "C", 20, 44), el("class", "X", -60, -150)],
                [rel("dependency", "C", "X")])
     (f,) = r.failures
-    assert f.kind == "line_through_name" and f.elements == ("C->X", "P") and "이름 칸(0, 0, 50×24)" in f.problem
+    assert f.kind == "line_through_name" and f.elements == ("C->X", "P") and "name area of element P" in f.problem and "at (0, 0, 50×24)" in f.problem
 
 
 def test_line_into_a_package_through_its_own_tab_fails():
@@ -143,7 +143,7 @@ def test_stacked_packages_of_different_names_follow_the_tip_with_one_bend(lower,
     (f,) = report(elements, [rel(kind, "app", lower)]).failures
     assert f.kind == "line_through_name"
     tab = placed(draw(elements), lower).zones[0].rect
-    assert "이름 칸(" in f.problem and "꺾는 점(via)을 하나 준다" in P.TIPS
+    assert "name area of" in f.problem and "꺾는 점(via)을 하나 준다" in P.TIPS
     assert report(elements, [rel(kind, "app", lower, via=[[tab[2] + 20, 150 - 30]])]).passed
 
 
@@ -166,8 +166,8 @@ def test_result_adds_the_aim_point_of_packages_only():
     (line,) = server._places(d)
     p = placed(d, "P")
     assert p.anchor == ((50 + 300) / 2, (HEAD + p.height) / 2)
-    assert f"P(0, 0, 300×{p.height:g}, 향하는 점 175, {p.anchor[1]:g})" in line
-    assert "A(20, 44, 90×48)" in line and line.count("향하는 점") == 1
+    assert f"P(0, 0, 300×{p.height:g}, aim point 175, {p.anchor[1]:g})" in line
+    assert "A(20, 44, 90×48)" in line and line.count("aim point") == 1
 
 
 @pytest.mark.parametrize("parent", ["base", "infrastructure.persistence"])
@@ -202,12 +202,12 @@ def test_overlapping_elements_inside_a_package_fail_but_holder_and_held_do_not()
 
 def test_element_placed_over_a_package_without_in_is_an_overlap_with_a_hint():
     (f,) = report([el("package", "P", 0, 0, width=200, height=150), el("class", "A", 40, 60)]).failures
-    assert f.kind == "box_overlap" and "A를 P 안에 두려면 A의 in에 P를 준다" in f.hint
+    assert f.kind == "box_overlap" and "To put A inside P, set the in of A to P." in f.hint
     (f,) = report([el("package", "결제", 0, 0, width=200, height=150), el("class", "주문", 40, 60)]).failures
-    assert "주문을 결제 안에 두려면 주문의 in에 결제를 준다" in f.hint
+    assert "To put 주문 inside 결제, set the in of 주문 to 결제." in f.hint
     # 탭 오른쪽에서 몸통으로 걸친 요소는 in을 줘도 칸 밖이라 그 힌트를 붙이지 않는다
     (f,) = report([el("package", "P", 0, 0, width=300, height=150), el("class", "A", 150, 10)]).failures
-    assert f.kind == "box_overlap" and "in에" not in f.hint
+    assert f.kind == "box_overlap" and "set the in" not in f.hint
 
 
 @pytest.mark.parametrize("corner", ["top-left", "bottom-right"])
@@ -216,13 +216,13 @@ def test_element_close_to_the_cut_corner_of_a_node_fails(corner):
     n = placed(draw([el("node", "N", 100, 100)]), "N")
     left, top = (0, 0) if corner == "top-left" else (n.rect[2] - 3.5, n.rect[3] - 3.5)
     (f,) = report([el("node", "N", 100, 100), el("class", "E", left, top, width=103.5, height=103.5)]).failures
-    assert f.kind == "box_overlap" and "0.7px밖에" in f.problem
+    assert f.kind == "box_overlap" and "only 0.7px" in f.problem
 
 
 def test_child_touching_the_name_area_edge_is_close_not_on_it():
     # 안의 요소 윗변이 노드 이름 칸 아랫변(y=32)에 맞닿기만 하면 "걸친다"가 아니라 칸 테두리에 붙은 것이다
     (f,) = report([el("node", "N", 0, 0), inside("N", "class", "C", 20, DEPTH + HEAD)]).failures
-    assert f.kind == "inner_off_area" and "0px밖에 떨어지지 않았다" in f.problem
+    assert f.kind == "inner_off_area" and "is only 0px from the border" in f.problem
 
 
 def test_nodes_whose_cut_corners_face_each_other_do_not_overlap():
@@ -231,8 +231,8 @@ def test_nodes_whose_cut_corners_face_each_other_do_not_overlap():
     assert report([el("node", "N1", 0, 0), el("node", "N2", n1.rect[2] - 3, n1.rect[3] - 3)]).passed
 
 
-@pytest.mark.parametrize("left, top, phrase", [(10, 44, "칸 테두리에서 10px밖에"), (20, 10, "이름 칸에 걸친다"),
-                                               (-20, 44, "칸 밖으로 나간다")])
+@pytest.mark.parametrize("left, top, phrase", [(10, 44, "is only 10px from the border"), (20, 10, "overlaps the name area"),
+                                               (-20, 44, "sticks out of the inner area")])
 def test_element_too_close_to_the_package_edge_or_on_its_tab_fails(left, top, phrase):
     (f,) = report([el("package", "P", 0, 0), inside("P", "class", "C", left, top)]).failures
     assert f.kind == "inner_off_area" and f.elements == ("C", "P") and phrase in f.problem
@@ -245,7 +245,7 @@ def test_label_on_a_package_tab_fails():
     on_tab = Text(25, 12, "has", False, "mm", True, "A->B")
     moved = dataclasses.replace(d, drawn=(dataclasses.replace(d.drawn[0], labels=((on_tab,),)),))
     (f,) = K.check(moved).failures
-    assert f.kind == "text_on_box" and f.elements == ("A->B", "P") and "이름 칸에 겹친다" in f.problem
+    assert f.kind == "text_on_box" and f.elements == ("A->B", "P") and "overlaps the name area" in f.problem
 
 
 def test_two_line_package_name_makes_a_taller_tab():
@@ -408,7 +408,7 @@ def test_component_icon_is_a_box_with_two_parts_straddling_its_left_edge():
     assert [(r.left, r.top, r.width, r.height) for r in parts] == [(0, cy - 18, 16, 6), (0, cy + 12, 16, 6)]
     assert p.border == G.RectBorder((8, 0, w, h))
     assert w % 2 == 1 and p.anchor == (math.floor((8 + w) / 2), cy)  # 폭이 홀수(123)라 상자 가운데 65.5를 정수로 내린다
-    assert p.zones == tuple(B.NameZone((0, top, 16, top + 6), True, "부품 네모", lettered=False) for top in (cy - 18, cy + 12))
+    assert p.zones == tuple(B.NameZone((0, top, 16, top + 6), True, "small rectangle", lettered=False) for top in (cy - 18, cy + 12))
     texts = owned(d, "C", Text)
     assert [t.text for t in texts] == ["«component»", "C"] and texts[0].x == texts[1].x == (8 + w) / 2
 
@@ -451,7 +451,7 @@ def test_line_through_a_part_of_a_component_icon_fails_and_is_not_called_a_name_
     # 왼쪽에서 비스듬히 들어와 위쪽 부품 네모에 걸린다 — 그 컴포넌트가 끝인 선이어도 불합격
     r = report([el("component_icon", "C", 0, 0), el("class", "A", -200, -100)], [rel("dependency", "A", "C")])
     (f,) = r.failures
-    assert f.kind == "line_through_name" and "부품 네모(0, 6, 16×6)" in f.problem and "이름 칸" not in f.problem + f.hint
+    assert f.kind == "line_through_name" and "small rectangle of" in f.problem and "at (0, 6, 16×6)" in f.problem and "name area" not in f.problem + f.hint
 
 
 def test_element_or_label_on_a_part_of_a_component_icon_fails(monkeypatch):
@@ -515,7 +515,7 @@ def test_slanted_lines_into_an_artifact_icon_end_on_the_page(where):
 def test_line_through_the_name_of_an_artifact_icon_fails():
     r = report([el("artifact_icon", "order.jar", 0, 0), el("class", "A", -20, 150)], [rel("dependency", "A", "order.jar")])
     (f,) = r.failures
-    assert f.kind == "line_through_name" and "이름 칸(0, 42, 49×15)" in f.problem
+    assert f.kind == "line_through_name" and "name area of" in f.problem and "at (0, 42, 49×15)" in f.problem
 
 
 @pytest.mark.parametrize("name", ["order.jar", "a.jar", "order-service.jar"])
@@ -553,7 +553,7 @@ def test_dependency_bent_beside_its_own_arrowhead(end, passed):
     if not passed:
         (f,) = r.failures
         assert f.kind == "line_through_head" and f.elements == ("A->B",)
-        assert "선이 끝에 단 모양에 닿는다" in f.problem and "화살촉" in f.problem
+        assert "A line touches the end shape on its own end" in f.problem and "arrowhead" in f.problem
         assert K.bend_away(P.SPEC.words) in f.hint
 
 
@@ -575,9 +575,10 @@ def test_short_end_segment_error_tells_the_bend_distance_only_for_an_arrowhead()
         draw([el("class", "B", 0, 0), el("class", "A", -50, 200)],
              [rel("dependency", "A", "B", via=[[-5, 24]]), rel("generalization", "A", "B", via=[[-5, 30]])])
     arrow, triangle = e.value.problems
-    assert arrow == (f"relations[0]: to 쪽 끝 구간 길이 5가 끝 모양 길이(10)보다 짧다 — 마지막 꺾는 점을 요소에서 {K.ARROW_BEND}px "
-                     "이상 떼어 놓는다")
-    assert triangle.startswith("relations[1]: to 쪽") and triangle.endswith("마지막 꺾는 점을 요소에서 더 떼어 놓는다")
+    assert arrow == (f"relations[0]: the end segment at the to end, length 5, is shorter than the end shape (10) — move the last "
+                     f"bend point at least {K.ARROW_BEND}px away from the element")
+    assert triangle.startswith("relations[1]: the end segment at the to end") and triangle.endswith(
+        "move the last bend point farther away from the element")
 
 
 def test_hint_tells_the_bend_distance_when_the_bent_segment_meets_its_arrowhead():
@@ -588,7 +589,7 @@ def test_hint_tells_the_bend_distance_when_the_bent_segment_meets_its_arrowhead(
     r = report([el("class", "B", 0, 0), el("class", "A", p[0] - 300, p[1] + 176)],
                [rel("dependency", "A", "B", via=[list(p), list(corner)])])
     (f,) = r.failures
-    assert f.kind == "line_through_head" and "화살촉" in f.problem
+    assert f.kind == "line_through_head" and "arrowhead" in f.problem
     assert K.bend_away(P.SPEC.words) in f.hint
 
 
@@ -598,7 +599,7 @@ def test_hint_leaves_out_the_bend_distance_when_a_far_segment_meets_its_arrowhea
                [rel("dependency", "A", "B", via=[[-9, -60], [-9, 100], [-60, 100], [-60, 24]])])
     assert "line_through_head" in kinds(r)
     (f,) = [f for f in r.failures if f.kind == "line_through_head"]
-    assert "선이 끝에 단 모양에 닿는다" in f.problem
+    assert "A line touches the end shape on its own end" in f.problem
     assert K.bend_away(P.SPEC.words) not in f.hint
 
 
@@ -625,15 +626,15 @@ def test_package_tool_input_errors():
         draw([el("class", "A", 0, 0), inside("A", "class", "B", 20, 44), el("usecase", "U", 0, 200)])
     assert [p.split(":")[0] for p in e.value.problems] == ["elements[2].kind", "elements[1].in"]
     # 꺾는 점이 끝 요소 안이라는 오류는 실제로 본 테두리(패키지는 탭 아래 몸통)를 보인다
-    with pytest.raises(InputError, match=r"from 요소 'P'\(0, 24, 90×40\) 안이나 테두리 위에 있다"):
+    with pytest.raises(InputError, match=r"from element 'P' \(0, 24, 90×40\) or on its border"):
         draw([el("package", "P", 0, 0), el("class", "B", 300, 0)], [rel("dependency", "P", "B", via=[[20, 40]])])
     # kind가 빠져도(모든 종류가 이름을 받으므로) 이름이 빠진 것을 함께 알린다
     with pytest.raises(InputError) as e:
         draw([{"left": 0, "top": 0}])
-    assert e.value.problems == ("elements[0]: 'name' 필드가 빠졌다", "elements[0]: 'kind' 필드가 빠졌다")
+    assert e.value.problems == ("elements[0]: missing field 'name'", "elements[0]: missing field 'kind'")
 
 
 def test_result_lists_the_place_of_every_element_by_key():
     d = draw(NESTED)
     (line,) = server._places(d)
-    assert line.startswith("요소 자리(왼, 위, 폭×높이): P(0, 0, ") and "A(40, 88, 90×48)" in line
+    assert line.startswith("Element positions (left, top, width×height): P(0, 0, ") and "A(40, 88, 90×48)" in line

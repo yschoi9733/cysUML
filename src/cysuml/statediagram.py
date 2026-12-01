@@ -15,7 +15,7 @@ from .flowshapes import (DIAMOND, DIAMOND_SIZE, FINAL, FINAL_POINT, NAME_BAND, S
                          parse_flow)
 from .guide import arrow_bend, box_args, box_tool, spacing_tips
 
-TRANSITION = RelationType("전이", end=ARROW_HEAD)
+TRANSITION = RelationType("transition", end=ARROW_HEAD)
 SHAPES = {"initial": START_POINT, "final": FINAL_POINT, "state": STATE, "choice": DIAMOND}
 SPEC = Spec(SHAPES, {"transition": TRANSITION}, ELEMENT_WORDS, list_field="elements")
 

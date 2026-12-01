@@ -169,7 +169,7 @@ def test_painter_refuses_unknown_records():
 def test_painter_stops_on_a_hand_made_dash_with_no_period():
     c = Canvas()
     c.records.append(Line(((0.0, 0.0), (5.0, 5.0)), (0.0, 0.0)))
-    with pytest.raises(ValueError, match="점선 무늬"):
+    with pytest.raises(ValueError, match="dash pattern"):
         c.to_image()
 
 
@@ -273,7 +273,7 @@ def test_measure_gives_the_framed_size_and_the_png_size():
 
 def test_nothing_drawn_cannot_be_rendered():
     c = Canvas()
-    with pytest.raises(ValueError, match="그린 것이 없다"):
+    with pytest.raises(ValueError, match="nothing has been drawn"):
         c.to_image()
     c.text(0, 0, "  ")
     assert c.bounds() is None
@@ -285,7 +285,7 @@ def test_oversized_drawing_is_rejected_before_allocating(scale, pts):
     c = Canvas(scale)
     c.line(pts)
     for call in (c.frame, c.to_image):
-        with pytest.raises(ValueError, match="너무 크다"):
+        with pytest.raises(ValueError, match="too large"):
             call()
     assert c.measure().png is None
 
@@ -329,7 +329,7 @@ def test_erase_accepts_far_apart_edges_and_arrow_angle_errors_say_angle():
     c = Canvas()
     c.erase(-1e308, 0, 1e308, 10)
     assert isinstance(c.records[-1], Mask)
-    with pytest.raises(ValueError, match="각"):
+    with pytest.raises(ValueError, match="spread"):
         c.open_arrow((0, 0), (5, 5), spread=0)
 
 

@@ -315,7 +315,7 @@ def test_long_names_are_cut_in_messages():
         C.parse({"classes": [{"name": long, "left": 0, "top": 0}],
                  "relations": [{"kind": "association", "from": long, "to": "M" * 500}]})
     (problem,) = e.value.problems
-    assert problem.startswith("relations[0].to: 이름이 'MMM") and len(problem) < 150
+    assert problem.startswith("relations[0].to: no box has the name 'MMM") and len(problem) < 150
 
 
 def test_name_goes_on_the_middle_of_the_longest_segment_and_moves_along_it_if_blocked():
@@ -809,7 +809,7 @@ def test_on_spots_walk_out_from_the_middle_and_stay_on_their_segment():
 
 def test_obstacle_keys_are_one_per_obstacle_or_none():
     # 열쇠가 모자라면 짝을 지을 때 열쇠 없는 피할 것이 빠져 글자가 그 위에 놓일 수 있으니 만들 때 막는다
-    with pytest.raises(ValueError, match="요소 열쇠"):
+    with pytest.raises(ValueError, match="element keys"):
         B.Obstacles((G.RectBorder((0, 0, 1, 1)), G.RectBorder((2, 2, 3, 3))), (), ("A",))
     assert len(B.Obstacles((G.RectBorder((0, 0, 1, 1)), G.RectBorder((2, 2, 3, 3)))).keyed[0]) == 2
 
@@ -965,57 +965,57 @@ def cls0(**fields):
 
 
 @pytest.mark.parametrize("change, expected", [
-    (rel(to="Custmer"), "relations[0].to: 이름이 'Custmer'인 상자가 없다(있는 상자: 'A', 'B')"),
-    (lambda d: d["classes"][0].pop("left"), "classes[0]: 'left' 필드가 빠졌다"),
-    (lambda d: d["classes"][1].pop("top"), "classes[1]: 'top' 필드가 빠졌다"),
-    (lambda d: d["classes"][0].pop("name"), "classes[0]: 'name' 필드가 빠졌다"),
-    (cls0(x=1), "classes[0].x: 모르는 필드다. 쓸 수 있는 필드: name, kind,"),
-    (cls0(kind="struct"), "classes[0].kind: 'class' · 'abstract' · 'interface' · 'enum' 가운데 하나여야 한다"),
-    (cls0(left="10"), "classes[0].left: 수여야 한다(받은 값 '10')"),
-    (cls0(top=True), "classes[0].top: 수여야 한다"),
-    (cls0(left=float("nan")), "classes[0].left: 수여야 한다"),
-    (cls0(left=1e9), "classes[0].left: -1000000~1000000 사이여야 한다"),
-    (cls0(width=-5), "classes[0].width: 0~1000000 사이여야 한다"),
-    (cls0(name="B"), "classes[1].name: classes[0]와 이름이 같다"),
-    (cls0(name="  "), "classes[0].name: 비어 있다"),
-    (cls0(name=3), "classes[0].name: 문자열이어야 한다"),
-    (cls0(name="A😀"), "classes[0].name: 함께 넣은 글꼴에 없는 글자다"),
-    (cls0(attributes=["-a\n-b"]), "classes[0].attributes[0]: 제어·서식 문자나 줄 나눔은"),
-    (cls0(attributes="-a"), "classes[0].attributes: 목록이어야 한다"),
-    (cls0(attributes=[{"type": "int"}]), "classes[0].attributes[0]: 'name' 필드가 빠졌다"),
-    (cls0(attributes=[{"name": "a", "params": []}]), "classes[0].attributes[0].params: 모르는 필드다"),
-    (cls0(attributes=[{"name": "a", "default": None}]), "classes[0].attributes[0].default: 문자열이나 수, true·false여야"),
-    (cls0(attributes=[{"name": "a", "default": float("nan")}]), "classes[0].attributes[0].default: 유한한 수여야"),
-    (cls0(attributes=[{"name": "a", "default": ""}]), "classes[0].attributes[0].default: 비어 있다"),
-    (cls0(attributes=[{"name": "a", "type": 3}]), "classes[0].attributes[0].type: 문자열이어야 한다"),
-    (cls0(operations=[{"name": "go", "static": "yes"}]), "classes[0].operations[0].static: true나 false여야 한다"),
-    (cls0(operations=[{"name": "go", "visibility": "public"}]), "classes[0].operations[0].visibility: '+' · '-'"),
-    (cls0(operations=[{"name": "go", "params": "a, b"}]), "classes[0].operations[0].params: 목록이어야 한다"),
-    (cls0(operations=[{"name": "go", "params": [1]}]), "classes[0].operations[0].params[0]: 문자열이어야 한다"),
-    (cls0(literals=["X"]), "classes[0].literals: 열거 값은 kind가 'enum'인 상자에만 쓴다(이 상자는 'class')"),
-    (cls0(stereotype="«entity»"), "classes[0].stereotype: «» 없이 이름만 쓴다"),
-    (cls0(stereotype="<<entity>>"), "classes[0].stereotype: «» 없이 이름만 쓴다"),
-    (rel(kind="inheritance"), "relations[0].kind: 'association' · 'aggregation'"),
-    (lambda d: d["relations"].append({"from": "A", "to": "B"}), "relations[0]: 'kind' 필드가 빠졌다"),
-    (rel(kind="generalization", to_multiplicity="1"), "relations[0].to_multiplicity: 다중도는 연관·집합·합성에만 쓴다"),
-    (rel(kind="dependency", navigable="to"), "relations[0].navigable: 방향은 연관·집합·합성에만 쓴다"),
-    (rel(kind="composition", navigable="both"), "relations[0].navigable: 집합·합성은 마름모가 있는 from 쪽에"),
-    (rel(navigable="forward"), "relations[0].navigable: 'to' · 'from' · 'both' · 'none' 가운데 하나여야 한다"),
-    (rel(to="A"), "relations[0]: 자기 자신으로 가는 관계는 꺾는 점(via)이 둘 이상 있어야"),
-    (rel(to="A", via=[[200, 24]]), "relations[0]: 자기 자신으로 가는 관계는 꺾는 점(via)이 둘 이상 있어야"),
-    (cls0(left=10 ** 400), "classes[0].left: -1000000~1000000 사이여야 한다(받은 값 1000"),
-    (cls0(left=float("inf")), "classes[0].left: -1000000~1000000 사이여야 한다(받은 값 inf)"),
-    (cls0(left=10 ** 5000), "classes[0].left: -1000000~1000000 사이여야 한다(받은 값 (아주 큰 정수))"),
-    (cls0(attributes=[{"name": "a", "default": 10 ** 5000}]), "classes[0].attributes[0].default: 수가 너무 크다"),
-    (rel(via=[[1]]), "relations[0].via[0]: [x, y]여야 한다"),
-    (rel(via=[[1, "2"]]), "relations[0].via[0][1]: 수여야 한다"),
-    (rel(via=[[150, 100], [150, 100]]), "relations[0].via[1]: 앞 꺾는 점과 같다 (150.0, 100.0)"),
-    (rel(name=""), "relations[0].name: 비어 있다"),
-    (lambda d: d.update(relations={}), "relations: 목록이어야 한다"),
-    (lambda d: d.update(classes=[]), "classes: 상자가 하나 이상 있어야 한다"),
-    (lambda d: d.pop("classes"), "입력: 'classes' 필드가 빠졌다"),
-    (lambda d: d.update(title="x"), "title: 모르는 필드다"),
-    (rel(stereotype="<<use>>"), "relations[0].stereotype: 모르는 필드다"),
+    (rel(to="Custmer"), "relations[0].to: no box has the name 'Custmer' (existing boxes: 'A', 'B')"),
+    (lambda d: d["classes"][0].pop("left"), "classes[0]: missing field 'left'"),
+    (lambda d: d["classes"][1].pop("top"), "classes[1]: missing field 'top'"),
+    (lambda d: d["classes"][0].pop("name"), "classes[0]: missing field 'name'"),
+    (cls0(x=1), "classes[0].x: unknown field. Allowed fields: name, kind,"),
+    (cls0(kind="struct"), "classes[0].kind: must be one of 'class' · 'abstract' · 'interface' · 'enum'"),
+    (cls0(left="10"), "classes[0].left: must be a number (got '10')"),
+    (cls0(top=True), "classes[0].top: must be a number"),
+    (cls0(left=float("nan")), "classes[0].left: must be a number"),
+    (cls0(left=1e9), "classes[0].left: must be between -1000000 and 1000000"),
+    (cls0(width=-5), "classes[0].width: must be between 0 and 1000000"),
+    (cls0(name="B"), "classes[1].name: same name as classes[0]"),
+    (cls0(name="  "), "classes[0].name: is empty"),
+    (cls0(name=3), "classes[0].name: must be a string"),
+    (cls0(name="A😀"), "classes[0].name: the bundled fonts have no glyph for"),
+    (cls0(attributes=["-a\n-b"]), "classes[0].attributes[0]: control or format characters and line breaks"),
+    (cls0(attributes="-a"), "classes[0].attributes: must be a list"),
+    (cls0(attributes=[{"type": "int"}]), "classes[0].attributes[0]: missing field 'name'"),
+    (cls0(attributes=[{"name": "a", "params": []}]), "classes[0].attributes[0].params: unknown field"),
+    (cls0(attributes=[{"name": "a", "default": None}]), "classes[0].attributes[0].default: must be a string, a number, true or false"),
+    (cls0(attributes=[{"name": "a", "default": float("nan")}]), "classes[0].attributes[0].default: must be a finite number"),
+    (cls0(attributes=[{"name": "a", "default": ""}]), "classes[0].attributes[0].default: is empty"),
+    (cls0(attributes=[{"name": "a", "type": 3}]), "classes[0].attributes[0].type: must be a string"),
+    (cls0(operations=[{"name": "go", "static": "yes"}]), "classes[0].operations[0].static: must be true or false"),
+    (cls0(operations=[{"name": "go", "visibility": "public"}]), "classes[0].operations[0].visibility: must be one of '+' · '-'"),
+    (cls0(operations=[{"name": "go", "params": "a, b"}]), "classes[0].operations[0].params: must be a list"),
+    (cls0(operations=[{"name": "go", "params": [1]}]), "classes[0].operations[0].params[0]: must be a string"),
+    (cls0(literals=["X"]), "classes[0].literals: literals are only for a box whose kind is 'enum' (this box is 'class')"),
+    (cls0(stereotype="«entity»"), "classes[0].stereotype: write the name only, without «»"),
+    (cls0(stereotype="<<entity>>"), "classes[0].stereotype: write the name only, without «»"),
+    (rel(kind="inheritance"), "relations[0].kind: must be one of 'association' · 'aggregation'"),
+    (lambda d: d["relations"].append({"from": "A", "to": "B"}), "relations[0]: missing field 'kind'"),
+    (rel(kind="generalization", to_multiplicity="1"), "relations[0].to_multiplicity: multiplicity is only for association, aggregation or composition"),
+    (rel(kind="dependency", navigable="to"), "relations[0].navigable: navigable is only for association, aggregation or composition"),
+    (rel(kind="composition", navigable="both"), "relations[0].navigable: an aggregation or composition cannot have an arrowhead on its from end, which has the diamond"),
+    (rel(navigable="forward"), "relations[0].navigable: must be one of 'to' · 'from' · 'both' · 'none'"),
+    (rel(to="A"), "relations[0]: a relation whose from and to are the same needs at least two bend points (via)"),
+    (rel(to="A", via=[[200, 24]]), "relations[0]: a relation whose from and to are the same needs at least two bend points (via)"),
+    (cls0(left=10 ** 400), "classes[0].left: must be between -1000000 and 1000000 (got 1000"),
+    (cls0(left=float("inf")), "classes[0].left: must be between -1000000 and 1000000 (got inf)"),
+    (cls0(left=10 ** 5000), "classes[0].left: must be between -1000000 and 1000000 (got (a very large integer))"),
+    (cls0(attributes=[{"name": "a", "default": 10 ** 5000}]), "classes[0].attributes[0].default: the number is too large"),
+    (rel(via=[[1]]), "relations[0].via[0]: must be [x, y]"),
+    (rel(via=[[1, "2"]]), "relations[0].via[0][1]: must be a number"),
+    (rel(via=[[150, 100], [150, 100]]), "relations[0].via[1]: same as the previous bend point (150.0, 100.0)"),
+    (rel(name=""), "relations[0].name: is empty"),
+    (lambda d: d.update(relations={}), "relations: must be a list"),
+    (lambda d: d.update(classes=[]), "classes: needs at least one box"),
+    (lambda d: d.pop("classes"), "input: missing field 'classes'"),
+    (lambda d: d.update(title="x"), "title: unknown field"),
+    (rel(stereotype="<<use>>"), "relations[0].stereotype: unknown field"),
 ])
 def test_wrong_input_says_where_and_what(change, expected):
     with pytest.raises(C.InputError) as e:
@@ -1026,7 +1026,7 @@ def test_wrong_input_says_where_and_what(change, expected):
 def test_field_the_class_tool_does_not_take_is_told_once():
     with pytest.raises(C.InputError) as e:
         C.parse(mutate(rel(stereotype="<<use>>")))
-    assert len(e.value.problems) == 1 and "모르는 필드다" in e.value.problems[0]
+    assert len(e.value.problems) == 1 and "unknown field" in e.value.problems[0]
 
 
 def test_wrong_kind_still_reports_problems_in_members():
@@ -1046,7 +1046,7 @@ def test_box_missing_or_unknown_field_is_not_built(box):
 
 
 def test_wrong_input_that_is_not_an_object():
-    with pytest.raises(C.InputError, match="^입력: 객체여야 한다"):
+    with pytest.raises(C.InputError, match="^input: must be an object"):
         C.parse([1, 2])
 
 
@@ -1067,23 +1067,23 @@ def test_missing_box_is_reported_even_when_the_relation_has_other_problems():
 
 
 @pytest.mark.parametrize("change, expected", [
-    (rel(via=[[10, 10]]), "relations[0].via[0]: 꺾는 점 (10.0, 10.0)이 from 상자 'A'(0, 0, 90×48) 안이나 변 위에 있다"),
-    (rel(via=[[150, 100], [300, 24]]), "relations[0].via[1]: 꺾는 점 (300.0, 24.0)이 to 상자 'B'"),
+    (rel(via=[[10, 10]]), "relations[0].via[0]: bend point (10.0, 10.0) is inside the from box 'A' (0, 0, 90×48) or on its side"),
+    (rel(via=[[150, 100], [300, 24]]), "relations[0].via[1]: bend point (300.0, 24.0) is inside the to box 'B'"),
     (lambda d: d["classes"][1].update(left=20, top=10) or rel()(d),
-     "relations[0]: 상자 'A'와 'B'가 겹치거나 맞닿아 둘 사이에 선을 그을 자리가 없다"),
-    (lambda d: d["classes"][1].update(left=90) or rel(navigable="none")(d), "relations[0]: 상자 'A'와 'B'가 겹치거나 맞닿아"),
-    (lambda d: d["classes"][1].update(left=60) or rel()(d), "relations[0]: 상자 'A'와 'B'가 겹치거나 맞닿아"),
+     "relations[0]: boxes 'A' and 'B' overlap or touch, leaving no room for a line between them"),
+    (lambda d: d["classes"][1].update(left=90) or rel(navigable="none")(d), "relations[0]: boxes 'A' and 'B' overlap or touch"),
+    (lambda d: d["classes"][1].update(left=60) or rel()(d), "relations[0]: boxes 'A' and 'B' overlap or touch"),
     (lambda d: d["classes"][1].update(left=110) or rel(kind="composition")(d),
-     "relations[0]: 선 길이 20가 양 끝 모양 길이(18+10)보다 짧다"),
+     "relations[0]: line length 20 is shorter than the end shapes at both ends (18+10)"),
     (rel(kind="composition", navigable="none", via=[[95, 24], [195, 200]]),
-     "relations[0]: from 쪽 끝 구간 길이 5가 끝 모양 길이(18)보다 짧다 — 첫 꺾는 점을"),
+     "relations[0]: the end segment at the from end, length 5, is shorter than the end shape (18) — move the first bend point"),
     (rel(kind="generalization", via=[[195, 200], [345, 60]]),
-     "relations[0]: to 쪽 끝 구간 길이 12가 끝 모양 길이(18)보다 짧다 — 마지막 꺾는 점을"),
-    (lambda d: d["classes"][0].update(left=-999_000) or rel(kind="dependency")(d), "relations[0]: 선 길이 999210가 200000을 넘는다"),
-    (rel(to="A", via=[[200, 24], [300, 24]]), "relations[0]: 선의 두 끝이 같은 점 (90.0, 24.0)이다"),
-    (rel(via=[[-50, 24]]), "relations[0]: 선이 from 상자 'A'(0, 0, 90×48) 안을 지난다"),
-    (rel(via=[[320, 24], [345, -60]]), "relations[0]: 선이 to 상자 'B'(300, 0, 90×48) 안을 지난다"),
-    (rel(to="A", via=[[120, 24], [-30, 24]]), "relations[0]: 선이 from 상자 'A'"),
+     "relations[0]: the end segment at the to end, length 12, is shorter than the end shape (18) — move the last bend point"),
+    (lambda d: d["classes"][0].update(left=-999_000) or rel(kind="dependency")(d), "relations[0]: line length 999210 exceeds 200000"),
+    (rel(to="A", via=[[200, 24], [300, 24]]), "relations[0]: both ends of the line are the same point (90.0, 24.0)"),
+    (rel(via=[[-50, 24]]), "relations[0]: the line passes through the from box 'A' (0, 0, 90×48)"),
+    (rel(via=[[320, 24], [345, -60]]), "relations[0]: the line passes through the to box 'B' (300, 0, 90×48)"),
+    (rel(to="A", via=[[120, 24], [-30, 24]]), "relations[0]: the line passes through the from box 'A'"),
 ])
 def test_layout_refuses_lines_it_cannot_draw(change, expected):
     diagram = C.parse(mutate(change))

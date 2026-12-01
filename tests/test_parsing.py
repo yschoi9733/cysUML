@@ -24,17 +24,17 @@ def test_sequence_diagram_does_not_load_class_diagram():
 
 
 @pytest.mark.parametrize("read, expected, problems", [
-    (lambda r: r.obj([1], "", ("a",)), None, ["입력: 객체여야 한다(받은 값 [1])"]),
-    (lambda r: r.obj({"a": 1, "b": 2}, "x", ("a",)), {"a": 1, "b": 2}, ["x.b: 모르는 필드다. 쓸 수 있는 필드: a"]),
-    (lambda r: r.obj({1: 2}, "x", ("a",)), {1: 2}, ["x: 모르는 필드다 1. 쓸 수 있는 필드: a"]),
-    (lambda r: r.obj({}, "x", ("a", "b"), ("a", "b")), {}, ["x: 'a' 필드가 빠졌다", "x: 'b' 필드가 빠졌다"]),
+    (lambda r: r.obj([1], "", ("a",)), None, ["input: must be an object (got [1])"]),
+    (lambda r: r.obj({"a": 1, "b": 2}, "x", ("a",)), {"a": 1, "b": 2}, ["x.b: unknown field. Allowed fields: a"]),
+    (lambda r: r.obj({1: 2}, "x", ("a",)), {1: 2}, ["x: unknown field 1. Allowed fields: a"]),
+    (lambda r: r.obj({}, "x", ("a", "b"), ("a", "b")), {}, ["x: missing field 'a'", "x: missing field 'b'"]),
     (lambda r: r.items((1, 2), "x"), [1, 2], []),
-    (lambda r: r.items("ab", "x"), [], ["x: 목록이어야 한다(받은 값 'ab')"]),
+    (lambda r: r.items("ab", "x"), [], ["x: must be a list (got 'ab')"]),
     (lambda r: r.text(" A ", "x", name=True), "A", []),
     (lambda r: r.text(" A ", "x"), " A ", []),
-    (lambda r: r.text(3, "x"), None, ["x: 문자열이어야 한다(받은 값 3)"]),
-    (lambda r: r.text(" ", "x"), None, ["x: 비어 있다"]),
-    (lambda r: r.choice("c", "x", ("a", "b")), None, ["x: 'a' · 'b' 가운데 하나여야 한다(받은 값 'c')"]),
+    (lambda r: r.text(3, "x"), None, ["x: must be a string (got 3)"]),
+    (lambda r: r.text(" ", "x"), None, ["x: is empty"]),
+    (lambda r: r.choice("c", "x", ("a", "b")), None, ["x: must be one of 'a' · 'b' (got 'c')"]),
     (lambda r: r.choice("a", "x", ("a", "b")), "a", []),
 ])
 def test_reader_collects_problems_with_their_place(read, expected, problems):
@@ -44,4 +44,4 @@ def test_reader_collects_problems_with_their_place(read, expected, problems):
 
 def test_place_and_value_notation():
     assert [P.at("", "classes"), P.at("classes", 0), P.at("classes[0]", "name")] == ["classes", "classes[0]", "classes[0].name"]
-    assert P.show("a" * 50) == repr("a" * 50)[:37] + "..." and P.show(10 ** 5000) == "(아주 큰 정수)"
+    assert P.show("a" * 50) == repr("a" * 50)[:37] + "..." and P.show(10 ** 5000) == "(a very large integer)"

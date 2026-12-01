@@ -12,13 +12,14 @@ from typing import Any, Optional
 
 from . import boxdiagram as B
 from . import text as T
-from .boxdiagram import LABEL_LINE, Diagram, Element, NameZone, PlacedBox, Shape, Spec, josa, line_ys
+from .boxdiagram import LABEL_LINE, Diagram, Element, NameZone, PlacedBox, Shape, Spec, line_ys
 from .canvas import Canvas, Point
 from .classdiagram import MIN_WIDTH, ROW, SECTION_PAD, head_lines, head_width
 from .geom import Border, EllipseBorder, PolygonBorder
 from .parsing import InputError, Reader
 from .parsing import at as _at
 from .parsing import show as _show
+from .report import article
 from .text import Box
 
 START = 20         # 시작 점 지름
@@ -240,12 +241,12 @@ def parse_flow(spec: Spec, data: Any) -> Diagram:
     problems = []
     for i, r in enumerate(diagram.relations):  # 읽기가 통과했으면 관계는 입력 순서 그대로 다 있다
         path, label = _at("relations", i), spec.relations[r.kind].label
-        said = f"{label}{josa(label, '은', '는')}"
         if isinstance(shape_of[r.target], StartShape):
-            problems.append(f"{_at(path, 'to')}: 시작 점({_show(r.target)})으로 들어오는 {said} 그릴 수 없다 — 시작 점은 "
-                            "from에만 쓴다")
+            problems.append(f"{_at(path, 'to')}: cannot draw {article(label)} into {_show(r.target)}, which "
+                            "is an 'initial' — an 'initial' is only used as from")
         if isinstance(shape_of[r.source], FinalShape):
-            problems.append(f"{_at(path, 'from')}: 끝 점({_show(r.source)})에서 나가는 {said} 그릴 수 없다 — 끝 점은 to에만 쓴다")
+            problems.append(f"{_at(path, 'from')}: cannot draw {article(label)} out of {_show(r.source)}, "
+                            "which is a 'final' — a 'final' is only used as to")
     if problems:
         raise InputError(problems)
     return diagram
@@ -254,5 +255,5 @@ def parse_flow(spec: Spec, data: Any) -> Diagram:
 def ends_errors(spec: Spec) -> str:
     """parse_flow가 따로 모아 알리는 오류를 도구 설명 결과 절에 적는 문장. 두 그림 모두 관계 종류가 하나(전이·흐름)다."""
     (relation,) = spec.relations.values()
-    said = f"{relation.label}{josa(relation.label, '은', '는')}"
+    said = f"{relation.label}는"
     return f"시작 점으로 들어오거나 끝 점에서 나가는 {said} 그 밖의 입력이 맞을 때 따로 모아 알린다."

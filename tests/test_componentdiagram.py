@@ -280,7 +280,7 @@ def test_place_of_a_lollipop_lists_its_circle_too():
     d = draw([el("lollipop", "Api", 0, 0), el("component", "C", 0, 120)])
     (line,) = server._places(d)
     p = placed(d, "Api")
-    assert f"Api(0, 0, {p.width:g}×{p.height:g}, 모양 " in line and "C(0, 120, " in line
+    assert f"Api(0, 0, {p.width:g}×{p.height:g}, shape " in line and "C(0, 120, " in line
 
 
 @pytest.mark.parametrize("side, user", [("bottom", (-40, -150)), ("top", (-40, 150)), ("left", (200, -12)),
@@ -341,7 +341,7 @@ def test_socket_is_a_half_circle_around_the_ball_and_its_line_stops_short_of_the
     socket = drawn(d, "U->Api")
     assert socket.line.dash is None
     (arc,) = socket.heads
-    assert isinstance(arc, Line) and socket.marks == (HeadMark("소켓 반원", r.points[-1]),)
+    assert isinstance(arc, Line) and socket.marks == (HeadMark("socket", r.points[-1]),)
     assert all(math.dist(p, c) == pytest.approx(C.SOCKET) for p in arc.points)
     # 쓰는 쪽(왼쪽) 절반만 감싼다 — 양 끝은 원 바로 위·아래, 가운데는 선 끝
     ends = sorted((arc.points[0], arc.points[-1]), key=lambda p: p[1])
@@ -370,7 +370,7 @@ def test_bend_next_to_a_socket_must_clear_its_half_circle(dx, ok):
     if ok:
         assert report(*data).passed
     else:
-        with pytest.raises(InputError, match=r"to 쪽 끝 구간 길이 .*끝 모양 길이와 띄운 거리를 더한 길이\(10\)보다 길지 않다"):
+        with pytest.raises(InputError, match=r"the end segment at the to end, length .*, is not longer than the end shape plus the gap \(10\)"):
             draw(*data)
 
 
@@ -409,7 +409,7 @@ def test_two_sockets_on_one_ball_overlap():
                [rel("requires", "U", "Api"), rel("requires", "V", "Api")])
     assert "head_overlap" in kinds(r)
     (f,) = [f for f in r.failures if f.kind == "head_overlap"]
-    assert f.problem.count("소켓 반원") == 2
+    assert f.problem.count("the socket") == 2
 
 
 def test_line_through_a_socket_half_circle_fails_and_is_not_called_an_arrowhead():
@@ -421,7 +421,7 @@ def test_line_through_a_socket_half_circle_fails_and_is_not_called_an_arrowhead(
                [rel("requires", "U", "Api"), rel("dependency", "A", "B")])
     assert "line_through_head" in kinds(r)
     (f,) = [f for f in r.failures if f.kind == "line_through_head"]
-    assert "소켓 반원" in f.problem and "화살촉" not in f.problem
+    assert "socket" in f.problem and "arrowhead" not in f.problem
 
 
 @pytest.mark.parametrize("above, passed", [(6, False), (12, True)])
@@ -436,8 +436,8 @@ def test_socket_line_bent_around_the_ball_beside_its_own_half_circle(above, pass
     if not passed:
         (f,) = r.failures
         assert f.kind == "line_through_head" and f.elements == ("U->Api",)
-        assert "선이 끝에 단 모양에 닿는다" in f.problem and "소켓 반원" in f.problem
-        assert "화살촉" not in f.hint  # 화살촉 쪽 꺾음 거리는 화살촉에만 붙인다
+        assert "A line touches the end shape on its own end" in f.problem and "socket" in f.problem
+        assert "arrowhead" not in f.hint  # 화살촉 쪽 꺾음 거리는 화살촉에만 붙인다
 
 
 def test_socket_input_errors():
@@ -450,10 +450,14 @@ def test_socket_input_errors():
         draw([*users, around("V", 0, c, 300)], [rel("requires", "Api", "V"), rel("requires", "U", "V"),
                                                 rel("requires", "Other", "Api")])
     assert e.value.problems == (
-        "relations[0].from: 소켓(requires)의 from은 인터페이스를 쓰는 쪽이다 — from 요소 'Api'의 종류가 'lollipop'이다",
-        "relations[0].to: 소켓(requires)은 제공 인터페이스 원(kind \"lollipop\")으로 긋는다 — to 요소 'V'의 종류가 'component'다",
-        "relations[1].to: 소켓(requires)은 제공 인터페이스 원(kind \"lollipop\")으로 긋는다 — to 요소 'V'의 종류가 'component'다",
-        "relations[2].from: 소켓(requires)의 from은 인터페이스를 쓰는 쪽이다 — from 요소 'Other'의 종류가 'lollipop'이다")
+        "relations[0].from: the from of a socket (requires) is the side that uses the interface — the from element 'Api' is a "
+        "'lollipop'",
+        "relations[0].to: a socket (requires) goes to a provided interface ball (kind \"lollipop\") — the to element 'V' is "
+        "'component'",
+        "relations[1].to: a socket (requires) goes to a provided interface ball (kind \"lollipop\") — the to element 'V' is "
+        "'component'",
+        "relations[2].from: the from of a socket (requires) is the side that uses the interface — the from element 'Other' is a "
+        "'lollipop'")
     with pytest.raises(InputError) as e:
         draw(users, [rel("requires", "U", "Api", to_multiplicity="1", navigable="to")])
     assert [p.split(":")[0] for p in e.value.problems] == ["relations[0].to_multiplicity", "relations[0].navigable"]
@@ -492,8 +496,9 @@ def test_wrong_socket_ends_come_with_the_other_input_errors(relations, broken, p
 def test_socket_to_itself_is_one_error_on_the_first_call_however_it_bends(via):
     with pytest.raises(InputError) as e:
         C.parse(socket_ends([rel("requires", "Shop", "Shop", via=via)]))
-    assert e.value.problems == ("relations[0]: 소켓은 자기 자신으로 갈 수 없다 — from과 to를 다른 요소로 고친다",)
-    assert "(상속·실체화·소켓은 꺾는 점이 있어도 자기 자신으로 갈 수 없다)" in C.ARGS["relations"]
+    assert e.value.problems == ("relations[0]: a relation of kind 'requires' cannot go from an element to itself — make from and to different "
+                                "elements",)
+    assert "(generalization·realization·requires는 꺾는 점이 있어도 자기 자신으로 갈 수 없다)" in C.ARGS["relations"]
 
 
 def test_shared_engine_reads_check_socket_ends_too():
@@ -548,7 +553,7 @@ def test_icon_components_balls_sockets_and_page_artifacts_pass():
 
 def test_tool_description_tells_how_to_draw_sockets():
     assert C.SOCKET_INPUT in C.ARGS["relations"] and C.TIPS in C.TOOL
-    assert '"requires"' in C.ARGS["relations"] and "소켓 반원" in C.ARGS["relations"]
+    assert '"requires"' in C.ARGS["relations"] and "socket" in C.ARGS["relations"]
     assert "막대는 100°, 화살표는 110° 넘게" in C.TIPS and "한 원에 하나" in C.TIPS
     assert f"이름은 원에서 {C.BALL_NAME_GAP:g}px 떨어진다" in C.ARGS["elements"]
 
@@ -564,11 +569,11 @@ def test_lollipop_input_errors():
     with pytest.raises(InputError) as e:
         draw([el("lollipop", "Api", 0, 0, stereotype="interface", width=40)])
     assert [p.split(":")[0] for p in e.value.problems] == ["elements[0].stereotype", "elements[0].width"]
-    with pytest.raises(InputError, match=r"elements\[1\]\.in: elements\[0\]\('lollipop'\)는 안에 요소를 둘 수 없다"):
+    with pytest.raises(InputError, match=r"elements\[1\]\.in: elements\[0\] \('lollipop'\) cannot hold elements"):
         draw([el("lollipop", "Api", 0, 0), inside("Api", "component", "C", 0, 100)])
-    with pytest.raises(InputError, match=r"elements\[0\]: 'id' 필드가 빠졌다"):
+    with pytest.raises(InputError, match=r"elements\[0\]: missing field 'id'"):
         draw([el("lollipop", ["Order", "Api"], 0, 0)])
-    with pytest.raises(InputError, match="'node' · 'lollipop' 가운데 하나여야 한다"):
+    with pytest.raises(InputError, match=r"must be one of .*'node' · 'lollipop' \(got"):
         draw([el("ball", "Api", 0, 0)])
-    with pytest.raises(InputError, match=r"elements\[0\]\.name_side: 모르는 필드다"):
+    with pytest.raises(InputError, match=r"elements\[0\]\.name_side: unknown field"):
         draw([el("component", "C", 0, 0, name_side="top")])

@@ -153,9 +153,9 @@ def test_blank_text_has_no_ink():
 def test_place_rejects_unknown_anchor_and_non_text():
     with pytest.raises(ValueError):
         T.place(0, 0, "x", anchor="ls")
-    with pytest.raises(ValueError, match="문자열"):
+    with pytest.raises(ValueError, match="must be a string"):
         T.place(0, 0, 123)
-    with pytest.raises(ValueError, match="문자열"):
+    with pytest.raises(ValueError, match="must be a string"):
         T.text_width(["a"])
 
 
@@ -166,15 +166,15 @@ CONTROL_OR_FORMAT = [0x0A, 0x09, 0x0D, 0x00, 0x2028, 0x2029, 0xAD, 0x200B, 0x200
 @pytest.mark.parametrize("cp", CONTROL_OR_FORMAT, ids=hex)
 def test_control_and_format_characters_are_rejected(cp):
     s = "a" + chr(cp) + "b"
-    with pytest.raises(ValueError, match="제어·서식 문자"):
+    with pytest.raises(ValueError, match="control or format characters"):
         T.text_width(s)
-    with pytest.raises(ValueError, match="제어·서식 문자"):
+    with pytest.raises(ValueError, match="control or format characters"):
         T.place(0, 0, s)
 
 
 @pytest.mark.parametrize("cp", [0x1F600, 0x1F680, 0x0E01], ids=hex)
 def test_characters_in_neither_font_are_rejected(cp):
-    with pytest.raises(ValueError, match="글꼴에 없는 글자"):
+    with pytest.raises(ValueError, match="fonts have no glyph"):
         T.text_width("a" + chr(cp))
 
 

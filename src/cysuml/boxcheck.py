@@ -20,11 +20,11 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Iterator, Optional, Union
 
 from .boxdiagram import (ARROW_BEND, ARROW_HEAD, BOX_WORDS, LABEL_CLEAR, NEST_PAD, PLACE_EPS, Drawing, HeadMark, Layout, NameZone,
-                         PlacedBox, PlacedRelation, SIDE_EPS, TRIANGLE, Words, josa, kind_aim)
+                         PlacedBox, PlacedRelation, SIDE_EPS, TRIANGLE, Words, kind_aim)
 from .canvas import Line, Point, Polygon
 from .geom import (Border, Box, RectBorder, Segment, alongside, axis_gap, between, border_gap, crossings, distance, enters,
                    grow, hits, inside, meets, outline, overlap, span)
-from .report import Finding, Notice, fmt_num, fmt_rect, round1
+from .report import Finding, Notice, article, either, fmt_num, fmt_rect, nouns, round1
 from .report import Report as _Report
 
 # 검사 여유값(논리 좌표 px)
@@ -37,7 +37,7 @@ LINE_EPS = 1e-6  # 점이 선에서 이 안이면 선 위로 본다(엇갈림이
 HEAD_HIDE = 2  # 선 끝 모양이 그 끝의 요소 안으로 이만큼 넘게 들어가면 가려진(들어간) 것으로 본다(살짝 들어가는 건 테두리 밑으로 일부러 넣은 것)
 OWN_MARGIN = 0.5  # 같은 선의 끝에 단 삼각형·마름모는 선이 그 안쪽으로 이만큼 넘게 들어가야 지난 것으로 본다(테두리에 닿거나 따라가면 이어진 것)
 
-ROLES = {"name": "이름", "from_multiplicity": "from 쪽 다중도", "to_multiplicity": "to 쪽 다중도"}
+ROLES = {"name": "name", "from_multiplicity": "from multiplicity", "to_multiplicity": "to multiplicity"}
 KINDS = (  # 불합격 종류(이 순서로 낸다)
     "box_overlap",  # 요소끼리 겹치거나 붙었다(품고 품긴 사이는 빼고)
     "inner_off_area",  # 안의 요소가 바깥 요소의 칸(안의 요소를 두는 곳) 밖으로 나가거나 테두리·이름 칸에 붙었다
@@ -58,27 +58,28 @@ NESTED_KINDS = ("inner_off_area", "line_through_name", "line_along_container")  
 
 
 def label_hint(w: Words) -> str:
-    return (f"선 글자 자리는 도구가 선 위(관계 이름)와 선 둘레의 빈 곳에서 고르는데 빈 곳이 없었다 — {w.noun}를 떼어 놓거나, "
-            "꺾는 점(via)을 주어 선 둘레를 비운다.")
+    return (f"The tool places line labels on the line (relation names) or in free space around it, and found no free "
+            f"space — move the {w.nouns} apart, or add bend points (via) to clear the space around the line.")
 
 
 def crossing_hint(w: Words) -> str:
-    return f"엇갈림을 줄이려면 {w.noun} 순서·자리를 바꾸거나, 꺾는 점(via)을 주어 돌아가게 한다."
+    return f"To reduce crossings, change the order or positions of the {w.nouns}, or add bend points (via) to route around."
 
 
 def bend_away(w: Words) -> str:
     """화살촉 쪽 끝 구간을 꺾을 때 꺾는 점을 뗄 거리. relations 인자 설명의 via 줄(guide.arrow_bend)과, 선이 끝에 단 화살촉에 닿는 항목의 고치는 법이
     함께 쓴다."""
-    return (f"화살촉 쪽 끝 구간을 꺾을 때는 그 꺾는 점을 {w.noun} {w.edge}에서 {ARROW_BEND}px 이상 뗀다(앞 구간이 화살촉 쪽으로 "
-            "비스듬히 되돌아오면 더 뗀다)")
+    return (f"When you bend the end segment on the arrowhead side, keep that bend point at least {ARROW_BEND}px from the "
+            f"{w.noun} {w.edge} (farther if the segment before it slants back toward the arrowhead)")
 
 
 def _passed(w: Words) -> str:
-    return f"합격 — 선이 {w.noun}·글자를 지나거나 겹친 곳이 없다(관계 이름이 얹힌 그 선 구간은 빼고)."
+    return (f"Passed — no line passes through or overlaps {article(w.noun)} or text (except the segment that carries its own "
+            f"relation name).")
 
 
 def _shrink(w: Words) -> str:
-    return f"{w.noun}{josa(w.noun, '을', '를')} 가까이 모으거나 배율을 낮춘다"
+    return f"move the {w.nouns} closer together or lower the scale"
 
 
 @dataclass(frozen=True)
@@ -104,9 +105,9 @@ class Report(_Report):
 
     def _notices(self) -> list[str]:
         """표기 규칙 알림은 있을 때만 낸다(규칙에 맞는 입력의 결과 글은 그대로다)."""
-        rules = ([f"알림 — 표기 규칙 {len(self.notices)}건(불합격은 아니다 — 뜻한 대로면 그대로 둔다)"]
+        rules = ([f"Notice — notation rules: {len(self.notices)} (not failures — leave them if they are what you meant)"]
                  + [f"- {n}" for n in self.notices]) if self.notices else []
-        return (rules + [f"알림 — 선끼리 엇갈린 곳 {len(self.crossings)}곳" + (f". {crossing_hint(self.words)}" if self.crossings else "")]
+        return (rules + [f"Notice — line crossings: {len(self.crossings)}" + (f". {crossing_hint(self.words)}" if self.crossings else "")]
                 + [f"- {f.problem}" for f in self.crossings])
 
 
@@ -136,7 +137,7 @@ class _Box:
 
     @property
     def title(self) -> str:
-        return f"{self.noun} {self.name}({fmt_rect(self.rect)})"
+        return f"{self.noun} {self.name} ({fmt_rect(self.rect)})"
 
 
 @dataclass(frozen=True)
@@ -202,11 +203,11 @@ class _Relation:
 
     @property
     def name(self) -> str:
-        return f"{self.owner}(relations[{self.index}])"
+        return f"{self.owner} (relations[{self.index}])"
 
     @property
     def title(self) -> str:
-        return f"선 {self.name}"
+        return f"line {self.name}"
 
     def _ends_at(self, box: str) -> list[int]:
         """끝 요소 box에 닿는 끝(points의 처음 0, 마지막 -1)."""
@@ -261,7 +262,7 @@ class _Label:
 
     @property
     def title(self) -> str:
-        return f"관계 {self.relation.name}의 {ROLES[self.role]} '{self.text}'(자리 {fmt_rect(self.box)})"
+        return f"{ROLES[self.role]} '{self.text}' of relation {self.relation.name} at ({fmt_rect(self.box)})"
 
 
 Pairs = list[tuple[_Relation, _Relation]]
@@ -284,7 +285,7 @@ def check(drawing: Drawing) -> Report:
     failures.sort(key=lambda f: KINDS.index(f.kind))
     measured = drawing.canvas.measure()
     if measured is None:
-        raise ValueError("그린 것이 없다")
+        raise ValueError("nothing has been drawn")
     return Report(tuple(failures), measured.size, measured.png, drawing.canvas.scale,
                   crossings=tuple(_crossings(relations, pairs, w)), words=w, notices=drawing.notices)
 
@@ -377,7 +378,7 @@ def _box_overlaps(boxes: list[_Box], lay: Layout, w: Words) -> Iterator[Finding]
     """품고 품긴 사이(여러 겹 포함)가 아닌 두 요소가 겹치거나 BOX_CLEARANCE 안으로 붙었다. 그 요소를 이루는 테두리들(PlacedBox.parts
     — 패키지는 탭과 몸통, 노드는 육각형, 그 밖은 자리 사각형)로 본다. 사각형끼리는 가로·세로 가운데 더 떨어진 쪽의 틈으로, 다른
     모양이 끼면 테두리 사이 거리로 잰다."""
-    fit = "글자와 안의 요소에" if lay.spec.extended else "글자에"
+    fit = "their text and inner elements" if lay.spec.extended else "their text"
 
     def apart(x: Border, y: Border) -> float:
         if isinstance(x, RectBorder) and isinstance(y, RectBorder):
@@ -394,17 +395,16 @@ def _box_overlaps(boxes: list[_Box], lay: Layout, w: Words) -> Iterator[Finding]
                             key=operator.itemgetter(0))
             if g > BOX_CLEARANCE:
                 continue
-            what = (f"{w.noun}끼리 겹친다" if g < -LINE_EPS else f"{w.noun}끼리 맞닿았다" if round1(g) == 0
-                    else f"{w.noun}끼리 {fmt_num(g)}px밖에 떨어지지 않았다")
-            hint = (f"한쪽을 옮겨 가로나 세로로 {BOX_CLEARANCE}px 넘게 띄운다. {w.noun} 크기는 {fit} 맞춰 늘어난 값이니 "
-                    "위 크기를 보고 옮긴다.")
+            what = (f"{w.nouns.capitalize()} overlap" if g < -LINE_EPS else f"{w.nouns.capitalize()} touch" if round1(g) == 0
+                    else f"{w.nouns.capitalize()} are only {fmt_num(g)}px apart")
+            hint = (f"Move one so they are more than {BOX_CLEARANCE}px apart horizontally or vertically. The {w.noun} sizes "
+                    f"above have grown to fit {fit}, so move them by those sizes.")
             for outer, inner in ((a, b), (b, a)):
                 o = outer.placed.inner  # 안의 요소를 두는 칸에 든 요소만 — 칸 밖(패키지 탭 오른쪽 등)이면 in을 줘도 걸린다
                 if (lay.spec.extended and o is not None and o[0] <= inner.rect[0] and o[1] <= inner.rect[1]
                         and inner.rect[2] <= o[2] and inner.rect[3] <= o[3]
                         and lay.spec.rules.nests(outer.placed.box.kind, inner.placed.box.kind)):
-                    hint += (f" {inner.name}{josa(inner.name, '을', '를')} {outer.name} 안에 두려면 {inner.name}의 in에 "
-                             f"{outer.name}{josa(outer.name, '을', '를')} 준다.")
+                    hint += f" To put {inner.name} inside {outer.name}, set the in of {inner.name} to {outer.name}."
             yield Finding("box_overlap", (a.name, b.name), between(pa, pb), f"{what}: {a.title}, {b.title}.", hint)
 
 
@@ -424,15 +424,16 @@ def _inner_off_area(boxes: list[_Box], lay: Layout, w: Words) -> Iterator[Findin
         if room >= NEST_PAD - LINE_EPS:
             continue
         if any(overlap(r, z.rect) for z in p.zones):  # 맞닿기만 한 것은 걸친 게 아니다(테두리에 붙은 것으로 알린다)
-            what = f"안의 {w.noun}가 바깥 {w.noun}의 이름 칸에 걸친다"
+            what = f"An inner {w.noun} overlaps the name area of its outer {w.noun}"
         elif room < 0:
-            what = f"안의 {w.noun}가 바깥 {w.noun}의 칸 밖으로 나간다"
+            what = f"An inner {w.noun} sticks out of the inner area of its outer {w.noun}"
         else:
-            what = f"안의 {w.noun}가 바깥 {w.noun}의 칸 테두리에서 {fmt_num(room)}px밖에 떨어지지 않았다"
+            what = f"An inner {w.noun} is only {fmt_num(room)}px from the border of the inner area of its outer {w.noun}"
         yield Finding("inner_off_area", (b.name, p.name), r,
-                      f"{what}: {b.title}, {p.title}(안의 {w.noun}를 두는 칸 {fmt_rect(area)}).",
-                      f"안의 {w.noun}를 그 칸 테두리에서 {NEST_PAD}px 이상 들여 놓는다 — 바깥 {w.noun}는 안의 {w.noun}에 맞춰 "
-                      f"오른쪽·아래로만 늘어나므로, 안의 {w.noun}를 오른쪽·아래로 옮기거나 바깥 {w.noun}의 left·top을 왼쪽·위로 옮긴다.")
+                      f"{what}: {b.title}, {p.title}, inner area ({fmt_rect(area)}).",
+                      f"Keep the inner {w.noun} at least {NEST_PAD}px inside the border of that area — the outer {w.noun} only "
+                      f"grows right and down to fit its inner {w.nouns}, so move the inner {w.noun} right or down, or move the "
+                      f"left and top of the outer {w.noun} left or up.")
 
 
 @dataclass(eq=False)
@@ -485,22 +486,23 @@ def _lines_through_boxes(relations: list[_Relation], boxes: list[_Box], w: Words
         b, rels, vias = hit.box, hit.rels, {r.via for r in hit.rels}
         if hit.own and hit.along:
             yield Finding("line_along_own_box", (*_owners(rels), b.name), hit.where,
-                          f"선이 끝 {w.noun}에 {BOX_CLEARANCE}px 안으로 붙어 간다: {_titles(rels)}, {b.title}.",
-                          f"선이 {w.noun} 테두리에 붙어 보인다({w.edge}{josa(w.edge, '을', '를')} 따라가면 테두리가 두 겹으로 "
-                          f"보인다) — 꺾는 점(via)을 고쳐 그 {w.noun}에서 {BOX_CLEARANCE}px 넘게 띄운다.")
+                          f"A line runs within {BOX_CLEARANCE}px of its end {w.noun}: {_titles(rels)}, {b.title}.",
+                          f"The line looks stuck to the {w.noun} (running along its {w.edge} makes the {w.edge} look doubled) "
+                          f"— fix the bend points (via) to keep it more than {BOX_CLEARANCE}px from that {w.noun}.")
         elif hit.own:
-            fix = (f"두 {w.noun}를 더 떼어 놓는다" if vias == {False}
-                   else f"꺾는 점(via)을 고치거나 두 {w.noun}를 더 떼어 놓는다")
+            fix = (f"move the two {w.nouns} farther apart" if vias == {False}
+                   else f"fix the bend points (via) or move the two {w.nouns} farther apart")
             yield Finding("head_near_own_box", (*_owners(rels), b.name), hit.where,
-                          f"선 끝 모양이 그 선의 다른 끝 {w.noun} {w.edge}에 {BOX_CLEARANCE}px 안으로 붙는다: {_titles(rels)}, {b.title}.",
-                          f"반대쪽 끝의 선 끝 모양이 이 {w.noun} {w.edge}에 닿아 보인다 — {fix}.")
+                          f"An end shape comes within {BOX_CLEARANCE}px of the {w.edge} of the {w.noun} at the line's other "
+                          f"end: {_titles(rels)}, {b.title}.",
+                          f"The end shape at the far end looks like it touches this {w.noun} {w.edge} — {fix}.")
         else:
-            what = (f"선이 {w.noun}를 지난다" if hit.inside
-                    else f"선이 {w.noun}에 {BOX_CLEARANCE}px 안으로 붙어 지나간다")
-            fix = ("꺾는 점(via)을 고쳐" if vias == {True} else "선에 꺾는 점(via)을 주어" if vias == {False}
-                   else "꺾는 점(via)을 주거나 고쳐")
+            what = (f"A line passes through {article(w.noun)}" if hit.inside
+                    else f"A line passes within {BOX_CLEARANCE}px of {article(w.noun)}")
+            fix = ("fix the bend points (via)" if vias == {True} else "add bend points (via) to the line" if vias == {False}
+                   else "add or fix bend points (via)")
             yield Finding("line_through_box", (*_owners(rels), b.name), hit.where, f"{what}: {_titles(rels)}, {b.title}.",
-                          f"그 {w.noun}를 옮기거나, {fix} 그 {w.noun}를 비켜 가게 한다.")
+                          f"Move that {w.noun}, or {fix} so the line goes around it.")
 
 
 def _lines_through_names(relations: list[_Relation], boxes: list[_Box], w: Words) -> Iterator[Finding]:
@@ -524,16 +526,19 @@ def _lines_through_names(relations: list[_Relation], boxes: list[_Box], w: Words
     for b, z, where, rels in found.values():
         what = z.what
         if z.lettered:
-            hint = (f"{what}{josa(what, '은', '는')} 그 {w.noun}가 끝인 선(몸통 밖 이름 칸일 때)이나 그 {w.noun} 안의 {w.noun}를 잇는 "
-                    f"선도 지나가면 안 된다 — 꺾는 점(via)을 주거나 고쳐 {what}에서 {BOX_CLEARANCE}px 넘게 비켜 가게 한다.")
+            hint = (f"No line may pass through the {what} — not even a line that ends at that {w.noun} (when the {what} is "
+                    f"outside its body) or one that connects {w.nouns} inside it — add or fix bend points (via) so the line "
+                    f"stays more than {BOX_CLEARANCE}px away from the {what}.")
         else:  # 글자 없이 몸통 밖에 붙은 자리(부품 네모) — 선이 향하는 점을 비켜 둘러 있으니 끝 구간을 곧게 들인다
-            hint = (f"{what}{josa(what, '은', '는')} 그 {w.noun}가 끝인 선도 지나가면 안 된다 — 그 {w.noun}에 닿는 끝 구간을 "
-                    f"{what}에서 떼어 놓는다. 왼쪽에서 들어오는 선은 {what} 사이로 곧게 들어가게, 꺾는 점(via)이 없으면 반대쪽 요소를, "
-                    f"있으면 그 {w.noun} 쪽 끝에 붙은 꺾는 점을 선이 향하는 점과 같은 높이에 둔다. 비스듬히 들어오는 선은 반대쪽 "
-                    f"요소나 꺾는 점을 옮겨 위·아래 변으로 들어가게 한다.")
+            many = nouns(what)
+            hint = (f"Even a line that ends at that {w.noun} must not pass through its {many} — keep the end segment that "
+                    f"reaches the {w.noun} away from the {many}. For a line coming in from the left, enter straight between "
+                    f"the {many}: put the other element (if there are no bend points) or the bend point at this {w.noun}'s end "
+                    f"(if there are) at the same height as the point the line aims at. For a line coming in at a slant, move "
+                    f"the other element or the bend point so the line enters through the top or bottom side.")
         yield Finding("line_through_name", (*_owners(rels), b.name), where,
-                      f"선이 {w.noun}의 {what}{josa(what, '을', '를')} 지나거나 {BOX_CLEARANCE}px 안으로 붙는다: {_titles(rels)}, "
-                      f"{b.title}의 {what}({fmt_rect(z.rect)}).", hint)
+                      f"A line passes through or within {BOX_CLEARANCE}px of the {what} of {article(w.noun)}: "
+                      f"{_titles(rels)}, {what} of {b.title} at ({fmt_rect(z.rect)}).", hint)
 
 
 def _lines_along_containers(relations: list[_Relation], boxes: list[_Box], w: Words) -> Iterator[Finding]:
@@ -550,10 +555,11 @@ def _lines_along_containers(relations: list[_Relation], boxes: list[_Box], w: Wo
                 _add(found.get((b.name, where), lambda: (b, where, []))[2], r)
     for b, where, rels in found.values():
         yield Finding("line_along_container", (*_owners(rels), b.name), where,
-                      f"선이 끝을 품은 {w.noun}의 테두리를 {BOX_CLEARANCE}px 안으로 따라간다: {_titles(rels)}, {b.title}, "
-                      f"자리 ({fmt_rect(where)}).",
-                      f"그 {w.noun} 안의 {w.noun}를 잇는 선은 테두리를 건너도 되지만, 따라가면 테두리와 한 선으로 보인다 — 꺾는 "
-                      f"점(via)을 고쳐 테두리에서 {BOX_CLEARANCE}px 넘게 띄우거나 곧게 건너게 한다.")
+                      f"A line runs within {BOX_CLEARANCE}px along the border of the {w.noun} that holds its end: "
+                      f"{_titles(rels)}, {b.title}, at ({fmt_rect(where)}).",
+                      f"A line connecting {w.nouns} inside that {w.noun} may cross its border, but running along it makes the "
+                      f"two look like one line — fix the bend points (via) to keep the line more than {BOX_CLEARANCE}px from "
+                      f"the border, or cross it straight.")
 
 
 def _heads_under_own_box(relations: list[_Relation], boxes: list[_Box], w: Words) -> Iterator[Finding]:
@@ -571,18 +577,18 @@ def _heads_under_own_box(relations: list[_Relation], boxes: list[_Box], w: Words
                 if any(inner.holds(c) for c in h.points):
                     _add(found.get((b.name, h.points), lambda: (b, h, []))[2], r)
     for b, h, rels in found.values():
-        whose = "·".join(f"관계 {r.name}" for r in sorted(rels, key=_index))
-        at = f"{whose}의 {h.name}(자리 {fmt_rect(span(h.points))}), {b.title}."
+        whose = either([f"relation {r.name}" for r in sorted(rels, key=_index)], "and")
+        at = f"the {h.name} of {whose} at ({fmt_rect(span(h.points))}), {b.title}."
         if b.first:
             yield Finding("head_under_own_box", (*_owners(rels), b.name), span(h.points),
-                          f"선 끝 모양이 그 끝의 {w.noun} 안으로 들어간다: {at}",
-                          f"선이 {w.noun} {w.edge}에 너무 비스듬히 들어온다 — {w.noun}를 옮기거나 꺾는 점(via)을 주어 "
-                          f"{w.edge}에 곧게 닿게 한다.")
+                          f"An end shape goes inside the {w.noun} at its end: {at}",
+                          f"The line meets the {w.noun} {w.edge} at too shallow an angle — move the {w.noun} or add bend "
+                          f"points (via) so the line meets the {w.edge} straight.")
         else:
             yield Finding("head_under_own_box", (*_owners(rels), b.name), span(h.points),
-                          f"선 끝 모양이 그 끝의 {w.noun}에 가려진다: {at}",
-                          f"선이 {w.noun} {w.edge}{josa(w.edge, '을', '를')} 너무 비스듬히 나간다 — {w.noun}를 옮기거나 꺾는 "
-                          f"점(via)을 주어 {w.edge}에서 곧게 나가게 한다.")
+                          f"An end shape is hidden by the {w.noun} at its end: {at}",
+                          f"The line leaves the {w.noun} {w.edge} at too shallow an angle — move the {w.noun} or add bend "
+                          f"points (via) so the line leaves the {w.edge} straight.")
 
 
 def _trunk(a: _Relation, b: _Relation) -> bool:
@@ -608,8 +614,8 @@ def _line_overlaps(relations: list[_Relation], pairs: Pairs) -> tuple[list[Findi
         if parts:
             where = _cover(parts)
             retraces.append(Finding("line_overlap", (r.owner,), where,
-                                    f"선이 왔던 길을 되짚는다: {r.title}, 자리 ({fmt_rect(where)}).",
-                                    "꺾는 점(via)을 고쳐 같은 길로 되돌아가지 않게 한다."))
+                                    f"A line doubles back over its own path: {r.title}, at ({fmt_rect(where)}).",
+                                    "Fix the bend points (via) so the line does not go back the way it came."))
     overlaps = []
     for r, o in pairs:
         if not _trunk(r, o):
@@ -629,16 +635,19 @@ def _aim_hint(rels: Iterable[_Relation], where: Box) -> str:
     for r in rels:
         if (m := r.missed_aim) is not None and meets(where, m.near):
             straight[m] = straight.get(m, False) or not r.via
-    what = "마지막 꺾는 점(꺾는 점이 없으면 자식 가운데)을" if any(straight.values()) else "마지막 꺾는 점을"
+    what = ("the last bend point (the child center if there are no bend points)" if any(straight.values())
+            else "the last bend point")
     groups = []
-    for side, at in ((1, "바로 아래"), (-1, "바로 위")):
+    for side, at in ((1, "directly below"), (-1, "directly above")):
         chosen = [m for m in straight if m.side == side]
         if chosen:
-            kinds = "·".join(dict.fromkeys(m.label for m in chosen))
+            kinds = either(list(dict.fromkeys(m.label for m in chosen)), "and")
             shown = ", ".join(f"\"{kind_aim(m.label, fmt_num(m.point[0]), fmt_num(m.point[1]))}\"" for m in chosen)
-            groups.append(f"{kinds} 선은 {what + ' 결과의 부모 자리 뒤에 덧붙은 ' if not groups else ''}같은 종류의 "
-                          f"점({shown}) {at}에")
-    return f" {', '.join(groups)} 둔다." if groups else ""
+            groups.append(f"for {kinds} lines, put {what} {at} the aim point of the same kind listed after the parent's "
+                          f"position in the result ({shown})" if not groups else
+                          f"for {kinds} lines, {at} the aim point of the same kind ({shown})")
+    said = "; ".join(groups)
+    return f" {said[:1].upper()}{said[1:]}." if groups else ""
 
 
 def _merged_overlaps(overlaps: list[Overlap]) -> Iterator[Finding]:
@@ -648,8 +657,9 @@ def _merged_overlaps(overlaps: list[Overlap]) -> Iterator[Finding]:
         where = _cover(parts)
         _add(found.get(where, lambda: (where, []))[1], r, o)
     for where, rels in found.values():
-        yield Finding("line_overlap", _owners(rels), where, f"선끼리 포개진다: {_titles(rels)}, 자리 ({fmt_rect(where)}).",
-                      "포개진 선은 한 선으로 보여 관계 하나가 사라진다 — 한 선에 꺾는 점(via)을 주거나 고쳐 두 선을 떼어 놓는다."
+        yield Finding("line_overlap", _owners(rels), where, f"Lines overlap: {_titles(rels)}, at ({fmt_rect(where)}).",
+                      "Overlapping lines look like one line, so a relation disappears — add or fix bend points (via) on "
+                      "one of them to separate the lines."
                       + _aim_hint(rels, where))
 
 
@@ -691,13 +701,15 @@ def _lines_through_heads(relations: list[_Relation], pairs: Pairs, near: dict[fr
     for (_, _, hit), (own, h, passers, owners) in found.items:
         where = span(h.points)
         if own:
-            problem = f"선이 끝에 단 모양에 닿는다: {_titles(passers)}, {h.name}(자리 {fmt_rect(where)})."
-            hint = "꺾는 점(via)을 고쳐 선이 끝에 단 모양을 비켜 가게 한다" + (
-                f" — {bend_away(w)}." if any(r.bent_beside(h, hit) for r in passers) else ".")
+            problem = f"A line touches the end shape on its own end: {_titles(passers)}, {h.name} at ({fmt_rect(where)})."
+            hint = "Fix the bend points (via) so the line goes around its own end shape." + (
+                f" {bend_away(w)}." if any(r.bent_beside(h, hit) for r in passers) else "")
         else:
-            whose = "·".join(f"관계 {o.name}" for o in sorted(owners, key=_index))
-            problem = f"선이 다른 관계의 선 끝 모양에 닿는다: {_titles(passers)}, {whose}의 {h.name}(자리 {fmt_rect(where)})."
-            hint = (f"닿은 선 끝 모양이 어느 선의 것인지 헷갈린다 — 그 선에 꺾는 점(via)을 주어 비켜 가게 하거나 {w.noun}를 옮긴다."
+            whose = either([f"relation {o.name}" for o in sorted(owners, key=_index)], "and")
+            problem = (f"A line touches the end shape of another relation: {_titles(passers)}, the {h.name} of {whose} at "
+                       f"({fmt_rect(where)}).")
+            hint = (f"It is unclear which line the touched end shape belongs to — add bend points (via) to the passing line "
+                    f"so it goes around the shape, or move the {w.nouns}."
                     + _aim_hint([*passers, *owners], where))
         yield Finding("line_through_head", _owners(passers, owners), where, problem, hint)
 
@@ -730,12 +742,13 @@ def _head_overlaps(relations: list[_Relation], pairs: Pairs, near: dict[frozense
                     note(r, a, o, b)
     for entry in found:
         shapes = [(h, sorted(rels, key=_index)) for h, rels in entry.values()]
-        parts = [f"{'·'.join(f'관계 {x.name}' for x in rels)}의 {h.name}(자리 {fmt_rect(span(h.points))})" for h, rels in shapes]
+        parts = [f"the {h.name} of {either([f'relation {x.name}' for x in rels], 'and')} at ({fmt_rect(span(h.points))})"
+                 for h, rels in shapes]
         where = span(pt for h, _ in shapes for pt in h.points)
         yield Finding("head_overlap", _owners(*(rels for _, rels in shapes)), where,
-                      f"선 끝 모양끼리 겹친다: {', '.join(parts)}.",
-                      f"겹친 모양은 어느 선의 것인지 헷갈린다 — 꺾는 점(via)을 주어 한 선이 {w.noun}의 다른 곳에 닿게 하거나 "
-                      f"{w.noun}를 옮긴다." + _aim_hint((r for _, rels in shapes for r in rels), where))
+                      f"End shapes overlap: {'; '.join(parts)}.",
+                      f"It is unclear which line each overlapping shape belongs to — add bend points (via) so one line meets "
+                      f"another spot on the {w.noun}, or move the {w.nouns}." + _aim_hint((r for _, rels in shapes for r in rels), where))
 
 
 def _lines_through_labels(relations: list[_Relation], labels: list[_Label], w: Words) -> Iterator[Finding]:
@@ -753,10 +766,11 @@ def _lines_through_labels(relations: list[_Relation], labels: list[_Label], w: W
                 _add(found.get((k, where), lambda: (lab, where, []))[2], r)
     for lab, where, rels in found.values():
         own = rels == [lab.relation]
-        hint = (label_hint(w) if own else "선 글자 자리는 도구가 그 글자가 붙은 선 위(관계 이름)와 선 둘레의 빈 곳에서 고른다 — "
-                f"지나가는 선에 꺾는 점(via)을 주어 글자를 비켜 가게 하거나, {w.noun}를 옮겨 두 관계를 떼어 놓는다.")
+        hint = (label_hint(w) if own else "The tool places a line label on its own line (relation names) or in free space "
+                f"around that line — add bend points (via) to the passing line so it goes around the label, or move the "
+                f"{w.nouns} to separate the two relations.")
         yield Finding("line_through_text", _owners(rels, [lab.relation]), where,
-                      f"선이 글자를 지난다: {_titles(rels)}, {lab.title}.", hint)
+                      f"A line passes through a line label: {_titles(rels)}, {lab.title}.", hint)
 
 
 def _labels_on_boxes(labels: list[_Label], boxes: list[_Box], w: Words) -> Iterator[Finding]:
@@ -768,9 +782,9 @@ def _labels_on_boxes(labels: list[_Label], boxes: list[_Box], w: Words) -> Itera
             if b.name in lab.relation.holders:
                 zone = next((z for z in b.zones if meets(wide, z.rect)), None)
                 if zone is not None:
-                    what, where = f"선 글자가 끝을 품은 {w.noun}의 이름 칸에 겹친다", between(lab.box, zone.rect)
+                    what, where = f"A line label overlaps the name area of the {w.noun} that holds its end", between(lab.box, zone.rect)
                 elif edges := [(p, q) for p, q in b.placed.frame if hits(p, q, wide)]:
-                    what, where = f"선 글자가 끝을 품은 {w.noun}의 테두리 선에 겹친다", _cover(edges)
+                    what, where = f"A line label overlaps the border of the {w.noun} that holds its end", _cover(edges)
                 else:
                     continue
             else:
@@ -778,8 +792,8 @@ def _labels_on_boxes(labels: list[_Label], boxes: list[_Box], w: Words) -> Itera
                 if not (b.border.meets(wide) or any(meets(wide, n) for n in names)):
                     continue
                 touching = b.border.meets(lab.box) or any(meets(lab.box, n) for n in names)
-                what = (f"선 글자가 {w.noun}에 겹친다" if touching
-                        else f"선 글자가 {w.noun}에 {fmt_num(TEXT_CLEARANCE)}px 안으로 붙어 있다")
+                what = (f"A line label overlaps {article(w.noun)}" if touching
+                        else f"A line label is within {fmt_num(TEXT_CLEARANCE)}px of {article(w.noun)}")
                 where = between(lab.box, b.rect)
             yield Finding("text_on_box", (lab.relation.owner, b.name), where, f"{what}: {lab.title}, {b.title}.", label_hint(w))
 
@@ -789,8 +803,8 @@ def _label_overlaps(labels: list[_Label], w: Words) -> Iterator[Finding]:
         for b in labels[i + 1:]:
             if not meets(grow(a.box, TEXT_CLEARANCE), b.box):
                 continue
-            what = ("선 글자끼리 겹친다" if meets(a.box, b.box)
-                    else f"선 글자끼리 {fmt_num(TEXT_CLEARANCE)}px 안으로 붙어 있다")
+            what = ("Line labels overlap" if meets(a.box, b.box)
+                    else f"Line labels are within {fmt_num(TEXT_CLEARANCE)}px of each other")
             yield Finding("text_overlap", _owners([a.relation, b.relation]), between(a.box, b.box),
                           f"{what}: {a.title}, {b.title}.", label_hint(w))
 
@@ -802,6 +816,6 @@ def _crossings(relations: list[_Relation], pairs: Pairs, w: Words) -> Iterator[F
         for x, y in crossings(r.points, None if o is r else o.points, LINE_EPS):
             _add(found.get((x, y), lambda: ((x, y, x, y), []))[1], r, o)
     for where, rels in found.values():
-        who = (f"한 선이 자기 자신과 엇갈린다: {rels[0].title}" if len(rels) == 1 else f"선끼리 엇갈린다: {_titles(rels)}")
-        yield Finding("crossing", _owners(rels), where, f"{who}, 자리 ({fmt_num(where[0])}, {fmt_num(where[1])}).",
+        who = (f"A line crosses itself: {rels[0].title}" if len(rels) == 1 else f"Lines cross: {_titles(rels)}")
+        yield Finding("crossing", _owners(rels), where, f"{who}, at ({fmt_num(where[0])}, {fmt_num(where[1])}).",
                       crossing_hint(w))

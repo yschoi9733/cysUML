@@ -10,6 +10,7 @@ import pytest
 from cysuml import boxcheck as K
 from cysuml import sequencecheck as SC
 from cysuml import sequencediagram as S
+from cysuml.report import plural
 
 
 def life(*names, actor=()):
@@ -168,9 +169,9 @@ def test_ref_box_over_a_head_is_caught(base, change):
 
 @pytest.mark.parametrize("change, problem", [
     (lambda lay: swap(lay, "frames", lay.frames[0], replace(lay.frames[0], conditions=(
-        replace(lay.frames[0].conditions[0], x=lay.frames[0].right - 5),))), "조건 글자가"),
+        replace(lay.frames[0].conditions[0], x=lay.frames[0].right - 5),))), "Condition text"),
     (lambda lay: swap(lay, "refs", lay.refs[0], replace(lay.refs[0], name=replace(lay.refs[0].name, x=lay.refs[0].left + 20))),
-     "ref 이름이"),
+     "The ref name"),
 ])
 def test_condition_and_ref_name_outside_their_box_are_caught(base, change, problem):
     found = [f for f in SC.find(change(base)) if f.kind == "text_outside"]
@@ -181,22 +182,22 @@ def test_message_end_away_from_its_lifeline_is_caught(base):
     # 반환 A→U는 U에 막대가 없어 생명선에서 끝난다 — 조금 비키면 생명선에서 떨어진 끝이다
     m = base.messages[4]
     found = SC.find(swap(base, "messages", m, replace(m, end=m.end + 3)))
-    assert any(f.kind == "message_off_bar" and "생명선" in f.problem for f in found)
+    assert any(f.kind == "message_off_bar" and "lifeline" in f.problem for f in found)
 
 
 def test_bar_ending_just_below_a_message_that_ended_nothing_is_cut(base):
     # A의 막대가 opt 윗변을 건너 messages[1] 선에서 CLEAR 아래에 끝난다 — 그 메시지에서 끝난 막대가 없으니 이유 없이 잘린 막대다
     a = bar(base, "A")
     cut = swap(base, "bars", a, replace(a, bottom=base.messages[1].y + S.CLEAR))
-    assert any(f.kind == "frame_cuts_bar" and "윗변만" in f.problem for f in SC.find(cut))
+    assert any(f.kind == "frame_cuts_bar" and "crosses only the top edge" in f.problem for f in SC.find(cut))
 
 
 def test_frame_side_through_a_label_or_a_message_is_caught(base):
     f = base.frames[0]
     lab = base.messages[1].labels[0]
     found = SC.find(swap(base, "frames", f, replace(f, right=lab.x)))
-    assert any(x.kind == "line_through_text" and "오른쪽 변" in x.problem for x in found)
-    assert any(x.kind == "line_on_frame" and "오른쪽 변" in x.problem for x in found)
+    assert any(x.kind == "line_through_text" and "right side" in x.problem for x in found)
+    assert any(x.kind == "line_on_frame" and "right side" in x.problem for x in found)
 
 
 def test_arrowhead_touching_a_head_is_caught(base):
@@ -204,7 +205,7 @@ def test_arrowhead_touching_a_head_is_caught(base):
     b = part(base, "B")
     y = base.messages[1].y
     moved_head = swap(base, "participants", b, relife(b, top=y - 3 - S.HEAD_H, dash_top=y - 3))
-    assert any(f.kind == "line_through_participant" and "화살촉" in f.problem for f in SC.find(moved_head))
+    assert any(f.kind == "line_through_participant" and "arrowhead" in f.problem for f in SC.find(moved_head))
 
 
 @pytest.fixture(scope="module")
@@ -226,7 +227,7 @@ def test_message_end_on_the_far_edge_of_its_bar_is_caught(callback):
     inner = max((b for b in callback.bars if b.owner == "B"), key=lambda b: b.depth)
     m = callback.messages[2]
     found = SC.find(swap(callback, "messages", m, replace(m, end=inner.rect[0])))
-    assert any(f.kind == "message_off_bar" and "맞은편 변" in f.problem for f in found)
+    assert any(f.kind == "message_off_bar" and "far side" in f.problem for f in found)
 
 
 def test_message_end_inside_a_deeper_bar_is_caught(callback):
@@ -234,7 +235,7 @@ def test_message_end_inside_a_deeper_bar_is_caught(callback):
     outer = min((b for b in callback.bars if b.owner == "B"), key=lambda b: b.depth)
     m = callback.messages[3]
     found = SC.find(swap(callback, "messages", m, replace(m, start=outer.rect[2])))
-    assert any(f.kind == "message_off_bar" and "더 옆으로 비킨 막대" in f.problem for f in found)
+    assert any(f.kind == "message_off_bar" and "offset further to the side" in f.problem for f in found)
 
 
 def test_bar_tail_below_its_last_message_is_caught(base):
@@ -242,7 +243,7 @@ def test_bar_tail_below_its_last_message_is_caught(base):
     b = bar(base, "B")
     assert b.bottom == base.messages[2].y
     found = SC.find(swap(base, "bars", b, replace(b, bottom=b.bottom + 2)))
-    assert any(f.kind == "bar_off_message" and "꼬리" in f.problem for f in found)
+    assert any(f.kind == "bar_off_message" and "stub" in f.problem for f in found)
 
 
 @pytest.fixture(scope="module")
@@ -261,7 +262,7 @@ def test_bar_opened_in_an_alt_branch_running_into_the_next_is_caught(alt):
     first = bar(alt, "C")
     assert first.bottom < divider
     found = SC.find(swap(alt, "bars", first, replace(first, bottom=divider + 12)))
-    assert any(f.kind == "frame_cuts_bar" and "칸 나눔선" in f.problem for f in found)
+    assert any(f.kind == "frame_cuts_bar" and "branch divider" in f.problem for f in found)
 
 
 def test_bar_at_a_divider_that_continues_nothing_is_caught(alt):
@@ -269,7 +270,7 @@ def test_bar_at_a_divider_that_continues_nothing_is_caught(alt):
     (divider,) = alt.frames[0].dividers
     orphan = replace(bar(alt, "C"), top=divider + S.EDGE_CLEAR, bottom=divider + S.EDGE_CLEAR + 10)
     found = SC.find(replace(alt, bars=alt.bars + (orphan,)))
-    assert any(f.kind == "bar_off_message" and "여는 메시지가 없다" in f.problem for f in found)
+    assert any(f.kind == "bar_off_message" and "No message opens" in f.problem for f in found)
 
 
 def test_layout_tells_which_bars_continue_and_where_bars_end(base):
@@ -283,7 +284,7 @@ def test_layout_tells_which_bars_continue_and_where_bars_end(base):
     assert goes_on.continued and goes_on.closer is None and not first.continued
     assert SC.find(lay) == ()
     found = SC.find(swap(lay, "bars", goes_on, replace(goes_on, top=goes_on.top + 2, bottom=goes_on.bottom)))
-    assert any(f.kind == "bar_off_message" and "이어 가는 막대" in f.problem for f in found)
+    assert any(f.kind == "bar_off_message" and "continues in an alt branch" in f.problem for f in found)
 
 
 @pytest.fixture(scope="module")
@@ -306,14 +307,14 @@ def test_message_where_a_recreated_lifeline_is_missing_is_caught(recreated):
     first, second = part(recreated, "C").lives
     m = recreated.messages[2]
     found = SC.find(swap(recreated, "messages", m, replace(m, y=(first.bottom + second.top) / 2)))
-    assert any(f.kind == "message_off_bar" and "생명선 밖" in f.problem for f in found)
+    assert any(f.kind == "message_off_bar" and "outside the lifeline" in f.problem for f in found)
 
 
 def test_bar_where_a_recreated_lifeline_is_missing_is_caught(recreated):
     _, second = part(recreated, "C").lives
     b = bar(recreated, "C")
     found = SC.find(swap(recreated, "bars", b, replace(b, bottom=second.top - 2)))
-    assert any(f.kind == "bar_off_lifeline" and "하나 안에 들지 않는다" in f.problem for f in found)
+    assert any(f.kind == "bar_off_lifeline" and "does not fit within one lifeline" in f.problem for f in found)
 
 
 def test_create_message_reaching_a_head_it_did_not_make_is_caught(recreated):
@@ -321,7 +322,7 @@ def test_create_message_reaching_a_head_it_did_not_make_is_caught(recreated):
     first, _ = part(recreated, "C").heads
     m = recreated.messages[4]
     found = SC.find(swap(recreated, "messages", m, replace(m, y=(first[1] + first[3]) / 2)))
-    assert any(f.kind == "message_off_bar" and "이 메시지가 만든 머리" in f.problem and f.elements[0] == "messages[4]"
+    assert any(f.kind == "message_off_bar" and "participant box this message creates" in f.problem and f.elements[0] == "messages[4]"
                for f in found)
 
 
@@ -330,7 +331,7 @@ def test_first_life_running_through_the_next_head_is_caught(recreated):
     first, second = c.lives
     longer = replace(c, lives=(replace(first, bottom=second.dash_top + 5), second))
     found = SC.find(swap(recreated, "participants", c, longer))
-    assert any(f.kind == "participant_overlap" and "같은 참여자의 다른 생명선" in f.problem for f in found)
+    assert any(f.kind == "participant_overlap" and "another lifeline of the same participant" in f.problem for f in found)
 
 
 def test_heads_of_one_participant_overlapping_are_caught(recreated):
@@ -338,7 +339,7 @@ def test_heads_of_one_participant_overlapping_are_caught(recreated):
     first, second = c.lives
     up = replace(c, lives=(first, replace(second, top=first.top + 10, dash_top=first.dash_top + 10)))
     found = SC.find(swap(recreated, "participants", c, up))
-    assert any(f.kind == "participant_overlap" and f.problem.startswith("머리끼리") and f.elements == ("participants[2]",)
+    assert any(f.kind == "participant_overlap" and f.problem.startswith("Participant boxes overlap") and f.elements == ("participants[2]",)
                for f in found)
 
 
@@ -354,7 +355,7 @@ def test_messages_meeting_end_to_end_at_one_height_are_caught(callback):
 def test_frame_or_ref_side_along_a_lifeline_is_caught(base, field):
     f = getattr(base, field)[0]
     found = SC.find(swap(base, field, f, replace(f, right=part(base, "B").x + 1)))
-    assert any(x.kind == "frame_on_participant" and "생명선" in x.problem for x in found)
+    assert any(x.kind == "frame_on_participant" and "lifeline" in x.problem for x in found)
 
 
 def test_tag_side_along_a_lifeline_is_caught(base):
@@ -368,33 +369,33 @@ def test_lowered_head_side_along_another_lifeline_is_caught(base):
     # C의 머리 왼쪽 변이 B의 생명선에서 1px — 가리지 않아도 테두리와 점선이 한 선으로 보인다
     c, b = part(base, "C"), part(base, "B")
     found = SC.find(swap(base, "participants", c, replace(c, width=2 * (c.x - b.x - 1))))
-    assert any(f.kind == "participant_overlap" and "생명선" in f.problem for f in found)
+    assert any(f.kind == "participant_overlap" and "lifeline" in f.problem for f in found)
 
 
 def test_lowered_head_covering_another_lifeline_is_caught(base):
     # 만들어지는 C의 머리는 내려와 있어 B의 머리와는 안 겹치지만, 넓으면 B의 생명선을 가린다
     c = part(base, "C")
     found = SC.find(swap(base, "participants", c, replace(c, width=2 * (c.x - part(base, "B").x) + 20)))
-    assert any(f.kind == "participant_overlap" and "생명선" in f.problem for f in found)
+    assert any(f.kind == "participant_overlap" and "lifeline" in f.problem for f in found)
 
 
 def test_frame_lines_too_close_are_caught(base):
     # 프레임 밑변과 ref 윗변이 0.5px — 겹치지 않아도 한 굵은 선으로 보인다
     found = SC.find(swap(base, "refs", base.refs[0], moved(base.refs[0], base.frames[0].bottom + 0.5)))
-    assert any(f.kind == "frame_overlap" and "0.5px로 붙는다" in f.problem for f in found)
+    assert any(f.kind == "frame_overlap" and "only 0.5px apart" in f.problem for f in found)
 
 
 @pytest.mark.parametrize("gap", [-9, 0, 2])  # 겹침·맞닿음·BAR_GAP 안
 def test_bars_of_different_lifelines_overlapping_or_touching_are_caught(base, gap):
     b, a = bar(base, "B"), bar(base, "A")
     found = SC.find(swap(base, "bars", b, replace(b, x=a.rect[2] + gap + S.ACT_W / 2)))
-    assert any(f.kind == "bar_overlap" and "다른 생명선" in f.problem for f in found)
+    assert any(f.kind == "bar_overlap" and "different lifelines" in f.problem for f in found)
 
 
 def test_bar_covering_another_lifeline_is_caught(base):
     b = bar(base, "B")
     found = SC.find(swap(base, "bars", b, replace(b, x=part(base, "U").x)))
-    assert any(f.kind == "bar_on_participant" and "생명선" in f.problem for f in found)
+    assert any(f.kind == "bar_on_participant" and "lifeline" in f.problem for f in found)
 
 
 def test_arrowhead_over_a_bar_of_another_lifeline_is_caught(base):
@@ -403,7 +404,7 @@ def test_arrowhead_over_a_bar_of_another_lifeline_is_caught(base):
     tip = m.end
     stray = replace(bar(base, "A"), owner="U", x=tip - 12, top=m.y - 10, bottom=m.y + 10)
     found = SC.find(replace(base, bars=base.bars + (stray,)))
-    assert any(f.kind == "message_off_bar" and "화살촉이 받는 쪽이 아닌" in f.problem for f in found)
+    assert any(f.kind == "message_off_bar" and "other than the receiver's" in f.problem for f in found)
 
 
 def test_report_crossings_must_be_named():
@@ -435,7 +436,7 @@ def test_white_background_wiping_another_text_is_caught(base):
     (cond,) = f.conditions
     near = swap(base, "frames", f, replace(f, conditions=(replace(cond, x=cond.x + f.tag[2] + 1 - cond.box[0]),)))
     (found,) = [x for x in SC.find(near) if x.kind == "text_overlap"]
-    assert "흰 바탕이 다른 글자를 지운다" in found.problem
+    assert "erases another text" in found.problem
 
 
 def test_note_text_is_checked_with_other_texts(base):
@@ -445,7 +446,7 @@ def test_note_text_is_checked_with_other_texts(base):
 
 
 def test_elements_are_input_places(base):
-    (f,) = [f for f in SC.find(CASES["participant_overlap"](base)) if f.problem.startswith("머리끼리")]
+    (f,) = [f for f in SC.find(CASES["participant_overlap"](base)) if f.problem.startswith("Participant boxes overlap")]
     assert f.elements == ("participants[1]", "participants[2]")
     found = SC.find(CASES["text_on_bar"](base))
     assert ("messages[1]", "participants[1]") in [f.elements for f in found if f.kind == "text_on_bar"]
@@ -490,8 +491,8 @@ def test_self_call_loop_is_checked_on_all_its_lines(looped, kind, change):
 def test_frame_side_crossed_only_by_the_return_line_is_placed_at_the_return_height(looped):
     m = looped.messages[4]
     lay = swap(looped, "frames", looped.frames[0], replace(looped.frames[0], top=mid(m), right=m.turn - 5))
-    (f,) = [f for f in SC.find(lay) if f.kind == "line_on_frame" and "오른쪽 변" in f.problem and "건넌다" in f.problem
-            and "세로 선" not in f.problem]
+    (f,) = [f for f in SC.find(lay) if f.kind == "line_on_frame" and "right side" in f.problem and "crosses" in f.problem
+            and "vertical line" not in f.problem]
     assert f.where[1] == m.back
 
 
@@ -548,7 +549,7 @@ def test_passing_report():
     assert r.passed and r.failures == ()
     lines = r.summary().splitlines()
     assert lines[0] == SC.Report.PASSED
-    assert lines[1].startswith("알림 — 그림 크기: 논리 좌표 ") and len(lines) == 2
+    assert lines[1].startswith("Notice — diagram size: ") and len(lines) == 2
     data = json.loads(json.dumps(r.to_dict(), ensure_ascii=False))
     assert set(data) == {"passed", "failures", "size"} and data["passed"] is True
 
@@ -557,7 +558,8 @@ def test_failing_report_says_it_is_a_layout_bug_and_how_to_get_around_it(base):
     canvas = S.render(BASE).canvas
     r = SC.check(S.Drawing(canvas, CASES["text_overlap"](base)))
     lines = r.summary().splitlines()
-    assert lines[0].startswith(f"불합격 — {len(r.failures)}건. 교류도는 cysUML이 배치하므로 cysUML의 배치 버그다")
+    assert lines[0].startswith(f"Failed — {plural(len(r.failures), 'problem')}. cysUML lays out sequence diagrams itself, so this is a "
+                                "cysUML layout bug")
     assert lines[1].startswith("1. ") and lines[1].endswith(SC.HINTS[r.failures[0].kind])
     (f,) = json.loads(json.dumps(r.to_dict(), ensure_ascii=False))["failures"][:1]
     assert set(f) == {"kind", "elements", "where", "problem", "hint"}
@@ -574,7 +576,7 @@ def test_picture_too_big_for_a_png_has_no_png_size():
     d = S.render(BASE, 1e308)
     r = SC.check(d)
     assert r.png_size is None and r.to_dict()["size"]["png_width"] is None
-    assert f"PNG로 그리기에 너무 크다 — {SC.Report.SHRINK}" in r.summary()
+    assert f"too large to render as PNG at scale" in r.summary() and SC.Report.SHRINK in r.summary()
 
 
 # ---------------------------------------------------------------- 조합 테스트: 여러 입력으로 배치 규칙을 시험한다

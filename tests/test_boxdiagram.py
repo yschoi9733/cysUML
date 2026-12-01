@@ -149,7 +149,7 @@ class Spot(B.Shape):
         c.ellipse(l, t, r - l, b - t, fill="black", owner=p.key)
 
 
-FLOW = B.RelationType("흐름", end=B.ARROW_HEAD)  # 실선·열린 화살촉, 방향 필드 없음
+FLOW = B.RelationType("flow", end=B.ARROW_HEAD)  # 실선·열린 화살촉, 방향 필드 없음
 SHAPES = {**CLASS_SHAPES, "package": PACKAGE, "oval": Oval(), "dot": Dot(), "gem": Gem(), "room": Room(), "spot": Spot()}
 SPEC = B.Spec(SHAPES, {**RELATIONS, "flow": FLOW})
 
@@ -243,7 +243,7 @@ def test_outside_name_goes_below_the_shape_and_the_place_covers_both():
     (t,) = owned(d, "LongInterfaceName", Text)
     assert t.text == "LongInterfaceName" and t.y == pytest.approx(24 + B.NAME_SEP + B.LABEL_LINE / 2)
     assert p.zones == (B.NameZone((0, 24 + B.NAME_SEP, tw, p.rect[3]), True),)
-    assert server._places(d) == [f"요소 자리(왼, 위, 폭×높이): LongInterfaceName({fmt_rect(p.rect)}, 모양 {fmt_rect(p.shape_rect)})"]
+    assert server._places(d) == [f"Element positions (left, top, width×height): LongInterfaceName({fmt_rect(p.rect)}, shape {fmt_rect(p.shape_rect)})"]
 
 
 def test_outside_name_shape_ignores_a_default_width():
@@ -341,18 +341,18 @@ def test_keys_point_to_nameless_two_line_and_same_named_elements():
 
 
 @pytest.mark.parametrize("element, expected", [
-    (el("oval", ["두", "줄"], 0, 0), "elements[0]: 'id' 필드가 빠졌다 — 이름이 여러 줄이면"),
-    ({"kind": "spot", "left": 0, "top": 0}, "elements[0]: 'id' 필드가 빠졌다 — 이름이 없는 요소는"),
-    ({"kind": "spot", "name": "x", "id": "s", "left": 0, "top": 0}, "elements[0].name: 모르는 필드다"),
-    (el("oval", [], 0, 0, id="o"), "elements[0].name: 비어 있다"),
-    (el("oval", "a\nb", 0, 0), "elements[0].name: 제어·서식 문자나 줄 나눔은"),
-    (el("oval", 3, 0, 0), "elements[0].name: 문자열이나 줄마다 문자열인 목록이어야 한다"),
-    (el("triangle", "x", 0, 0), "elements[0].kind: 'class' · 'abstract'"),
-    ({"name": "x", "left": 0, "top": 0}, "elements[0]: 'kind' 필드가 빠졌다"),
-    ({"kind": "oval", "left": 0, "top": 0}, "elements[0]: 'name' 필드가 빠졌다"),
-    (el("oval", "x", 0, 0, name_side="top"), "elements[0].name_side: 모르는 필드다"),
-    (el("dot", "x", 0, 0, name_side="up"), "elements[0].name_side: 'bottom' · 'top' · 'left' · 'right'"),
-    (el("dot", "x", 0, 0, width=40), "elements[0].width: 모르는 필드다"),
+    (el("oval", ["두", "줄"], 0, 0), "elements[0]: missing field 'id' — a multi-line name needs an id"),
+    ({"kind": "spot", "left": 0, "top": 0}, "elements[0]: missing field 'id' — relations and in refer to an element without a name"),
+    ({"kind": "spot", "name": "x", "id": "s", "left": 0, "top": 0}, "elements[0].name: unknown field"),
+    (el("oval", [], 0, 0, id="o"), "elements[0].name: is empty"),
+    (el("oval", "a\nb", 0, 0), "elements[0].name: control or format characters and line breaks"),
+    (el("oval", 3, 0, 0), "elements[0].name: must be a string or a list of strings, one per line"),
+    (el("triangle", "x", 0, 0), "elements[0].kind: must be one of 'class' · 'abstract'"),
+    ({"name": "x", "left": 0, "top": 0}, "elements[0]: missing field 'kind'"),
+    ({"kind": "oval", "left": 0, "top": 0}, "elements[0]: missing field 'name'"),
+    (el("oval", "x", 0, 0, name_side="top"), "elements[0].name_side: unknown field"),
+    (el("dot", "x", 0, 0, name_side="up"), "elements[0].name_side: must be one of 'bottom' · 'top' · 'left' · 'right'"),
+    (el("dot", "x", 0, 0, width=40), "elements[0].width: unknown field"),
 ])
 def test_wrong_element_input(element, expected):
     with pytest.raises(InputError) as e:
@@ -361,24 +361,24 @@ def test_wrong_element_input(element, expected):
 
 
 @pytest.mark.parametrize("elements, relations, expected", [
-    ([el("class", "A", 0, 0), el("class", "A", 200, 0)], [], "elements[1].name: elements[0]와 열쇠가 같다 — id가 없으면"),
-    ([el("class", "A", 0, 0, id="x"), el("class", "B", 200, 0, id="x")], [], "elements[1].id: elements[0]와 열쇠가 같다"),
-    ([el("class", "A", 0, 0)], [rel("flow", "A", "Z")], "relations[0].to: 열쇠가 'Z'인 요소가 없다(있는 요소: 'A')"),
-    ([el("class", "A", 0, 0)], [rel("arrow", "A", "A")], "relations[0].kind: 'association'"),
-    ([el("class", "A", 0, 0), el("class", "B", 20, 44, **{"in": "A"})], [], "elements[1].in: elements[0]('class')는 안에 "
-                                                                            "요소를 둘 수 없다 — 안에 요소를 두는 종류: 'package' · 'room'"),
-    ([el("package", "P", 0, 0, **{"in": "Q"})], [], "elements[0].in: 열쇠가 'Q'인 요소가 없다"),
-    ([el("package", "P", 0, 0, **{"in": "P"})], [], "elements[0].in: 자기 자신 안에 둘 수 없다"),
+    ([el("class", "A", 0, 0), el("class", "A", 200, 0)], [], "elements[1].name: same key as elements[0] — without an id"),
+    ([el("class", "A", 0, 0, id="x"), el("class", "B", 200, 0, id="x")], [], "elements[1].id: same key as elements[0]"),
+    ([el("class", "A", 0, 0)], [rel("flow", "A", "Z")], "relations[0].to: no element has the key 'Z' (existing elements: 'A')"),
+    ([el("class", "A", 0, 0)], [rel("arrow", "A", "A")], "relations[0].kind: must be one of 'association'"),
+    ([el("class", "A", 0, 0), el("class", "B", 20, 44, **{"in": "A"})], [], "elements[1].in: elements[0] ('class') cannot hold "
+                                                                            "elements — kinds that can: 'package' · 'room'"),
+    ([el("package", "P", 0, 0, **{"in": "Q"})], [], "elements[0].in: no element has the key 'Q'"),
+    ([el("package", "P", 0, 0, **{"in": "P"})], [], "elements[0].in: cannot be inside itself"),
     ([el("package", "P", 0, 0, **{"in": "Q"}), el("package", "Q", 0, 0, **{"in": "P"})], [],
-     "elements[0].in: in이 고리를 이룬다('P' → 'Q' → 'P')"),
+     "elements[0].in: in forms a cycle ('P' → 'Q' → 'P')"),
     ([el("package", "P", 0, 0), el("class", "C", 20, 44, **{"in": "P"})], [rel("dependency", "C", "P")],
-     "relations[0]: 한 끝('C')이 다른 끝('P') 안에 있다 — 품은 요소와 그 안의 요소는 선으로 잇지 않는다"),
+     "relations[0]: one end ('C') is inside the other ('P') — do not connect an element to the elements inside it"),
     ([el("class", "A", 0, 0), el("class", "B", 200, 0)], [rel("flow", "A", "B", navigable="to")],
-     "relations[0].navigable: 방향은 연관·집합·합성에만 쓴다(이 관계는 'flow' — 화살촉은 늘 to 쪽이다)"),
+     "relations[0].navigable: navigable is only for association, aggregation or composition (this relation is 'flow' — its arrowhead is always on the to end)"),
     ([el("class", "A", 0, 0), el("class", "B", 200, 0)], [rel("flow", "A", "B", stereotype="«x»")],
-     "relations[0].stereotype: «» 없이 이름만 쓴다"),
+     "relations[0].stereotype: write the name only, without «»"),
     ([el("class", "A", 0, 0), el("class", "B", 200, 0)], [rel("flow", "A", "B", name=["a", ""])],
-     "relations[0].name[1]: 비어 있다"),
+     "relations[0].name[1]: is empty"),
 ])
 def test_wrong_keys_nesting_and_relations(elements, relations, expected):
     with pytest.raises(InputError) as e:
@@ -404,14 +404,16 @@ def test_a_loop_of_in_is_told_once():
     with pytest.raises(InputError) as e:
         draw([el("package", "A", 0, 0, **{"in": "C"}), el("package", "B", 0, 0, **{"in": "A"}),
               el("package", "C", 0, 0, **{"in": "B"})])
-    assert e.value.problems == ("elements[0].in: in이 고리를 이룬다('A' → 'C' → 'B' → 'A')",)
+    assert e.value.problems == ("elements[0].in: in forms a cycle ('A' → 'C' → 'B' → 'A')",)
 
 
 def test_report_passed_text_follows_the_tool_words():
-    assert K.Report.PASSED == "합격 — 선이 상자·글자를 지나거나 겹친 곳이 없다(관계 이름이 얹힌 그 선 구간은 빼고)."  # 클래스에서 읽으면 클래스도 도구의 말
+    assert K.Report.PASSED == ("Passed — no line passes through or overlaps a box or text (except the segment that carries its own "
+                               "relation name).")  # 클래스에서 읽으면 클래스도 도구의 말
     r = report([el("class", "A", 0, 0)])
-    assert r.PASSED == "합격 — 선이 요소·글자를 지나거나 겹친 곳이 없다(관계 이름이 얹힌 그 선 구간은 빼고)." and r.summary().startswith(r.PASSED)
-    assert r.SHRINK == "요소를 가까이 모으거나 배율을 낮춘다"
+    assert r.PASSED == ("Passed — no line passes through or overlaps an element or text (except the segment that carries its own "
+                         "relation name).") and r.summary().startswith(r.PASSED)
+    assert r.SHRINK == "move the elements closer together or lower the scale"
 
 
 def test_large_ellipse_uses_more_sides_to_stay_close():
@@ -425,7 +427,7 @@ def test_only_elements_in_a_loop_are_told_about_it():
     # A가 자기 자신 안에 있으면 A만 알린다 — A 안의 B는 고리가 아니다
     with pytest.raises(InputError) as e:
         draw([el("package", "A", 0, 0, **{"in": "A"}), el("package", "B", 20, 44, **{"in": "A"})])
-    assert e.value.problems == ("elements[0].in: 자기 자신 안에 둘 수 없다",)
+    assert e.value.problems == ("elements[0].in: cannot be inside itself",)
 
 
 def test_class_diagram_tool_keeps_its_own_input():
@@ -474,7 +476,7 @@ def test_default_direction_of_associations_is_set_per_tool():
 def test_bend_distance_is_told_only_by_tools_that_draw_arrowheads():
     words = B.ELEMENT_WORDS
     with_arrows = B.Spec(SHAPES, {"flow": FLOW}, words)
-    lines_only = B.Spec(SHAPES, {"line": B.RelationType("선")}, words)
+    lines_only = B.Spec(SHAPES, {"line": B.RelationType("line")}, words)
     assert guide.arrow_bend(words) in guide.relation_fields(with_arrows)
     assert guide.arrow_bend(words) not in guide.relation_fields(lines_only)
 
@@ -483,7 +485,7 @@ def test_a_tool_with_one_relation_kind_reads_a_relation_without_kind_as_that_kin
     one = B.Spec(SHAPES, {"flow": FLOW})
     d = draw([el("class", "A", 0, 0), el("class", "B", 300, 0)], [{"from": "A", "to": "B"}], one)
     assert d.layout.relations[0].relation.kind == "flow"
-    with pytest.raises(InputError, match=r"relations\[0\]: 'kind' 필드가 빠졌다"):
+    with pytest.raises(InputError, match=r"relations\[0\]: missing field 'kind'"):
         draw([el("class", "A", 0, 0), el("class", "B", 300, 0)], [{"from": "A", "to": "B"}])
 
 
@@ -505,20 +507,18 @@ def test_new_relation_kind_is_drawn_and_checked_without_changing_the_engine():
     # 다른 선이 그 화살촉을 지나면 걸린다
     r = report([el("class", "A", 0, 0), el("class", "B", 300, 0), el("class", "C", 250, -200), el("class", "D", 250, 200)],
                [rel("flow", "A", "B"), rel("association", "C", "D", navigable="none")])
-    assert kinds(r) == ["line_through_head"] and "화살촉" in r.failures[0].problem
+    assert kinds(r) == ["line_through_head"] and "arrowhead" in r.failures[0].problem
 
 
-def test_words_take_only_a_noun_without_a_final_consonant():
-    # 검사·오류 글의 조사(가·를·와·는)가 받침 없는 말에 맞춰져 있다 — "활동가 …", "활동를 …"이 나가지 않게 만들 때 막는다
-    with pytest.raises(ValueError, match="받침 없는 말"):
-        B.Words("활동", "테두리", "열쇠")
-    assert B.Words("노드", "테두리", "열쇠").noun == "노드"
+def test_words_name_several_of_their_noun():
+    # 검사·오류 글이 여럿을 부르는 복수 — s만 붙여서는 틀리는 말(box)도 맞게 쓴다
+    assert (B.BOX_WORDS.nouns, B.ELEMENT_WORDS.nouns, B.Words("node", "border", "key").nouns) == ("boxes", "elements", "nodes")
 
 
 def test_spec_refuses_a_navigable_relation_with_its_own_end_shape_and_odd_defaults():
     with pytest.raises(ValueError):
         B.RelationType("x", end=B.ARROW_HEAD, navigable=True)
-    with pytest.raises(ValueError, match="공유 줄기"):  # 자식 선들이 함께 쓸 끝 모양이 없다
+    with pytest.raises(ValueError, match="shared trunks"):  # 자식 선들이 함께 쓸 끝 모양이 없다
         B.RelationType("x", trunk=True)
     with pytest.raises(ValueError):
         B.Spec(SHAPES, RELATIONS, navigable="both")
@@ -545,12 +545,12 @@ def test_outer_element_from_another_module_holds_elements_and_recomputes_its_cor
 
 def test_element_outside_the_area_of_the_outer_element_fails():
     # 안의 요소를 이름 칸(위 55px) 안에 두거나 칸 테두리에 붙이면 걸린다
-    for top, phrase in [(40, "이름 칸에 걸친다"), (60, "5px밖에 떨어지지 않았다")]:
+    for top, phrase in [(40, "overlaps the name area"), (60, "is only 5px from the border")]:
         r = report([room(), el("oval", "일", 20, top, **{"in": "작업"})])
         (f,) = r.failures
         assert f.kind == "inner_off_area" and f.elements == ("일", "작업") and phrase in f.problem
     (f,) = report([room(), el("oval", "일", -30, 80, **{"in": "작업"})]).failures
-    assert f.kind == "inner_off_area" and "칸 밖으로 나간다" in f.problem
+    assert f.kind == "inner_off_area" and "sticks out of the inner area" in f.problem
 
 
 def test_line_through_the_name_area_of_the_outer_element_fails():
@@ -574,12 +574,12 @@ def test_slanted_line_whose_triangle_goes_into_the_name_area_fails():
     r = report(elements, [rel("generalization", "X", "작업", via=[[-165, -70]])])
     (f,) = r.failures
     assert f.kind == "head_under_own_box" and f.elements == ("X->작업", "작업")
-    assert "선 끝 모양이 그 끝의 요소 안으로 들어간다" in f.problem and "삼각형" in f.problem
+    assert "An end shape goes inside the element at its end" in f.problem and "triangle" in f.problem
 
 
 def test_line_through_the_inside_of_its_end_outer_element_is_an_input_error():
     elements = [room(), el("oval", "일", 20, 80, **{"in": "작업"}), el("class", "X", 300, 0)]
-    with pytest.raises(InputError, match="relations\\[0\\]: 선이 to 요소 '작업'.* 안을 지난다"):
+    with pytest.raises(InputError, match="relations\\[0\\]: the line passes through the to element '작업'"):
         draw(elements, [rel("dependency", "X", "작업", via=[[-50, 100]])])
 
 
@@ -625,8 +625,8 @@ def _socket(c, tip, frm, at, o):
                    for a in (math.pi / 2 * (k / 4 - 1) for k in range(9))], owner=o)
 
 
-SOCKET = B.EndShape("반원", 0, _socket, gap=6)
-USES = B.RelationType("소켓", end=SOCKET)
+SOCKET = B.EndShape("half circle", 0, _socket, gap=6)
+USES = B.RelationType("uses", end=SOCKET)
 SOCKET_SPEC = B.Spec(SHAPES, {**RELATIONS, "uses": USES})
 
 
@@ -645,7 +645,7 @@ def test_end_shape_with_a_gap_ends_the_line_before_the_border_and_passes():
     (arc,) = drawn.heads
     assert isinstance(arc, Line) and len(arc.points) == 9
     assert all(math.dist(p, (12, 12)) == pytest.approx(18) for p in arc.points)  # 원 가운데를 둘러 원에서 6 떨어진다
-    assert drawn.marks == (B.HeadMark("반원", r.points[-1]),)
+    assert drawn.marks == (B.HeadMark("half circle", r.points[-1]),)
     assert K.check(d).passed, K.check(d).summary()
 
 
@@ -655,7 +655,7 @@ def test_check_names_an_end_shape_by_its_definition_not_by_its_points():
                                relations=[rel("dependency", "B", "C")]))
     assert "line_through_head" in kinds(r)
     (f,) = [f for f in r.failures if f.kind == "line_through_head"]
-    assert "반원" in f.problem and "화살촉" not in f.problem
+    assert "half circle" in f.problem and "arrowhead" not in f.problem
 
 
 def _hook(c, tip, frm, at, o):
@@ -667,16 +667,16 @@ def _hook(c, tip, frm, at, o):
 
 
 def test_open_end_shape_whose_middle_point_goes_into_its_element_fails():
-    hooked = B.Spec(SHAPES, {**RELATIONS, "hooks": B.RelationType("갈고리", end=B.EndShape("갈고리", 6, _hook))})
+    hooked = B.Spec(SHAPES, {**RELATIONS, "hooks": B.RelationType("hook", end=B.EndShape("hook", 6, _hook))})
     r = report([el("class", "A", 0, 0), el("class", "B", 300, 0)], [rel("hooks", "A", "B")], spec=hooked)
     (f,) = r.failures
-    assert f.kind == "head_under_own_box" and "갈고리" in f.problem
+    assert f.kind == "head_under_own_box" and "hook" in f.problem
 
 
 @pytest.mark.parametrize("via, problem", [
-    ([[-3, 12]], r"to 쪽 끝 구간 길이 3가 끝 모양 길이와 띄운 거리를 더한 길이\(6\)보다 길지 않다"),
+    ([[-3, 12]], r"the end segment at the to end, length 3, is not longer than the end shape plus the gap \(6\)"),
     # 띄운 거리와 꼭 같아도 — 당긴 선 끝이 앞 점에 겹쳐 길이 0인 선이 되므로 입력 오류다
-    ([[-6, 12]], r"to 쪽 끝 구간 길이 6가 끝 모양 길이와 띄운 거리를 더한 길이\(6\)보다 길지 않다"),
+    ([[-6, 12]], r"the end segment at the to end, length 6, is not longer than the end shape plus the gap \(6\)"),
 ])
 def test_end_segment_not_longer_than_the_gap_is_an_input_error(via, problem):
     with pytest.raises(InputError, match=problem):
@@ -685,16 +685,16 @@ def test_end_segment_not_longer_than_the_gap_is_an_input_error(via, problem):
 
 def test_only_the_end_with_a_gap_speaks_of_the_gap():
     # from 쪽은 마름모(길이 18, 띄우지 않음), to 쪽은 소켓(띄움 6). 첫 구간 10이 모자란 from 쪽 글에는 띄운 거리가 없다
-    both = B.Spec(SHAPES, {**RELATIONS, "has": B.RelationType("소켓 집합", start=B.OPEN_DIAMOND, end=SOCKET)})
+    both = B.Spec(SHAPES, {**RELATIONS, "has": B.RelationType("has", start=B.OPEN_DIAMOND, end=SOCKET)})
     with pytest.raises(InputError) as e:
         draw([dot("Api", 0, 0, name_side="right"), el("class", "A", -200, -12)],
              [rel("has", "A", "Api", via=[[-100, 12], [-50, 12]])], spec=both)
-    assert e.value.problems == ("relations[0]: from 쪽 끝 구간 길이 10가 끝 모양 길이(18)보다 짧다 — 첫 꺾는 점을 요소에서 더 "
-                                "떼어 놓는다",)
+    assert e.value.problems == ("relations[0]: the end segment at the from end, length 10, is shorter than the end shape (18) — move the first bend point "
+                                "farther away from the element",)
 
 
 def test_a_straight_line_exactly_as_long_as_the_gap_is_an_input_error_not_a_crash():
-    with pytest.raises(InputError, match=r"선 길이 6가 양 끝 모양 길이와 띄운 거리를 더한 길이\(from 쪽 0, to 쪽 6\)보다 길지 않다"):
+    with pytest.raises(InputError, match=r"line length 6 is not longer than the end shapes at both ends plus the gap \(from end 0, to end 6\)"):
         draw([dot("Api", 0, 0, name_side="right"), el("class", "A", -96, -12)], [rel("uses", "A", "Api")], spec=SOCKET_SPEC)
 
 
@@ -786,8 +786,9 @@ def test_overlap_hint_names_the_point_a_line_did_not_follow():
     d = draw([el("class", "P", 200, 0), el("class", "A", 0, 200), el("class", "B", 200, 200)],
              [rel("generalization", "A", "P", via=[[45, 120], [230, 120]]), rel("realization", "B", "P")])
     (f,) = [f for f in K.check(d).failures if f.kind == "head_overlap"]
-    assert f.hint.endswith(' 실체화 선은 마지막 꺾는 점(꺾는 점이 없으면 자식 가운데)을 결과의 부모 자리 뒤에 덧붙은 같은 종류의 '
-                           '점("실체화 향하는 점 260, 24") 바로 아래에 둔다.')
+    assert f.hint.endswith(' For realization lines, put the last bend point (the child center if there are no bend points) '
+                           "directly below the aim point of the same kind listed after the parent's position in the result "
+                           '("realization aim point 260, 24").')
 
 
 def test_overlap_hint_says_right_above_the_point_for_a_parent_drawn_below():
@@ -795,7 +796,8 @@ def test_overlap_hint_says_right_above_the_point_for_a_parent_drawn_below():
     d = draw([el("class", "P", 200, 300), el("class", "A", 0, 100), el("class", "B", 200, 100)],
              [rel("generalization", "A", "P", via=[[45, 200], [230, 200]]), rel("realization", "B", "P")])
     (f,) = [f for f in K.check(d).failures if f.kind == "head_overlap"]
-    assert '같은 종류의 점("실체화 향하는 점 260, 324") 바로 위에 둔다' in f.hint and "바로 아래" not in f.hint
+    assert ('directly above the aim point of the same kind listed after the parent\'s position in the result ("realization aim '
+            'point 260, 324")') in f.hint and "directly below" not in f.hint
 
 
 def test_overlap_hint_says_nothing_of_the_points_for_a_line_entering_a_side_edge():
@@ -808,7 +810,7 @@ def test_overlap_hint_says_nothing_of_the_points_for_a_line_entering_a_side_edge
     assert d.layout.relations[1].points[-1] == (340, 24)
     failures = K.check(d).failures
     assert any(f.kind == "line_overlap" for f in failures)
-    assert all("향하는 점" not in f.hint for f in failures)
+    assert all("aim point" not in f.hint for f in failures)
 
 
 def test_overlap_hint_says_nothing_of_the_points_where_lines_meet_far_from_the_parent():
@@ -820,8 +822,9 @@ def test_overlap_hint_says_nothing_of_the_points_where_lines_meet_far_from_the_p
     failures = K.check(d).failures
     (head,) = [f for f in failures if f.kind == "head_overlap"]
     (far,) = [f for f in failures if f.kind == "line_overlap"]
-    assert '같은 종류의 점("실체화 향하는 점 260, 24") 바로 아래에 둔다' in head.hint
-    assert "향하는 점" not in far.hint
+    assert ('directly below the aim point of the same kind listed after the parent\'s position in the result ("realization aim '
+            'point 260, 24")') in head.hint
+    assert "aim point" not in far.hint
 
 
 def test_a_bend_moved_onto_the_point_and_into_a_box_names_where_it_was_moved():
@@ -830,7 +833,7 @@ def test_a_bend_moved_onto_the_point_and_into_a_box_names_where_it_was_moved():
     with pytest.raises(InputError) as e:
         draw([el("class", "P", 200, 0), el("class", "A", 229, 200), el("class", "B", 400, 200)],
              [rel("generalization", "A", "P", via=[[228, 210]]), rel("realization", "B", "P")])
-    assert "꺾는 점 (228.0, 210.0)(상속 향하는 점의 x에 맞추면 (230, 210))이 from" in str(e.value)
+    assert "bend point (228.0, 210.0) ((230, 210) after moving to the x of the generalization aim point) is inside the from" in str(e.value)
 
 
 def test_a_zigzag_of_bends_near_the_point_is_not_folded_into_one_stem():
@@ -851,7 +854,7 @@ def test_a_start_shape_is_drawn_toward_the_start_the_line_was_given():
         seen.append(at)
         return c.line((tip, frm), owner=o)
 
-    marked = B.RelationType("상속", end=B.TRIANGLE_HEAD, start=B.EndShape("표시", 0, mark), trunk=True, role="자식",
+    marked = B.RelationType("상속", end=B.TRIANGLE_HEAD, start=B.EndShape("mark", 0, mark), trunk=True, role="자식",
                             reflexive=False)
     draw([el("class", "P", 200, 0), el("class", "A", 186.76, 200), el("class", "B", 400, 200)],
          [rel("generalization", "A", "P"), rel("realization", "B", "P")],
@@ -873,7 +876,7 @@ def test_a_stem_of_bends_under_the_point_is_set_upright_without_a_zero_length_pi
 def test_three_trunk_kinds_are_not_split_and_the_description_says_nothing_of_points():
     # 세 종류를 받는 도구의 요령은 relations 인자 설명에 없으니 엔진도 나누지 않고(이 PR 전처럼 가운데), 설명을 만들다 멈추지도 않는다 — 부모로
     # 셋이 다 오든 둘만 오든 같다
-    spec = B.Spec(SHAPES, {**RELATIONS, "extends": B.RelationType("확장", end=B.TRIANGLE_HEAD, trunk=True, role="자식")})
+    spec = B.Spec(SHAPES, {**RELATIONS, "extends": B.RelationType("extends", end=B.TRIANGLE_HEAD, trunk=True, role="자식")})
     boxes = [el("class", "P", 200, 0, width=300), el("class", "A", 0, 200), el("class", "B", 200, 200), el("class", "C", 400, 200)]
     for kinds in (("generalization", "realization", "extends"), ("generalization", "extends")):
         d = draw(boxes, [rel(k, child, "P") for k, child in zip(kinds, "ABC")], spec)

@@ -34,7 +34,7 @@ from .canvas import MIN_SCALE, SCALE
 from .guide import (ARGS_NOTE, COMMON_ARGS, DEFAULT_DIR, IMAGE_RESULT, INPUT_RESULT, INPUT_SUFFIX, MAX_IMAGE_EDGE, MEMBERS,
                     SAVED_INPUT, flow, relation_fields, spacing_tips, trunk_aims)
 from .parsing import InputError
-from .report import Report, fmt_num, fmt_rect
+from .report import INPUT_ERROR, TOO_LARGE, Report, fmt_num, fmt_rect, plural
 from .sequencediagram import MAX_FRAMES, MAX_MESSAGES, MAX_NOTES, MAX_PARTICIPANTS, LayoutError
 
 MAX_NAME_BYTES = 200  # 파일 이름(확장자 빼고) UTF-8 길이 상한. 파일 시스템 한도는 보통 255바이트
@@ -47,7 +47,8 @@ CLASS_TIPS = f"""클래스도 배치 요령:
 {spacing_tips(classdiagram.SPEC, "관계 이름·다중도", f"(폭은 {classdiagram.MIN_WIDTH}px 이상)")}"""
 
 # 교류도 배치 버그를 비켜 가는 법
-SEQUENCE_WAY_AROUND = "참여자·메시지 순서, 프레임이 덮는 범위(first·last·칸·before)를 바꾸거나, 글자를 줄이거나, 그림을 나눈다"
+SEQUENCE_WAY_AROUND = ("change the order of participants or messages or the range a frame covers (first, last, branches, "
+                       "before), shorten the text, or split the diagram")
 
 SEQUENCE_FLOW = f"""교류도 그리는 흐름:
 1. 참여자·메시지 순서, 프레임이 덮는 메시지 범위, ref를 놓을 자리를 정하고, 필요하면 노트를 더해 그린다. 좌표는 \
@@ -175,14 +176,15 @@ def _file_name(raw: str) -> tuple[Optional[str], Optional[str]]:
             name = name[:-len(suffix)].rstrip()
             break
     if not name:
-        return None, "file_name이 비어 있다"
+        return None, "file_name is empty"
     bad = sorted({c for c in name if c in NAME_FORBIDDEN or unicodedata.category(c).startswith("C")})
     if bad:
-        return None, f"file_name에 파일 이름으로 쓸 수 없는 글자가 있다: {', '.join(repr(c) for c in bad)}. 폴더는 out_dir로 준다"
+        return None, (f"file_name has characters that cannot be used in a file name: {', '.join(repr(c) for c in bad)}. "
+                      "Give the folder in out_dir")
     if name.startswith("."):
-        return None, "file_name은 점(.)으로 시작할 수 없다"
+        return None, "file_name cannot start with a dot (.)"
     if len(name.encode()) > MAX_NAME_BYTES:
-        return None, f"file_name이 너무 길다(UTF-8로 {MAX_NAME_BYTES}바이트까지)"
+        return None, f"file_name is too long (up to {MAX_NAME_BYTES} bytes in UTF-8)"
     return name, None
 
 
@@ -248,14 +250,15 @@ def _save(png: bytes, record: bytes, out_dir: Optional[str], name: str) -> tuple
     읽어 고치는 일을 막는다."""
     given = (out_dir or "").strip()
     if given.startswith("~") and os.path.expanduser(given).startswith("~"):
-        return None, f"out_dir {given!r}의 '~'를 홈 폴더로 풀 수 없다. 저장하지 않았다 — out_dir을 절대 경로로 준다."
+        return None, f"Cannot expand the '~' in out_dir {given!r} to a home folder. Nothing was saved — give out_dir as an absolute path."
     try:
         folder = Path(os.path.abspath(os.path.expanduser(given or DEFAULT_DIR)))
     except OSError as e:  # 서버 작업 폴더가 지워졌다
-        return None, f"서버 작업 폴더를 알 수 없어 저장할 곳을 정하지 못했다({e.strerror or e}). out_dir에 절대 경로를 준다."
+        return None, (f"The server's working folder is unknown, so there is nowhere to save ({e.strerror or e}). Give an "
+                      "absolute path in out_dir.")
     image, kept = folder / f"{name}.png", folder / f"{name}{INPUT_SUFFIX}"
     files = ((image, png), (kept, record))
-    where = f"out_dir {folder}" if given else f"기본 폴더 {folder}(서버 작업 폴더 아래 {DEFAULT_DIR}/)"
+    where = f"out_dir {folder}" if given else f"the default folder {folder} ({DEFAULT_DIR}/ under the server's working folder)"
     staged: list[tuple[Path, Path]] = []
     done: list[Path] = []
     at = image  # 실패하면 오류 글에 쓸 자리 — 실패할 수 있는 단계마다 그 단계가 다루는 파일로 바꿔 둔다
@@ -266,8 +269,8 @@ def _save(png: bytes, record: bytes, out_dir: Optional[str], name: str) -> tuple
             for path, _ in files:  # 한쪽만 바꿔 넣은 채 멈추지 않게 먼저 본다
                 at = path
                 if _is_dir(path):  # 폴더는 쓸 수 있으니 다른 폴더가 아니라 그 자리를 비우라고 한다
-                    return None, (f"그림을 저장하지 못했다 — {where}의 {path.name} 자리에 폴더가 있다. 그 폴더를 옮기거나 다른 "
-                                  "file_name을 준다.")
+                    return None, (f"Could not save the diagram — there is a folder named {path.name} in {where}. Move that "
+                                  "folder or give another file_name.")
             for path, data in files:
                 at = path
                 staged.append((_stage(path, data), path))
@@ -279,21 +282,22 @@ def _save(png: bytes, record: bytes, out_dir: Optional[str], name: str) -> tuple
                     if done:  # 잠금 안에서 지운다 — 밖이면 그 사이 다른 부름이 저장한 새 입력 파일을 지울 수 있다
                         try:
                             kept.unlink()
-                            left = f"앞서 저장한 {kept.name}은 이 그림과 맞지 않아 지웠다"
+                            left = f"The earlier {kept.name} did not match this diagram, so it was deleted"
                         except FileNotFoundError:
-                            left = f"{kept.name}은 없다"
+                            left = f"There is no {kept.name}"
                         except OSError:
-                            left = f"앞서 저장한 {kept.name}이 남아 이 그림과 맞지 않는다(지우지도 못했다)"
+                            left = f"The earlier {kept.name} is still there and does not match this diagram (it could not be deleted)"
                     raise
                 done.append(path)
     except (OSError, ValueError) as e:  # ValueError: 경로에 NUL 글자
         reason = e.strerror if isinstance(e, OSError) and e.strerror else e
         if done:
-            return None, (f"입력 파일을 저장하지 못했다 — {where}에 그림 {image.name}은(는) 새로 썼지만 {kept.name}을(를) 쓸 수 "
-                          f"없다({reason}). {left}. 막은 것을 풀고 같은 입력으로 다시 그린다.")
-        return None, (f"그림을 저장하지 못했다 — {where}에 {at.name}을(를) 쓸 수 없다({reason}). 다른 프로그램(그림 뷰어 등)이 "
-                      "그 파일을 잡고 있으면 닫고 같은 입력으로 다시 그리고, 폴더에 쓸 수 없으면 쓸 수 있는 폴더를 out_dir에 절대 "
-                      "경로로 준다.")
+            return None, (f"Could not save the input file — the diagram {image.name} was written to {where}, but "
+                          f"{kept.name} could not be written ({reason}). {left}. Remove what blocks it and draw again with "
+                          "the same input.")
+        return None, (f"Could not save the diagram — cannot write {at.name} to {where} ({reason}). If another program (such "
+                      "as an image viewer) holds the file, close it and draw again with the same input; if the folder is "
+                      "not writable, give a writable folder in out_dir as an absolute path.")
     finally:
         for tmp, path in staged:
             if path not in done:
@@ -303,19 +307,19 @@ def _save(png: bytes, record: bytes, out_dir: Optional[str], name: str) -> tuple
 
 
 def _places(drawing: boxdiagram.Drawing) -> list[str]:
-    """AI가 배치하는 그림의 요소마다 그린 자리(클래스도는 "상자 자리"). 모양 밖 이름이 있는 요소는 모양 자리를, 선이 모양
+    """AI가 배치하는 그림의 요소마다 그린 자리(클래스도는 "Box positions"). 모양 밖 이름이 있는 요소는 모양 자리를, 선이 모양
     가운데에서 비켜난 점을 향하는 요소(aims_aside를 켠 모양)는 그 점을, 공유 줄기를 받는 관계 종류마다 향하는 점이 나뉜 요소
-    (PlacedBox.aims)는 "상속 향하는 점 x, y"처럼 종류마다의 점을 함께 적는다."""
+    (PlacedBox.aims)는 "generalization aim point x, y"처럼 종류마다의 점을 함께 적는다."""
     relations = drawing.layout.spec.relations
 
     def one(p: boxdiagram.PlacedBox) -> str:
         assert p.anchor is not None
-        shape = f", 모양 {fmt_rect(p.shape_rect)}" if p.shape_rect != p.rect else ""
-        aim = f", 향하는 점 {fmt_num(p.anchor[0])}, {fmt_num(p.anchor[1])}" if boxdiagram.aims_off_center(p.shape) else ""
+        shape = f", shape {fmt_rect(p.shape_rect)}" if p.shape_rect != p.rect else ""
+        aim = f", aim point {fmt_num(p.anchor[0])}, {fmt_num(p.anchor[1])}" if boxdiagram.aims_off_center(p.shape) else ""
         aim += "".join(f", {boxdiagram.kind_aim(relations[k].label, fmt_num(x), fmt_num(y))}" for k, (x, y) in p.aims)
         return f"{p.key}({fmt_rect(p.rect)}{shape}{aim})"
     noun = drawing.layout.spec.words.noun
-    return [f"{noun} 자리(왼, 위, 폭×높이): " + ", ".join(one(p) for p in drawing.layout.boxes)]
+    return [f"{noun.capitalize()} positions (left, top, width×height): " + ", ".join(one(p) for p in drawing.layout.boxes)]
 
 
 D = TypeVar("D", boxdiagram.Drawing, sequencediagram.Drawing)
@@ -335,14 +339,14 @@ def _draw(tool: str, file_name: str, data: dict, scale: float, render: Callable[
             problems += e.problems
         except LayoutError as e:  # file_name 문제가 함께 있으면 그것부터 알린다
             if not problems:
-                return _error(f"교류도를 배치하지 못했다 — {e}. 파일은 저장하지 않았다. 입력은 맞는데 cysUML이 자리를 찾지 "
-                              f"못한 것이라, 비켜 가려면 {SEQUENCE_WAY_AROUND}.")
+                return _error(f"Could not lay out the sequence diagram — {e}. No files were saved. The input is valid, "
+                              f"but cysUML could not find a layout; to work around it, {SEQUENCE_WAY_AROUND}.")
         if problems:
-            return _error(f"입력 오류 — {len(problems)}건\n" + "\n".join(f"- {p}" for p in problems))
+            return _error(f"{INPUT_ERROR} — {plural(len(problems), 'problem')}\n" + "\n".join(f"- {p}" for p in problems))
         report = check(drawing)
         extra = extra_lines(drawing) if extra_lines else []
         if report.png_size is None:
-            return _error("\n".join(["그림이 너무 커서 PNG를 그리지 않았다(파일도 저장하지 않았다).", report.summary(), *extra]))
+            return _error("\n".join([f"{TOO_LARGE} — no PNG was drawn and no files were saved.", report.summary(), *extra]))
         img = drawing.canvas.to_image()
     full = _png(img)
     saved, problem = _save(full, _record(tool, name, data, scale), out_dir, name)
@@ -350,10 +354,10 @@ def _draw(tool: str, file_name: str, data: dict, scale: float, render: Callable[
         return _error("\n".join([problem, "", report.summary(), *extra]))
     image_path, input_path = saved
     shown = _shrink(img)
-    lines = [report.summary(), *extra, f"저장한 파일: {image_path} ({img.width}×{img.height}px), 입력 {input_path}"]
+    lines = [report.summary(), *extra, f"Saved: {image_path} ({img.width}×{img.height}px), input {input_path}"]
     if shown is not img:
-        lines.append(f"돌려준 그림은 긴 변을 {MAX_IMAGE_EDGE}px로 줄였다({shown.width}×{shown.height}px). "
-                     "원래 크기는 저장한 그림에 있다.")
+        lines.append(f"The returned image was shrunk to {MAX_IMAGE_EDGE}px on its long side ({shown.width}×{shown.height}px). "
+                     "The saved image has the full size.")
     data_b64 = base64.b64encode(full if shown is img else _png(shown)).decode("ascii")
     return CallToolResult(content=[
         TextContent(type="text", text="\n".join(lines)),

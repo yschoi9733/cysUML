@@ -16,8 +16,8 @@ from cysuml import server, statediagram, usecasediagram
 from cysuml.parsing import InputError
 
 ROW = [{"name": "A", "left": 0, "top": 0}, {"name": "B", "left": 300, "top": 0}, {"name": "C", "left": 600, "top": 0}]
-SELF_FIX = "from과 to를 다른 상자로 고친다"
-NOTICE_HEAD = "알림 — 표기 규칙 {}건(불합격은 아니다 — 뜻한 대로면 그대로 둔다)"
+SELF_FIX = "make from and to different boxes"
+NOTICE_HEAD = "Notice — notation rules: {} (not failures — leave them if they are what you meant)"
 
 
 def box(name, left, top=0, kind="class"):
@@ -59,27 +59,29 @@ def report(module, elements, relations):
                                             ("interface", "interface"), ("enum", "enum")])
 def test_inheritance_between_the_same_kind_reads_and_checks_as_before(source, target):
     r = class_report([box("A", 0, kind=source), box("B", 300, kind=target)], [rel("generalization", "A", "B")])
-    assert r.passed and r.notices == () and "표기 규칙" not in r.summary(), r.summary()
+    assert r.passed and r.notices == () and "notation rules" not in r.summary(), r.summary()
 
 
 def test_class_inheriting_an_interface_is_an_input_error_that_points_to_realization():
     (p,) = class_problems([box("Circle", 0), box("Shape", 300, kind="interface")], [rel("generalization", "Circle", "Shape")])
-    assert p == ("relations[0]: 상속의 두 끝 종류가 다르다(from 'Circle': 'class', to 'Shape': 'interface') — 상속은 같은 "
-                 "종류끼리 긋는다(class와 abstract는 같은 종류로 친다). 인터페이스를 구현하는 것이면 kind를 'realization'으로 바꾼다")
+    assert p == ("relations[0]: the two ends of the generalization are of different kinds (from 'Circle': 'class', to 'Shape': 'interface') — "
+                 "a generalization connects elements of the same kind (class and abstract count as the same kind). If it implements an interface, change kind to 'realization'")
 
 
 @pytest.mark.parametrize("source, target, tail", [
-    ("class", "enum", "from·to나 요소의 kind를 고친다"), ("enum", "abstract", "from·to나 요소의 kind를 고친다"),
+    ("class", "enum", "Fix from, to or the kind of an element"), ("enum", "abstract", "Fix from, to or the kind of an element"),
     # 인터페이스 -> 클래스·열거형은 실체화를 거꾸로 적었을 수 있다(바꾸면 알림 없이 받아진다)
-    ("interface", "class", "방향이 거꾸로인 실체화를 뜻했으면 from과 to를 바꾸고 kind를 'realization'으로 바꾼다"),
-    ("interface", "enum", "방향이 거꾸로인 실체화를 뜻했으면 from과 to를 바꾸고 kind를 'realization'으로 바꾼다"),
+    ("interface", "class", "If you meant a realization in the opposite direction, swap from and to and change kind to "
+                           "'realization'"),
+    ("interface", "enum", "If you meant a realization in the opposite direction, swap from and to and change kind to "
+                          "'realization'"),
 ])
 def test_inheritance_between_different_kinds_is_an_input_error(source, target, tail):
     (p,) = class_problems([box("A", 0, kind=source), box("B", 300, kind=target)], [rel("generalization", "A", "B")])
-    assert p.startswith(f"relations[0]: 상속의 두 끝 종류가 다르다(from 'A': {source!r}, to 'B': {target!r})")
-    assert p.endswith(f"상속은 같은 종류끼리 긋는다(class와 abstract는 같은 종류로 친다). {tail}")
+    assert p.startswith(f"relations[0]: the two ends of the generalization are of different kinds (from 'A': {source!r}, to 'B': {target!r})")
+    assert p.endswith(f"a generalization connects elements of the same kind (class and abstract count as the same kind). {tail}")
     swapped = class_report([box("A", 0, kind=source), box("B", 300, kind=target)], [rel("realization", "B", "A")])
-    assert (swapped.notices == ()) == tail.startswith("방향이 거꾸로")
+    assert (swapped.notices == ()) == tail.startswith("If you meant a realization in the opposite")
 
 
 def test_names_never_take_a_particle_whose_form_depends_on_their_last_sound():
@@ -96,37 +98,38 @@ def test_the_issue_example_now_reports_the_interface_inheriting_a_class():
     classes = [box("Shape", 150, 0, kind="interface"), box("Circle", 0, 150), box("Canvas", 300, 150)]
     (p,) = class_problems(classes, [rel("generalization", "Shape", "Circle"), rel("realization", "Circle", "Shape"),
                                     rel("realization", "Canvas", "Circle")])
-    assert p.startswith("relations[0]: 상속의 두 끝 종류가 다르다(from 'Shape': 'interface', to 'Circle': 'class')")
+    assert p.startswith("relations[0]: the two ends of the generalization are of different kinds (from 'Shape': 'interface', to 'Circle': 'class')")
 
 
 # ---------------------------------------------------------------- 자기 자신, 고리
 
 
-@pytest.mark.parametrize("kind, label", [("generalization", "상속은"), ("realization", "실체화는")])
+@pytest.mark.parametrize("kind, label", [("generalization", "a relation of kind 'generalization'"), ("realization", "a relation of kind 'realization'")])
 @pytest.mark.parametrize("via", [None, [[200, -60], [45, -60], [-60, 24]]])
 def test_inheritance_or_realization_to_itself_is_one_input_error(kind, label, via):
     # 꺾는 점이 모자라도 "꺾는 점이 둘 이상" 오류를 함께 내지 않는다 — 꺾는 점을 더해도 그릴 수 없는 관계라서
     more = {} if via is None else {"via": via}
     assert class_problems([box("A", 0)], [rel(kind, "A", "A", **more)]) == (
-        f"relations[0]: {label} 자기 자신으로 갈 수 없다 — {SELF_FIX}",)
+        f"relations[0]: {label} cannot go from a box to itself — {SELF_FIX}",)
 
 
 def test_other_relations_to_itself_still_need_two_bends_and_then_draw():
     (p,) = class_problems([box("A", 0)], [rel("dependency", "A", "A")])
-    assert "꺾는 점(via)이 둘 이상 있어야" in p
+    assert "needs at least two bend points (via)" in p
     r = class_report([box("A", 0)], [rel("dependency", "A", "A", via=[[45, -60], [-60, -60], [-60, 24]])])
     assert r.notices == ()
 
 
 def test_two_classes_inheriting_each_other_are_one_cycle_at_the_first_relation():
     assert class_problems(ROW[:2], [rel("generalization", "A", "B"), rel("generalization", "B", "A")]) == (
-        "relations[0]: 상속이 고리를 이룬다('A' → 'B' → 'A') — 조상을 다시 상속할 수 없다. 둘 가운데 하나를 지운다",)
+        "relations[0]: generalization relations form a cycle ('A' → 'B' → 'A') — an ancestor cannot inherit from its own "
+        "descendant. Delete one of the two",)
 
 
 def test_a_longer_cycle_names_every_class_on_it():
     (p,) = class_problems(ROW, [rel("association", "A", "C"), rel("generalization", "A", "B"),
                                 rel("generalization", "B", "C"), rel("generalization", "C", "A")])
-    assert p.startswith("relations[1]: 상속이 고리를 이룬다('A' → 'B' → 'C' → 'A')")
+    assert p.startswith("relations[1]: generalization relations form a cycle ('A' → 'B' → 'C' → 'A')")
 
 
 def test_cycles_sharing_classes_are_each_reported_once_by_their_relations():
@@ -135,8 +138,9 @@ def test_cycles_sharing_classes_are_each_reported_once_by_their_relations():
                                  rel("generalization", "C", "A"), rel("generalization", "A", "C"),
                                  rel("generalization", "C", "B"), rel("generalization", "B", "A")])
     assert [p.split(" — ")[0] for p in found] == [
-        "relations[0]: 상속이 고리를 이룬다('A' → 'B' → 'A')", "relations[1]: 상속이 고리를 이룬다('B' → 'C' → 'B')",
-        "relations[2]: 상속이 고리를 이룬다('C' → 'A' → 'C')"]
+        "relations[0]: generalization relations form a cycle ('A' → 'B' → 'A')",
+        "relations[1]: generalization relations form a cycle ('B' → 'C' → 'B')",
+        "relations[2]: generalization relations form a cycle ('C' → 'A' → 'C')"]
 
 
 def test_each_separate_cycle_is_reported():
@@ -157,7 +161,7 @@ def test_multiple_inheritance_and_repeated_lines_are_not_cycles():
 def test_a_wrong_inheritance_is_not_counted_again_in_a_cycle():
     found = class_problems([box("A", 0), box("I", 300, kind="interface")],
                            [rel("generalization", "A", "I"), rel("generalization", "I", "A")])
-    assert len(found) == 2 and all("상속의 두 끝 종류가 다르다" in p for p in found)
+    assert len(found) == 2 and all("the two ends of the generalization are of different kinds" in p for p in found)
 
 
 def test_rule_errors_come_together_with_the_other_input_errors():
@@ -174,12 +178,13 @@ def test_realization_to_a_class_draws_and_passes_with_a_notice():
     assert r.passed
     (n,) = r.notices
     assert n.path == "relations[0]" and n.elements == ("Circle", "Shape")
-    assert n.problem == "실체화가 가는 쪽이 인터페이스가 아니다(to 'Shape': 'class')."
-    assert n.hint == "상속을 뜻했으면 kind를 'generalization'으로 바꾸고, 인터페이스를 구현하는 것이면 to를 인터페이스로 고친다."
+    assert n.problem == "The realization does not go to an interface (to 'Shape': 'class')."
+    assert n.hint == ("If you meant a generalization, change kind to 'generalization'; if it implements an interface, change "
+                      "'to' to the interface.")
     lines = r.summary().splitlines()
-    assert lines[0].startswith("합격")
+    assert lines[0].startswith("Passed")
     assert lines[1:3] == [NOTICE_HEAD.format(1), f"- relations[0]: {n.problem} {n.hint}"]
-    assert lines[3].startswith("알림 — 선끼리 엇갈린 곳 0곳")
+    assert lines[3].startswith("Notice — line crossings: 0")
     data = json.loads(json.dumps(r.to_dict(), ensure_ascii=False))
     assert data["notices"] == [{"path": "relations[0]", "elements": ["Circle", "Shape"], "problem": n.problem,
                                 "hint": n.hint}]
@@ -188,38 +193,38 @@ def test_realization_to_a_class_draws_and_passes_with_a_notice():
 def test_realization_between_inheritable_kinds_asks_about_inheritance():
     r = class_report([box("A", 0), box("B", 300, kind="abstract")], [rel("realization", "A", "B")])
     (n,) = r.notices
-    assert "(to 'B': 'abstract')" in n.problem and n.hint.startswith("상속을 뜻했으면 kind를 'generalization'으로 바꾸고")
+    assert "(to 'B': 'abstract')" in n.problem and n.hint.startswith("If you meant a generalization, change kind to 'generalization'")
 
 
 def test_realization_hint_never_leads_to_an_input_error():
     # class -> enum은 상속으로 바꾸면 종류가 다른 상속 오류라, 상속을 권하지 않고 실체화를 긋는 자리를 알린다
     r = class_report([box("A", 0), box("B", 300, kind="enum")], [rel("realization", "A", "B")])
     (n,) = r.notices
-    assert n.hint == "실체화는 인터페이스를 구현하는 쪽에서 인터페이스로 긋는다 — 다른 뜻이면 dependency를 쓴다."
+    assert n.hint == "A realization goes from what implements an interface to the interface — if you meant something else, use a dependency."
     assert "generalization" not in n.hint
 
 
 def test_realization_made_by_an_interface_has_a_notice_from_its_source():
     same = class_report([box("I", 0, kind="interface"), box("J", 300, kind="interface")], [rel("realization", "I", "J")])
     (n,) = same.notices
-    assert n.problem == "실체화를 하는 쪽이 인터페이스다(from 'I': 'interface')."
-    assert n.hint == "인터페이스끼리는 kind를 'generalization'으로 바꾼다."
+    assert n.problem == "The realization starts from an interface (from 'I': 'interface')."
+    assert n.hint == "Between interfaces, change kind to 'generalization'."
     turned = class_report([box("Shape", 0, kind="interface"), box("Circle", 300)], [rel("realization", "Shape", "Circle")])
     (n,) = turned.notices
-    assert n.problem.startswith("실체화를 하는 쪽이 인터페이스다(from 'Shape'")
-    assert n.hint.endswith("— 방향이 거꾸로면 from과 to를 바꾼다.")
+    assert n.problem.startswith("The realization starts from an interface (from 'Shape'")
+    assert n.hint.endswith("— if the direction is reversed, swap from and to.")
 
 
 def test_realization_to_an_interface_has_no_notice():
     r = class_report([box("Circle", 0), box("Shape", 300, kind="interface")], [rel("realization", "Circle", "Shape")])
     assert r.passed and r.notices == () and r.to_dict()["notices"] == []
-    assert r.summary().splitlines()[1].startswith("알림 — 선끼리 엇갈린 곳")
+    assert r.summary().splitlines()[1].startswith("Notice — line crossings")
 
 
 def test_notices_come_only_after_the_input_is_right():
     # 오류가 있으면 그리지 않으므로 알림도 없다 — 오류만 돌려준다
     found = class_problems(ROW, [rel("realization", "A", "B"), rel("generalization", "B", "B")])
-    assert found == (f"relations[1]: 상속은 자기 자신으로 갈 수 없다 — {SELF_FIX}",)
+    assert found == (f"relations[1]: a relation of kind 'generalization' cannot go from a box to itself — {SELF_FIX}",)
 
 
 # ---------------------------------------------------------------- 클래스 관계를 받는 다른 도구
@@ -242,17 +247,17 @@ def test_inheritance_between_components_artifacts_or_nodes_of_one_kind_reads(mod
 @pytest.mark.parametrize("source, target", [("class", "component"), ("component", "node"), ("artifact", "class")])
 def test_inheritance_across_element_kinds_is_an_input_error(source, target):
     (p,) = problems(P, [el(source, "a", 0), el(target, "b", 400)], [rel("generalization", "a", "b")])
-    assert p.startswith(f"relations[0]: 상속의 두 끝 종류가 다르다(from 'a': {source!r}, to 'b': {target!r})")
+    assert p.startswith(f"relations[0]: the two ends of the generalization are of different kinds (from 'a': {source!r}, to 'b': {target!r})")
 
 
 def test_inheritance_into_a_component_points_to_realization():
     (p,) = problems(CD, [el("class", "Impl", 0, 200), el("component", "Api", 0)], [rel("generalization", "Impl", "Api")])
-    assert p.endswith(". 클래스가 컴포넌트를 실현하는 것이면 kind를 'realization'으로 바꾼다")
+    assert p.endswith(". If a class realizes a component, change kind to 'realization'")
 
 
 @pytest.mark.parametrize("source, target, problem", [
-    ("lollipop", "class", "실체화를 하는 쪽이 인터페이스다(from 'a': 'lollipop')."),
-    ("package", "interface", "패키지('a')는 실체화하지 않는다."),
+    ("lollipop", "class", "The realization starts from an interface (from 'a': 'lollipop')."),
+    ("package", "interface", "A package ('a') does not realize anything."),
 ])
 def test_realization_made_by_a_ball_or_a_package_has_a_notice(source, target, problem):
     r = report(CD, [el(source, "a", 0), el(target, "b", 300)], [rel("realization", "a", "b")])
@@ -266,15 +271,16 @@ def test_only_classes_realize_components_quietly(source):
     elements = [el(source, "a", 0, 250), el("component", "c", 0)]
     (n,) = report(P, elements, [rel("realization", "a", "c")]).notices
     if source == "component":  # 같은 종류끼리는 상속을 뜻했는지 묻는다
-        assert n.problem == "실체화가 가는 쪽이 인터페이스가 아니다(to 'c': 'component')."
-        assert n.hint.startswith("상속을 뜻했으면 kind를 'generalization'으로")
+        assert n.problem == "The realization does not go to an interface (to 'c': 'component')."
+        assert n.hint.startswith("If you meant a generalization, change kind to 'generalization'")
     else:  # 컴포넌트는 실체화가 가는 종류다 — 걸린 것은 하는 쪽 종류다
-        assert n.problem == f"실체화를 하는 쪽이 to를 실현하지 않는 종류다(from 'a': {source!r}, to 'c': 'component')."
+        assert n.problem == f"The realization starts from a kind that does not realize its to end (from 'a': {source!r}, to 'c': 'component')."
         # «manifest» 의존은 아티팩트일 때만 권한다
-        manifest = "아티팩트가 컴포넌트를 구현하는 것이면 dependency에 stereotype 'manifest'를 달고, " if source == "artifact" else ""
-        assert n.hint == f"컴포넌트를 실현하는 것은 클래스·추상 클래스다 — {manifest}다른 뜻이면 dependency를 쓴다."
+        manifest = ("if an artifact implements the component, use a dependency with the stereotype 'manifest'; "
+                if source == "artifact" else "")
+        assert n.hint == f"Only a class or an abstract class realizes a component — {manifest}if you meant something else, use a dependency."
         (p,) = problems(P, elements, [rel("generalization", "a", "c")])
-        assert p.endswith("from·to나 요소의 kind를 고친다")
+        assert p.endswith("Fix from, to or the kind of an element")
     assert report(P, [el("abstract", "a", 0, 250), el("component", "c", 0)], [rel("realization", "a", "c")]).notices == ()
 
 
@@ -291,10 +297,10 @@ def test_icon_notations_count_as_the_kind_they_draw(module):
 def test_icon_notation_mistakes_name_the_icon_kinds():
     # 종류가 다른 상속 오류는 아이콘 표기도 같은 종류로 친다고 적고, 아이콘 아티팩트가 하는 컴포넌트 실현은 «manifest»를 권한다
     (p,) = problems(P, [el("class", "a", 0), el("component_icon", "c", 400)], [rel("generalization", "a", "c")])
-    assert ("(class와 abstract는 같은 종류로 친다, 아이콘 표기(component_icon·artifact_icon)도 기본 표기와 같은 종류로 친다). "
-            "클래스가 컴포넌트를 실현하는 것이면 kind를 'realization'으로 바꾼다") in p
+    assert ("(class and abstract count as the same kind, and so do the icon notations (component_icon and artifact_icon) and "
+            "their default notations). If a class realizes a component, change kind to 'realization'") in p
     (n,) = report(P, [el("artifact_icon", "a", 0, 250), el("component_icon", "c", 0)], [rel("realization", "a", "c")]).notices
-    assert n.problem.startswith("실체화를 하는 쪽이 to를 실현하지 않는 종류다(from 'a': 'artifact_icon'")
+    assert n.problem.startswith("The realization starts from a kind that does not realize its to end (from 'a': 'artifact_icon'")
     assert "stereotype 'manifest'" in n.hint
 
 
@@ -302,11 +308,12 @@ def test_inheritance_hint_is_left_out_when_inheriting_would_close_a_cycle():
     # B가 이미 A를 상속하는데 A -> B 실체화를 상속으로 바꾸면 고리 오류가 난다 — 그 말 대신 실체화를 지우라고 한다
     (n,) = class_report([box("A", 0), box("B", 300)], [rel("generalization", "B", "A"),
                                                         rel("realization", "A", "B", via=[[45, -60], [345, -60]])]).notices
-    assert n.hint == ("to('B')가 이미 from('A')을 상속해 generalization으로 바꾸면 고리가 된다 — 인터페이스를 구현하는 것이면 to를 "
-                      "인터페이스로 고치고, 아니면 이 실체화를 지운다.")
+    assert n.hint == ("The to end ('B') already inherits from the from end ('A'), so a generalization would make a cycle — if it "
+                      "implements an interface, change 'to' to the interface; otherwise delete this realization.")
     (n,) = class_report([box("I", 0, kind="interface"), box("J", 300, kind="interface")],
                         [rel("generalization", "J", "I"), rel("realization", "I", "J", via=[[45, -60], [345, -60]])]).notices
-    assert n.hint == "to('J')가 이미 from('I')을 상속해 generalization으로 바꾸면 고리가 된다 — 이 실체화를 지운다."
+    assert n.hint == ("The to end ('J') already inherits from the from end ('I'), so a generalization would make a cycle — delete "
+                      "this realization.")
 
 
 @pytest.mark.parametrize("kind", ["interface", "class"])
@@ -316,19 +323,20 @@ def test_mutual_realizations_are_told_to_keep_only_one_as_inheritance(kind):
                            [rel("realization", "A", "B"), rel("realization", "B", "A", via=[[345, -60], [45, -60]])]).notices
     assert len(notices) == 2
     for n in notices:
-        assert "거꾸로 가는 실체화도 있다 — 둘 가운데 하나를 지우고 남은 것의 kind를 'generalization'으로 바꾼다" in n.hint
+        assert ("A realization in the opposite direction also exists — delete one of the two and change the kind of the other to "
+            "'generalization'") in n.hint
 
 
 def test_inheritance_hint_is_left_out_when_the_same_inheritance_already_exists():
     # 같은 from·to의 상속이 이미 있으면 실체화를 상속으로 바꾸라고 하지 않는다(두 선이 겹쳐 그려진다)
     (n,) = class_report([box("A", 0), box("B", 300)], [rel("generalization", "A", "B"),
                                                         rel("realization", "A", "B", via=[[45, -60], [345, -60]])]).notices
-    assert n.hint.startswith("같은 from·to의 generalization이 이미 있다 — ") and n.hint.endswith("이 실체화를 지운다.")
+    assert n.hint.startswith("A generalization with the same from and to already exists — ") and n.hint.endswith("delete this realization.")
 
 
 @pytest.mark.parametrize("realization, fix", [
-    (("A", "I"), "같은 from·to의 realization이 이미 있다. 이 상속을 지운다"),
-    (("I", "A"), "인터페이스를 구현하는 것이면 kind를 'realization'으로 바꾼다"),  # 거꾸로 가는 실체화는 다른 선이라 바꿔도 된다
+    (("A", "I"), "A realization with the same from and to already exists. Delete this generalization"),
+    (("I", "A"), "If it implements an interface, change kind to 'realization'"),  # 거꾸로 가는 실체화는 다른 선이라 바꿔도 된다
 ])
 def test_realization_hint_of_an_inheritance_error_is_left_out_when_that_realization_exists(realization, fix):
     # 클래스 A -> 인터페이스 I 상속을 실체화로 바꾸라고 하되, 같은 실체화가 이미 있으면 선이 겹치니 상속을 지우라고 한다
@@ -341,7 +349,7 @@ def test_reversed_realization_hint_is_left_out_when_the_reversed_realization_exi
     # 인터페이스 I -> 클래스 A 상속은 거꾸로 적은 실체화일 수 있는데, A -> I 실체화가 이미 있으면 상속을 지우라고 한다
     (p,) = class_problems([box("A", 0), box("I", 300, kind="interface")],
                           [rel("realization", "A", "I"), rel("generalization", "I", "A")])
-    assert p.endswith("거꾸로 가는 realization이 이미 있다. 이 상속을 지운다")
+    assert p.endswith("A realization in the opposite direction already exists. Delete this generalization")
     assert p.count(" — ") == 1  # 오류 글과 고치는 법을 가르는 줄표는 하나다
 
 
@@ -349,14 +357,14 @@ def test_reversed_realization_notice_says_to_delete_when_the_right_one_exists():
     # 컴포넌트 -> 클래스 실체화는 방향이 거꾸로인데, 클래스 -> 컴포넌트 실체화가 이미 있으면 바꾸라고 하지 않고 지우라고 한다
     (n,) = report(CD, [el("component", "K", 0), el("class", "X", 0, 200)],
                   [rel("realization", "X", "K"), rel("realization", "K", "X", via=[[-40, 200], [-40, 0]])]).notices
-    assert n.hint.endswith("거꾸로 가는 실체화가 이미 있다. 이 실체화를 지운다.")
+    assert n.hint.endswith("a realization in the opposite direction already exists. Delete this realization.")
 
 
 def test_realization_hint_in_tools_with_components_names_component_realization():
     r = report(D, [el("class", "Impl", 0, 250), el("node", "x", 0)], [rel("realization", "Impl", "x")])
     (n,) = r.notices
-    assert n.hint == ("실체화는 인터페이스를 구현하는 쪽에서 인터페이스로, 클래스에서 그 클래스가 실현하는 컴포넌트로 긋는다 — "
-                      "다른 뜻이면 dependency를 쓴다.")
+    assert n.hint == ("A realization goes from what implements an interface to the interface, or from a class to the component "
+                      "it realizes — if you meant something else, use a dependency.")
 
 
 @pytest.mark.parametrize("module", [P, CD, D])
@@ -364,26 +372,27 @@ def test_realization_hint_in_tools_with_components_names_component_realization()
                                                  ("package", "class", "a")])
 def test_packages_are_never_an_end_of_inheritance(module, source, target, end):
     assert problems(module, [el(source, "a", 0), el(target, "b", 0, 200)], [rel("generalization", "a", "b")]) == (
-        f"relations[0]: 패키지({end!r})는 상속의 끝이 될 수 없다 — 패키지가 끝인 관계는 dependency로 긋는다(패키지 사이 "
-        "«import» 등은 stereotype으로 단다)",)
+        f"relations[0]: a package ({end!r}) cannot be an end of a generalization — draw a relation that ends at a package as a "
+        "dependency (put «import» and the like between packages in stereotype)",)
 
 
 @pytest.mark.parametrize("source, target, end, fix", [
-    ("lollipop", "lollipop", "a", "인터페이스 사이 상속은 kind 'interface' 상자끼리 긋는다"),
-    ("interface", "lollipop", "b", "인터페이스 사이 상속은 kind 'interface' 상자끼리 긋는다"),
+    ("lollipop", "lollipop", "a", "draw a generalization between interfaces between boxes of kind 'interface'"),
+    ("interface", "lollipop", "b", "draw a generalization between interfaces between boxes of kind 'interface'"),
     # 원 -> 클래스 상속은 클래스가 원을 구현하는 실체화를 거꾸로 적었을 수 있다
-    ("lollipop", "class", "a", "방향이 거꾸로인 실체화를 뜻했으면 from과 to를 바꾸고 kind를 'realization'으로 바꾼다"),
+    ("lollipop", "class", "a", "if you meant a realization in the opposite direction, swap from and to and change kind to "
+                               "'realization'"),
 ])
 def test_provided_interface_balls_are_never_an_end_of_inheritance(source, target, end, fix):
     assert problems(CD, [el(source, "a", 0), el(target, "b", 300)], [rel("generalization", "a", "b")]) == (
-        f"relations[0]: 제공 인터페이스 원({end!r})은 상속의 끝이 될 수 없다 — {fix}",)
+        f"relations[0]: a lollipop ({end!r}) cannot be an end of a generalization — {fix}",)
 
 
 @pytest.mark.parametrize("source", ["class", "component"])
 def test_inheritance_into_a_ball_points_to_realization_which_then_passes_quietly(source):
     elements = [el(source, "Impl", 250), el("lollipop", "Api", 0)]
     (p,) = problems(CD, elements, [rel("generalization", "Impl", "Api")])
-    assert p.endswith("상속의 끝이 될 수 없다 — 인터페이스를 구현하는 것이면 kind를 'realization'으로 바꾼다")
+    assert p.endswith("cannot be an end of a generalization — if it implements an interface, change kind to 'realization'")
     r = report(CD, elements, [rel("realization", "Impl", "Api")])
     assert r.passed and r.notices == (), r.summary()
 
@@ -391,16 +400,16 @@ def test_inheritance_into_a_ball_points_to_realization_which_then_passes_quietly
 def test_a_reversed_class_realization_hint_says_to_swap_the_ends():
     # 컴포넌트 -> 클래스 실체화는 방향만 거꾸로다(클래스가 컴포넌트를 실현) — 의존으로 바꾸라고 하기 전에 방향을 바꾸라고 한다
     (n,) = report(CD, [el("component", "K", 0), el("class", "X", 0, 200)], [rel("realization", "K", "X")]).notices
-    assert n.hint.endswith("방향이 거꾸로면 from과 to를 바꾼다.")
+    assert n.hint.endswith("if the direction is reversed, swap from and to.")
 
 
 @pytest.mark.parametrize("target", ["package", "lollipop", "interface"])
 def test_interface_realization_hint_swaps_ends_only_when_the_swap_passes(target):
     # 인터페이스 -> 클래스는 방향만 거꾸로다. 인터페이스 -> 패키지·원·인터페이스는 바꿔도 다시 걸리므로 바꾸라고 하지 않는다
     swapped = report(CD, [el("interface", "I", 0), el("class", "C", 300)], [rel("realization", "I", "C")]).notices[0]
-    assert swapped.hint.endswith("방향이 거꾸로면 from과 to를 바꾼다.")
+    assert swapped.hint.endswith("if the direction is reversed, swap from and to.")
     (n,) = report(CD, [el("lollipop", "I", 0), el(target, "X", 300)], [rel("realization", "I", "X")]).notices
-    assert "from과 to를 바꾼다" not in n.hint and n.hint.endswith("다른 뜻이면 dependency를 쓴다.")
+    assert "swap from and to" not in n.hint and n.hint.endswith("if you meant something else, use a dependency.")
 
 
 @pytest.mark.parametrize("target", ["component", "lollipop", "interface"])
@@ -414,20 +423,21 @@ def test_realization_to_a_component_or_an_interface_has_no_notice(target):
 def test_realization_to_a_package_artifact_or_node_draws_with_a_notice(module, target):
     r = report(module, [el("class", "Impl", 0, 250), el(target, "x", 0)], [rel("realization", "Impl", "x")])
     (n,) = r.notices
-    assert n.problem == f"실체화가 가는 쪽이 인터페이스가 아니다(to 'x': {target!r})."
-    assert n.hint.endswith("— 다른 뜻이면 dependency를 쓴다.") and "generalization" not in n.hint
+    assert n.problem == f"The realization does not go to an interface (to 'x': {target!r})."
+    assert n.hint.endswith("— if you meant something else, use a dependency.") and "generalization" not in n.hint
     assert NOTICE_HEAD.format(1) in r.summary()
 
 
 def test_cycles_are_checked_in_the_other_tools_too():
     (p,) = problems(D, [el("node", "a", 0), el("node", "b", 400)],
                     [rel("generalization", "a", "b"), rel("generalization", "b", "a")])
-    assert p.startswith("relations[0]: 상속이 고리를 이룬다('a' → 'b' → 'a')")
+    assert p.startswith("relations[0]: generalization relations form a cycle ('a' → 'b' → 'a')")
 
 
 def test_self_inheritance_names_the_element_word_of_the_tool():
     assert problems(P, [el("class", "a", 0)], [rel("generalization", "a", "a")]) == (
-        "relations[0]: 상속은 자기 자신으로 갈 수 없다 — from과 to를 다른 요소로 고친다",)
+        "relations[0]: a relation of kind 'generalization' cannot go from an element to itself — make from and to different "
+        "elements",)
 
 
 # ---------------------------------------------------------------- 도구 설명과 서버
@@ -460,8 +470,8 @@ def test_tool_descriptions_state_the_rules_of_the_kinds_the_tool_takes():
     # 흐름 안내(서버 안내문·도구 설명)도 표기 규칙 알림이 불합격이 아니라고 적는다
     assert "표기 규칙 알림(관계 규칙이 있는 도구에서 뜻을 확인해 볼 관계)" in server.INSTRUCTIONS
     # 자기 자신 금지는 관계 종류(reflexive)에서 꺾는 점 줄에 적는다
-    assert ("자기 자신으로 가는 관계는 꺾는 점이 둘 이상 있어야 한다(상속·실체화는 꺾는 점이 있어도 자기 자신으로 갈 수 "
-            "없다).") in class_rel
+    assert ("자기 자신으로 가는 관계는 꺾는 점이 둘 이상 있어야 한다(generalization·realization는 꺾는 점이 있어도 자기 자신으로 "
+            "갈 수 없다).") in class_rel
     # 유즈케이스도의 일반화는 클래스도 관계가 아니라 이 규칙을 적지 않는다(유즈케이스도 규칙은 test_usecaserules)
     whole = "\n".join([usecasediagram.TOOL, *usecasediagram.ARGS.values()])  # "없다"는 도구 설명과 인자 설명을 함께 본다
     assert "상속" not in whole and "실체화" not in whole
@@ -477,10 +487,10 @@ def call(name, args):
 def test_server_returns_rule_errors_as_input_errors_and_notices_with_the_picture(tmp_path):
     bad = call("draw_class_diagram", {"file_name": "loop", "classes": ROW[:2], "out_dir": str(tmp_path),
                                       "relations": [rel("generalization", "A", "B"), rel("generalization", "B", "A")]})
-    assert bad.is_error and bad.content[0].text.startswith("입력 오류 — 1건\n- relations[0]: 상속이 고리를 이룬다")
+    assert bad.is_error and bad.content[0].text.startswith("Input error — 1 problem\n- relations[0]: generalization relations form a cycle")
     assert not (tmp_path / "loop.png").exists()
     ok = call("draw_component_diagram", {"file_name": "part", "out_dir": str(tmp_path),
                                          "elements": [el("class", "Impl", 0, 250), el("node", "x", 0)],
                                          "relations": [rel("realization", "Impl", "x")]})
     assert not ok.is_error and (tmp_path / "part.png").exists()
-    assert f"{NOTICE_HEAD.format(1)}\n- relations[0]: 실체화가 가는 쪽이 인터페이스가 아니다(to 'x'" in ok.content[0].text
+    assert f"{NOTICE_HEAD.format(1)}\n- relations[0]: The realization does not go to an interface (to 'x'" in ok.content[0].text

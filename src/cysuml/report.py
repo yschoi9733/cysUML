@@ -12,6 +12,11 @@ from typing import Optional
 from .text import Box
 
 
+# 서버 결과 첫 줄의 앞머리 — 검사 결과(Report.PASSED·"Failed")와 함께 결과를 가른다(bench/run_bench.py)
+INPUT_ERROR = "Input error"
+TOO_LARGE = "Too large"
+
+
 def round1(v: float) -> float:
     """오류·검사 결과에 쓰는 수: 소수 한 자리로 반올림(-0은 0으로)."""
     return round(v, 1) + 0.0
@@ -21,6 +26,33 @@ def fmt_num(v: float) -> str:
     """round1한 수를 글자로(끝의 .0은 뗀다)."""
     s = f"{round1(v):.1f}"
     return s[:-2] if s.endswith(".0") else s
+
+
+def plural(n: int, noun: str) -> str:
+    """수와 그 수에 맞춘 영어 명사: 1 problem, 3 problems, 2 boxes."""
+    return f"{n} {noun if n == 1 else nouns(noun)}"
+
+
+def nouns(noun: str) -> str:
+    """영어 명사의 복수: box → boxes, element → elements."""
+    return noun + ("es" if noun.endswith(("s", "x", "ch", "sh")) else "s")
+
+
+def article(word: str) -> str:
+    """영어 낱말 앞 부정관사를 붙인 말: an element, a box, an «include». 앞의 «·따옴표는 건너뛰고 첫 글자가 모음인지로 가린다(이
+    도구가 쓰는 말에는 그것으로 충분하다)."""
+    first = word.lstrip("«'\"")[:1].lower()
+    return f"{'an' if first in 'aeiou' else 'a'} {word}"
+
+
+def sentence(s: str) -> str:
+    """문장 첫 글자를 대문자로: 고치는 법 조각을 문장 앞에 놓을 때 쓴다."""
+    return s[:1].upper() + s[1:]
+
+
+def either(words: list[str], last: str = "or") -> str:
+    """영어 나열: a, a or b, a, b or c."""
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} {last} {words[-1]}"
 
 
 def fmt_rect(rect: Box) -> str:
@@ -77,9 +109,9 @@ class Report:
     png_size: Optional[tuple[int, int]]
     scale: float
 
-    PASSED = "합격"
+    PASSED = "Passed"
     FAILED = ""
-    SHRINK = "그림을 줄이거나 배율을 낮춘다"
+    SHRINK = "make the diagram smaller or lower the scale"
 
     @property
     def passed(self) -> bool:
@@ -100,10 +132,11 @@ class Report:
                          "png_width": png[0], "png_height": png[1], "scale": self.scale}}
 
     def summary(self) -> str:
-        out = [f"불합격 — {len(self.failures)}건{self.FAILED}" if self.failures else self.PASSED]
+        out = [f"Failed — {plural(len(self.failures), 'problem')}{self.FAILED}" if self.failures else self.PASSED]
         out += [f"{i}. {f}" for i, f in enumerate(self.failures, 1)]
         out += self._notices()
-        png = (f"PNG {self.png_size[0]}×{self.png_size[1]}px(배율 {self.scale:g})" if self.png_size else
-               f"배율 {self.scale:g}로는 PNG로 그리기에 너무 크다 — {self.SHRINK}")
-        out.append(f"알림 — 그림 크기: 논리 좌표 {fmt_num(self.size[0])}×{fmt_num(self.size[1])}(둘레 여백 포함), {png}")
+        png = (f"PNG {self.png_size[0]}×{self.png_size[1]}px (scale {self.scale:g})" if self.png_size else
+               f"too large to render as PNG at scale {self.scale:g} — {self.SHRINK}")
+        out.append(f"Notice — diagram size: {fmt_num(self.size[0])}×{fmt_num(self.size[1])} in logical coordinates (margin "
+                   f"included), {png}")
         return "\n".join(out)

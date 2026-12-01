@@ -101,7 +101,7 @@ def _draws(spec, verdicts):
     return events
 
 
-FAIL, PASS = "불합격 — 1건", "합격 — 끝"
+FAIL, PASS = "Failed — 1 problem", "Passed — done"
 ENDED = {"type": "result", "subtype": "success"}
 
 
@@ -354,3 +354,19 @@ def test_call_rejected_by_claude_code_is_the_models_input_error():
     row = bench.build_row({"model": "m", "effort": "high", "problem": "order", "run": 1, "exit": 0, "wall_s": 9.0},
                           [json.dumps(e) for e in [*events, ENDED]], tool, spec, False)
     assert row["verdicts"] == "input_error" and row["subtype"] == "success" and bench.is_measured(row["subtype"])
+
+
+@pytest.mark.parametrize("first_line, kind", [
+    ("Passed — no line passes through or overlaps a box or text", "pass"),
+    ("Failed — 2 problems", "fail"),
+    ("Input error — 1 problem", "input_error"),
+    ("Too large — no PNG was drawn and no files were saved.", "too_big"),
+    # 0.4.0 전 cysUML의 한국어 결과 — rescore.py가 그때 잰 기록을 다시 읽는다
+    ("합격 — 선이 상자·글자를 지나거나 겹친 곳이 없다", "pass"),
+    ("불합격 — 2건", "fail"),
+    ("입력 오류 — 1건", "input_error"),
+    ("그림이 너무 커서 PNG를 그리지 않았다(파일도 저장하지 않았다).", "too_big"),
+    ("Saved: order.png", "other"),
+])
+def test_verdict_reads_the_result_head_of_now_and_of_the_korean_results_measured_before(first_line, kind):
+    assert bench.verdict(first_line) == kind
