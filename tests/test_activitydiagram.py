@@ -138,7 +138,7 @@ def test_wrong_input(elements, relations, expected):
 
 def test_tool_description_uses_the_shared_pieces_and_names_only_its_failure_kinds():
     assert A.KINDS == tuple(k for k in K.KINDS if k not in K.NESTED_KINDS)
-    for part in (guide.flow(A.KINDS, A.SPEC.words), guide.PLACES_RESULT, A.TIPS):
+    for part in (guide.flow(A.SPEC, A.KINDS), guide.PLACES_RESULT, A.TIPS):
         assert part in A.TOOL
     assert guide.NEW_INPUT in A.ARGS["elements"]
     whole = "\n".join([A.TOOL, *A.ARGS.values()])  # "없다"는 인자 설명까지 함께 본다 — 입력 글은 인자 설명에 있다

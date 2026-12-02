@@ -302,6 +302,8 @@ class ClassRules(Rules):
     컴포넌트를 실현하는 것은 빼고) — 그 컴포넌트 실현처럼 인터페이스가 아닌 것으로 가는 맞는 쓰임이 있어 막지 않는다. 오류·알림의
     고치는 법은 그대로 따랐을 때 다시 걸리지 않게 두 끝 종류와 이미 있는 상속에 맞춘다."""
 
+    gives_notices = True
+
     def check(self, r: Reader, spec: Spec, elements: list[tuple[str, Element]],
               relations: list[tuple[str, B.Relation]]) -> list[Notice]:
         kinds = {e.key: e.kind for _, e in elements}

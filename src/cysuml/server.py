@@ -94,9 +94,9 @@ Result
 - Text: the check result, where each box was drawn and its size, {SAVED}.
 {place_extras(classdiagram.SPEC)}
 {IMAGE_RESULT}
-{errors_result("classes[0].left")}
+{errors_result(("classes", "relations"), "classes[0].left")}
 
-{flow(classcheck.KINDS, classdiagram.SPEC.words)}
+{flow(classdiagram.SPEC, classcheck.KINDS)}
 
 {CLASS_TIPS}"""
 
@@ -122,7 +122,7 @@ Result
 - Text: the check result, {SAVED}. Check items refer to messages, frames and notes by their \
 place in the input (messages[3], frames[0], notes[0]) and to participants by name.
 {IMAGE_RESULT}
-{errors_result("messages[2].to", also=("a diagram the tool could not lay out",))}
+{errors_result(("participants", "messages", "frames", "notes"), "messages[2].to", also=("a diagram the tool could not lay out",))}
 
 {SEQUENCE_FLOW}"""
 

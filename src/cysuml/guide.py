@@ -2,9 +2,9 @@
 가져다 쓴다(고치지 않는다).
 
 도구 설명에는 소개·결과·그리는 흐름·불합격 종류·배치 요령만 두고, 입력에 관한 글은 인자 설명에 둔다. Claude Code는 도구 검색 없이
-미리 싣는 도구 설명을 MAX_DESCRIPTION자에서 자르지만 인자 설명은 자르지 않아서다. 도구 설명의 글자 수가 빠듯해, 인자 설명에 있는
-말은 도구 설명에 되풀이하지 않는다 — 저장한 입력으로 다시 그리는 법은 file_name에, 결과의 자리 뒤에 덧붙는 것의 꼴과 쓰는 법은
-relations의 via와 공유 줄기에, 선 글자를 두는 자리는 relations의 name·multiplicity에만 적는다.
+미리 싣는 도구 설명을 MAX_DESCRIPTION자에서 자르지만 인자 설명은 자르지 않아서다. 도구 설명의 글자 수가 빠듯해 다음 글도 인자
+설명에만 적는다 — 저장한 입력으로 다시 그리는 법(file_name), 결과의 자리 뒤에 덧붙는 것의 꼴과 쓰는 법(relations의 via와 공유
+줄기), 관계 이름·다중도를 두는 자리(relations의 name·multiplicity).
 
 - flow(가): AI가 배치하는 그림을 그리는 흐름과, 그 도구에서 날 수 있는 불합격 목록.
 - NEW_INPUT(나): 새 그림 도구가 모두 받는 입력 규칙(열쇠·여러 줄 이름·관계 스테레오타입).
@@ -66,10 +66,9 @@ assert tuple(KIND_NAMES) == KINDS
 PLACED_FLOW = """{steps} — repeat until the check passes:
 1. Choose where the {nouns} go (left, top) and, where needed, bend points (via), and draw.
 2. Read the check result and look at the image. Each problem names what is involved, its place (left, top, width×height in \
-logical coordinates) and a fix; fixes differ, so follow the one given.
+logical coordinates) and its own fix to follow.
 3. Draw the corrected input with the same file_name (the files are overwritten).
-Line crossings, notation-rule notices (relations whose meaning to double-check) and diagram size are not failures, but fewer \
-crossings read better."""
+Line crossings{notices} and diagram size are notices, not failures, but fewer crossings read better."""
 
 
 def kind_names(kinds: Iterable[str], words: Words = ELEMENT_WORDS) -> list[str]:
@@ -77,20 +76,23 @@ def kind_names(kinds: Iterable[str], words: Words = ELEMENT_WORDS) -> list[str]:
     return [KIND_NAMES[k].format(noun=words.noun, nouns=words.nouns, a_noun=article(words.noun), edge=words.edge) for k in kinds]
 
 
-def flow(kinds: Optional[Iterable[str]] = None, words: Words = ELEMENT_WORDS) -> str:
-    """(가) AI가 배치하는 그림의 그리는 흐름. kinds(그 도구에서 날 수 있는 불합격 종류)를 주면 그 도구의 말(words)로 쓰고 끝에 불합격
-    목록을 붙인다 — 서버 안내문에는 목록 없이 넣는다."""
-    if kinds is None:
-        return PLACED_FLOW.format(steps="Steps for a diagram you lay out", nouns="elements (boxes in a class diagram)")
-    names = kind_names(tuple(kinds), words)
-    return f"{PLACED_FLOW.format(steps='Steps', nouns=words.nouns)}\n\n{len(names)} kinds of failure (not fit for a document): {'; '.join(names)}."
+def flow(spec: Optional[Spec] = None, kinds: Iterable[str] = KINDS) -> str:
+    """(가) AI가 배치하는 그림의 그리는 흐름. 도구 정의(spec)를 주면 그 도구의 말로 쓰고 끝에 그 도구에서 날 수 있는 불합격(kinds)의
+    목록을 붙인다 — 서버 안내문에는 목록 없이 넣는다. 표기 규칙 알림은 그 알림을 내는 규칙이 있는 도구에만 적는다."""
+    told = ", relations whose meaning to double-check (notation rules{})"
+    if spec is None:
+        return PLACED_FLOW.format(steps="Steps for a diagram you lay out", nouns="elements (boxes in a class diagram)",
+                                  notices=told.format(", in tools that have them"))
+    names = kind_names(tuple(kinds), spec.words)
+    steps = PLACED_FLOW.format(steps="Steps", nouns=spec.words.nouns, notices=told.format("") if spec.rules.gives_notices else "")
+    return f"{steps}\n\n{len(names)} kinds of failure (not fit for a document): {'; '.join(names)}."
 
 
 COMMON_ARGS = {
     "file_name": f"File name to save as, without extension. Names both the image (.png) and, beside it, the input file "
-                 f"({INPUT_SUFFIX}: the tool name as tool, and this input without out_dir); existing files are overwritten. To "
+                 f"({INPUT_SUFFIX}: the tool name in \"tool\", and this input without out_dir); existing files are overwritten. To "
                  f"change an existing diagram, read its input file, edit it and draw it with the tool it names, giving its "
-                 f"folder as out_dir. Unedited, it draws the same picture (the tools ignore tool).",
+                 f"folder as out_dir. Unedited, it draws the same picture (the tools ignore \"tool\").",
     "out_dir": f"Folder to save in. The default is {DEFAULT_DIR}/ under the server's working folder; a relative path also starts "
                f"from that folder.",
     "scale": f"Output scale (default {SCALE:g}, at least {MIN_SCALE:g}). Usually leave it out.",
@@ -213,7 +215,7 @@ of the name line below the top of a node. The tab and the name line are 24px hig
 and for each further name line (so inner elements start at top + 44 in a package and top + 52 in a node with a one-line name)."""
 
 NESTING = f"""Elements inside elements (nesting):
-- Give the inner element the key of the element that holds it as in. Nesting can have several levels. Coordinates are always those \
+- in of the inner element is the key of the element that holds it. Nesting can have several levels. Coordinates are always those \
 of the whole diagram.
 - The outer element starts at its given left, top and grows right and down to cover its inner elements with a margin of {NEST_PAD}px \
 (never smaller than its name area needs). So keep inner elements at least {NEST_PAD}px inside the left and top borders of the inner \
@@ -225,7 +227,7 @@ fails.
 
 # 바깥 요소 밖의 요소와 안의 요소 사이 간격. 배치도·컴포넌트도에서 잰 합격 간격(아래·위는 선이 비스듬하면 글자 폭에도 달린다)을
 # 여유를 두고 덮는 값이다
-LABEL_ROOM = (f"beside it, at least the width of the longest label line + 15px; above or below it, at least the number of label lines × "
+LABEL_ROOM = (f"to the left or right, at least the width of the longest label line + 15px; above or below, at least the number of label lines × "
               f"{LABEL_LINE:g} + the width of the longest line ÷ 4 + 25px. Estimate the width generously at 11px per Latin letter, digit "
               "or ASCII symbol (14px for W, @ and %), 12px per Korean character and 14px per other character, and if a failure shows "
               "the place of the label (width×height), use that width instead")
@@ -378,14 +380,16 @@ def box_tool(intro: str, spec: Spec, tips: str, kinds: Iterable[str] = KINDS, er
     인자 설명으로 만든다."""
     return "\n\n".join([
         intro, ARGS_NOTE,
-        f"Result\n{places_result(spec)}\n{IMAGE_RESULT}\n{errors_result(f'{spec.list_field}[0].left', errors)}",
-        flow(kinds, spec.words), tips])
+        f"Result\n{places_result(spec)}\n{IMAGE_RESULT}\n"
+        f"{errors_result((spec.list_field, 'relations'), f'{spec.list_field}[0].left', errors)}",
+        flow(spec, kinds), tips])
 
 
-def errors_result(where: str, more: str = "", also: tuple[str, ...] = ()) -> str:
-    """결과 절의 오류 항목. where는 틀린 곳의 자리 보기, more는 입력 오류 뒤에 더할 문장, also는 그 밖에 오류가 되는 것이다."""
+def errors_result(fields: Iterable[str], where: str, more: str = "", also: tuple[str, ...] = ()) -> str:
+    """결과 절의 오류 항목. fields는 틀린 곳을 모두 모아 알리는 그림 입력 인자(file_name도 그렇다 — scale은 틀리면 그것만 먼저 알린다),
+    where는 틀린 곳의 자리 보기, more는 입력 오류 뒤에 더할 문장, also는 그 밖에 오류가 되는 것이다."""
     others = either(["a diagram too large to render as PNG", "an unwritable folder", *also])
-    return (f"- Error: invalid input draws nothing; every problem comes back at once with its place, as in {where}. "
+    return (f"- Error: invalid {either([*fields, 'file_name'])} draws nothing; every problem comes back at once with its place, as in {where}. "
             f"{f'{more} ' if more else ''}{sentence(others)} is an error too.")
 
 

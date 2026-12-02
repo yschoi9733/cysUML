@@ -459,7 +459,7 @@ def test_tool_descriptions_state_the_rules_of_the_kinds_the_tool_takes():
     assert ('those whose from is "interface" or "package", and those whose to is any other kind than "interface" (except to "component" or '
             '"component_icon" from "class" or "abstract").') in rel[D]
     # 흐름 안내(서버 안내문·도구 설명)도 표기 규칙 알림이 불합격이 아니라고 적는다
-    assert "notation-rule notices (relations whose meaning to double-check) and diagram size are not failures" in server.INSTRUCTIONS
+    assert "relations whose meaning to double-check (notation rules, in tools that have them) and diagram size are notices, not failures" in server.INSTRUCTIONS
     # 자기 자신 금지는 관계 종류(reflexive)에서 꺾는 점 줄에 적는다
     assert ("A relation from a box to itself needs at least two bend points (generalization and realization cannot do this even with bend "
             "points).") in class_rel

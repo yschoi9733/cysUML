@@ -187,7 +187,9 @@ def test_each_tool_carries_its_flow_and_tips_and_the_instructions_carry_the_flow
     seq_tool = tools["draw_sequence_diagram"].description
     for name, (tips, kinds, spec) in PLACED_TOOLS.items():
         tool = tools[name].description
-        assert guide.flow(kinds, spec.words) in tool and tips in tool
+        assert guide.flow(spec, kinds) in tool and tips in tool
+        # 표기 규칙 알림은 클래스도 관계 규칙을 쓰는 도구만 낸다
+        assert ("(notation rules)" in tool) == isinstance(spec.rules, classdiagram.ClassRules), name
         if name in TRUNK_TOOLS:  # 공유 줄기 안내가 든 관계 필드가 그 도구의 relations 인자 설명에 그대로 들어간다
             assert guide.relation_fields(spec) in arg(tools[name], "relations")
         assert server.SEQUENCE_FLOW not in tool and "repeat until the check passes" not in seq_tool
@@ -305,7 +307,7 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
         # 따로 모아 알리는 오류는 시작·끝 점이 있는 그림(상태도·액티비티도)만 넣는다
         more = flowshapes.ends_errors(spec) + " " if module in (statediagram, activitydiagram) else ""
         assert ("is reported separately" in tool) == bool(more), name
-        assert (f"\n- Error: invalid input draws nothing; every problem comes back at once with its place, as in elements[0].left. "
+        assert (f"\n- Error: invalid elements, relations or file_name draws nothing; every problem comes back at once with its place, as in elements[0].left. "
                 f"{more}A diagram too large") in tool
     assert "A transition into an initial point or out of a final point is " in statediagram.TOOL
     assert "A flow into an initial point or out of a final point is " in activitydiagram.TOOL

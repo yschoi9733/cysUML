@@ -286,7 +286,7 @@ def test_start_and_end_rules_are_told_together_for_every_relation():
 
 
 def test_tool_description_uses_the_shared_pieces_and_its_own_relation_fields():
-    for part in (guide.flow(K.KINDS, S.SPEC.words), guide.PLACES_RESULT, S.TIPS):
+    for part in (guide.flow(S.SPEC, K.KINDS), guide.PLACES_RESULT, S.TIPS):
         assert part in S.TOOL
     for part in (guide.NEW_INPUT, guide.NESTING):
         assert part in S.ARGS["elements"]

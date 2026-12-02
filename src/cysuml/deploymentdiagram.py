@@ -31,7 +31,7 @@ INNER_TOP = DEPTH + HEAD + NEST_PAD  # 이름 한 줄 노드에서 안의 요소
 
 NOTATION = f"""Deployment diagram notation:
 - Inside a node: put the components and artifacts that run on a node, and nodes inside a node (an execution environment inside a server \
-and so on), inside that node with in. Inner elements start at top + {INNER_TOP:g} of a node with a one-line name, and {NAME_LINE:g}px lower \
+and so on), inside that node (in). Inner elements start at top + {INNER_TOP:g} of a node with a one-line name, and {NAME_LINE:g}px lower \
 for a stereotype and for each further name line (top + {INNER_TOP + NAME_LINE:g} in a «device» node, top + {INNER_TOP + 2 * NAME_LINE:g} in a \
 «device» node with a two-line name).
 - Communication path: connect nodes with kind "association". Associations default to navigable "none" in this tool, so it is a solid line \

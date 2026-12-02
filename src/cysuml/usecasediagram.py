@@ -582,9 +582,10 @@ below top for a one-line name and {LABEL_LINE}px lower for each further line (so
 with a one-line name)."""
 
 TIPS = f"""Use case diagram layout tips:
-- Line up the use cases vertically inside the system boundary. Put use cases linked by «include» or «extend» beside them.
+- Line up the use cases vertically inside the system boundary, with the use cases they include or that extend them («include», \
+«extend») beside that column.
 - Put actors outside the system boundary on its left and right, with the name on the left ("left") of a left actor and on the right \
-("right") of a right actor (name_side). With the name below (the default), association lines to lower use cases, and generalization \
+("right") of a right actor (name_side). With the name at the bottom (the default), association lines to lower use cases, and generalization \
 lines coming up from child actors below, easily pass through the name and fail.
 - For a generalization between actors, put the parent actor on top and the child actor below it. Between use cases too, put the parent \
 on top.

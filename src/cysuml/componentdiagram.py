@@ -131,7 +131,7 @@ NOTATION = f"""Component diagram notation:
 - Provided interface: draw it as a ball (lollipop). Draw an association from the component that provides it to the ball (associations \
 default to navigable "none" in this tool, so it becomes a bar without an arrowhead), and a dependency (dashed arrow) or {REQUIRES} \
 (socket) to the ball from each side that uses the interface. Several sides can use one ball. If the component is inside a package, put \
-the ball inside that package too, with in.
+the ball inside that package too (in).
 - Artifact that implements a component: draw a dependency with stereotype "manifest" from the artifact to the component. It is the same \
 for components and artifacts drawn as icons (component_icon, artifact_icon).
 - Classes that realize a component (they may be inside a package): draw a realization from the class to the component, or a dependency \
@@ -146,16 +146,16 @@ TIPS = f"""Component diagram layout tips:
 bend points) must be more than about 40° apart from each other and from the bar (to the providing component) — closer, arrowheads overlap \
 or touch the bar and fail. From a socket, keep the bar more than 100° and arrows more than 110° apart; a straight line of bar, ball and \
 socket has the most room.
-- Put the name of a ball on a side without its bar, arrows and socket (name_side, below by default) — beside the ball if the using \
-sides are below it, above or below it if bar, ball and socket form a horizontal line. Likewise, put the name of a document-icon artifact away \
-from its line.
+- Put the name of a ball on a side without its bar, arrows and socket (name_side, "bottom" by default) — "left" or "right" if the \
+using sides are below the ball, "top" or "bottom" if bar, ball and socket form a horizontal line. Likewise, put the name of a \
+document-icon artifact away from its line.
 - Only one line, a horizontal one, fits on the left of a UML 1 component, so put what else connects to it above, below or on the right.
 - Keep the components of each package together, artifacts near the component they implement, and the classes that realize a \
 component below it.
 {spacing_tips(SPEC, "relation names and stereotypes", across="a package border")}"""
 
 INTRO = f"""Draws a component diagram as a PNG and checks it. Draws \
-components, provided interface balls, artifacts that implement components and classes that realize components; packages and nodes can be \
+components, the artifacts that implement them, the classes that realize them and provided interface balls; packages and nodes can be \
 mixed in, and components and artifacts drawn as icons. {drawn_as_given()}"""
 
 TOOL = box_tool(INTRO, SPEC, TIPS)
