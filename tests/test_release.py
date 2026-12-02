@@ -7,7 +7,7 @@ SERVER = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
 
 
 def project_field(key):
-    # tomllib(Python 3.11부터)으로 읽지 않는다 — publish 워크플로가 3.10에서도 테스트를 돌린다
+    # tomllib(Python 3.11부터)으로 읽지 않는다 — publish workflow가 3.10에서도 테스트를 돌린다
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     table = re.search(r"^\[project\][ \t]*\n(.*?)(?=^\[|\Z)", text, re.M | re.S)
     found = table and re.search(rf"""^{key}\s*=\s*["']([^"']+)["']""", table.group(1), re.M)
@@ -47,15 +47,16 @@ def test_readme_carries_the_registry_name():
 def workflow_uv_commands(name):
     """줄 맨 앞(한 줄짜리 run: 값이나 run: | 블록의 줄)에 오는 uv build·uv run 명령을 모은다. 줄 끝 주석은 떼고 견준다.
     이 꼴로 모으지 못한 uv·uvx 명령(다른 하위 명령, 다른 명령 뒤나 따옴표 안, uv와 build·run 사이에 옵션을 둔 것, 앞뒤 줄과 \\로 이은 것)이
-    있으면 놓치지 않게 깨진다. 견주지 않는 uv version --short(읽기만 한다)와 단계 이름(name:)만 뺀다. 접는 블록 >로 나눈 명령은 첫 줄만 본다.
+    있으면 놓치지 않게 깨진다. 견주지 않는 uv version --short·uv lock --check(둘 다 읽기만 한다)와 단계 이름(name:)만 뺀다. 접는 블록 >로 나눈 명령은 첫 줄만 본다.
     줄 끝 주석 뒤는 보지 않는데, 따옴표 안이라도 공백 뒤 #부터는 주석으로 본다(한 줄짜리 run: 값은 YAML도 그렇게 읽는다)."""
     text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
     commands = sorted(re.findall(r"^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?(uv (?:build|run)\b.*?)(?:[ \t]+#.*)?[ \t]*$", text, re.M))
     code = re.sub(r"(?m)^[ \t]*#.*$|[ \t]+#.*$|^[ \t]*(?:-[ \t]+)?name:.*$", "", text)
-    uv = r"\buvx?[ \t]+(?!version --short\b)"
+    code = re.sub(r"(?m)\buv (?:version --short|lock --check)(?=\)|[ \t]*$)", "", code)
+    uv = r"\buvx?[ \t]+"
     joined = re.search(rf"\\[ \t]*\n[^\n]*{uv}", code) or any(c.endswith("\\") for c in commands)
     assert len(re.findall(uv, code)) == len(commands) and not joined, \
-        f"{name}에 이 테스트가 모으지 못한 uv 명령이 있다 — 견줄 명령이면 읽는 법을, 견주지 않을 명령이면 빼는 목록(uv version --short)을 고친다"
+        f"{name}에 이 테스트가 모으지 못한 uv 명령이 있다 — 견줄 명령이면 읽는 법을, 견주지 않을 명령이면 빼는 목록(uv version --short·uv lock --check)을 고친다"
     return commands
 
 
