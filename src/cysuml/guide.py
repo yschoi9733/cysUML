@@ -145,7 +145,7 @@ def place_extras(spec: Spec) -> str:
         parts.append("the points lines aim at")
     elif aims := bool(split_kinds(spec)):
         both = _joined(t.label for t in _types(spec, split_kinds(spec)))
-        parts.append(f"the point each kind of line aims at, for a parent that both {both} lines go to")
+        parts.append(f"the points the two kinds of line aim at, for a parent that both {both} lines go to")
     if not parts:
         return ""
     where = " and ".join((["via"] if _place_notes(spec) else []) + (["Shared trunk"] if split_kinds(spec) else []))

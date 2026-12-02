@@ -272,7 +272,7 @@ NO_RULES = Rules()  # 짜임을 보지 않는 그림의 규칙(Spec.rules 기본
 
 
 def end_of(side: str, key: str, kind: str) -> str:
-    """오류·알림 글에서 관계의 한 끝: from 'Circle': 'class'. 이름 바로 뒤에 조사를 붙이지 않는다(영어 이름은 받침을 알 수 없다)."""
+    """오류·알림 글에서 관계의 한 끝: from 'Circle': 'class'."""
     return f"{side} {_show(key)}: {kind!r}"
 
 

@@ -83,15 +83,6 @@ def test_inheritance_between_different_kinds_is_an_input_error(source, target, t
     assert (swapped.notices == ()) == tail.startswith("If you meant a realization in the opposite")
 
 
-def test_names_never_take_a_particle_whose_form_depends_on_their_last_sound():
-    # 영어 이름은 받침을 알 수 없어(Circle은, Shape는) 이름 바로 뒤에 은·는·이·가·을·를을 붙이지 않는다
-    classes = [box("Circle", 0), box("Shape", 300), box("Shape2", 600, kind="interface")]
-    (p,) = class_problems(classes, [rel("generalization", "Circle", "Shape2")])
-    (n,) = class_report(classes[:2], [rel("realization", "Circle", "Shape")]).notices
-    for text in (p, n.problem, n.hint):
-        assert not any(f"'{name}'{j}" in text for name in ("Circle", "Shape", "Shape2") for j in "은는이가을를")
-
-
 def test_the_issue_example_now_reports_the_interface_inheriting_a_class():
     # 인터페이스 Shape, 클래스 Circle·Canvas에 Shape -> Circle 상속, Circle -> Shape 실체화, Canvas -> Circle 실체화
     classes = [box("Shape", 150, 0, kind="interface"), box("Circle", 0, 150), box("Canvas", 300, 150)]

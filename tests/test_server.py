@@ -730,7 +730,7 @@ def test_new_tools_tell_what_the_result_adds_to_the_places_of_their_shapes():
            "above, below or beside that point).")
     assert via in packagediagram.ARGS["relations"]
     # 클래스도: 종류마다 향하는 점만 붙는다
-    class_extras = ("  After a position come, where they apply, the point each kind of line aims at, for a parent that both "
+    class_extras = ("  After a position come, where they apply, the points the two kinds of line aim at, for a parent that both "
                     "generalization and realization lines go to (see Shared trunk in relations).")
     assert guide.place_extras(classdiagram.SPEC) == class_extras
     assert '"aim point x, y" for' not in whole(tools["draw_class_diagram"])  # 클래스도에는 비켜난 점을 향하는 모양이 없다

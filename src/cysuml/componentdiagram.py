@@ -138,8 +138,8 @@ for components and artifacts drawn as icons (component_icon, artifact_icon).
 from the component to the class. The kinds of relation between classes are those of the class diagram, but association, aggregation and \
 composition default to navigable "none" here (it is "to" in a class diagram), so give navigable where you want an arrowhead.
 - Room for labels: the tool places the label of a line between an element inside a package or node and one outside («manifest» and so \
-on) along the line, clear of the border of that package or node, so keep the outside element far enough from that border for the label — \
-{LABEL_ROOM}."""
+on) along the line, clear of the borders of the packages and nodes around the inner element, so keep the outside element far enough from the \
+outermost of them for the label — {LABEL_ROOM}."""
 
 TIPS = f"""Component diagram layout tips:
 - Put a ball close beside the component that provides it, on the side facing the sides that use it.
