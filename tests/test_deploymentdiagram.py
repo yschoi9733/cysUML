@@ -225,12 +225,12 @@ SIDE_GAP, VERTICAL_GAP = 80, 60  # 요령의 요소 사이 기본 간격(가로�
 
 
 def test_tips_send_from_outside_a_node_with_room_for_the_label():
-    assert "start at about 80px across and 60px down" in D.TIPS and "across a node border (see Room for labels in elements)" in D.TIPS
+    assert "start at about 80px sideways and 60px down" in D.TIPS and "for lines across a node border (see Room for labels in elements)" in D.TIPS
     assert guide.LABEL_ROOM in D.NOTATION
     assert "so it is enough to keep the outside element far enough from the outermost node for that label" in D.NOTATION
     assert ("to the left or right, at least the width of the longest label line + 15px; above or below, at least the number of label lines × 15 + the "
             "width of the longest line ÷ 4 + 25px." in guide.LABEL_ROOM)
-    assert "A one-line «deploy» actually fits in the usual 80px across or 60px down" in D.NOTATION
+    assert "A one-line «deploy» actually fits in the usual 80px sideways or 60px down" in D.NOTATION
 
 
 def basic_gap(side):

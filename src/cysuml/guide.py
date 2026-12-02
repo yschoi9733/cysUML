@@ -46,7 +46,7 @@ TRUNK_SIDE = 30  # 좁은 부모로 한 종류를 옆 변으로 들일 때 마�
 
 KIND_NAMES = {  # 불합격 종류(boxcheck.KINDS)를 도구 설명에 쓰는 말. 빈칸은 도구의 말로 채운다(kind_names — 클래스도는 box·side)
     "box_overlap": "{nouns} overlapping or touching",
-    "inner_off_area": "an inner {noun} sticking out of the inner area of its outer {noun} or touching its {edge} or name area",
+    "inner_off_area": "an inner {noun} sticking out of the inner area of its outer {noun} or touching the outer {edge} or name area",
     "line_through_box": "a line through an unrelated {noun}",
     "line_through_name": "a line through a part of its end {noun} outside the body (such as a name area) or through the name "
                          "area of {a_noun} holding its end",
@@ -371,8 +371,8 @@ def spacing_tips(spec: Spec, label: str, size_note: str = "", across: str = "") 
     문장에 붙이는 괄호 말, across는 안팎을 잇는 선의 글자가 들어갈 간격(LABEL_ROOM)을 표기 절에 적은 도구에서 그 안팎을 가르는 요소의
     테두리("a node border")다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다."""
     inner = f" and inner {spec.words.nouns}" if _holds(spec) else ""
-    return (f"- Leave room for {label} between {spec.words.nouns}: start at about 80px across and 60px down, more for long text"
-            f"{f' and across {across} (see Room for labels in {spec.list_field})' if across else ''}.\n"
+    return (f"- Leave room for {label} between {spec.words.nouns}: start at about 80px sideways and 60px down, more for long "
+            f"text{f' and for lines across {across} (see Room for labels in {spec.list_field})' if across else ''}.\n"
             f"- The tool grows {spec.words.nouns} to fit their text{inner}{size_note}. Read the drawn sizes from \"{spec.words.places}\" in "
             f"the result and use them in the next input.")
 

@@ -145,12 +145,12 @@ TIPS = f"""Component diagram layout tips:
 - Put a ball close beside the component that provides it, on the side facing the sides that use it.
 - Spread what comes into a ball around it. Seen from the center of the ball, the directions to the using sides (or to their last \
 bend points) must be more than about 40° apart from each other and from the bar (to the providing component) — closer, arrowheads overlap \
-or touch the bar and fail. From a socket, keep the bar more than 100° and arrows more than 110° apart; a straight line of bar, ball and \
+or touch the bar and fail. Keep a socket more than 100° from the bar and more than 110° from arrows; a straight line of bar, ball and \
 socket has the most room.
 - Put the name of a ball on a side without its bar, arrows and socket (name_side, "bottom" by default) — "left" or "right" if the \
 using sides are below the ball, "top" or "bottom" if bar, ball and socket form a horizontal line. Likewise, put the name of a \
 document-icon artifact away from its line.
-- Only one line, a horizontal one, fits on the left of a UML 1 component, so put what else connects to it above, below or on the right.
+- Only one line, a horizontal one, fits on the left of a UML 1 component, so put its other neighbors above, below or on the right.
 - Keep the components of each package together, artifacts near the component they implement, and the classes that realize a \
 component below it.
 {spacing_tips(SPEC, "relation names and stereotypes", across="a package or node border")}"""

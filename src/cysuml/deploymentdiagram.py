@@ -54,8 +54,8 @@ slanted line of the depth bands at that corner, move the sending element about 2
 sending element above — this bend point does not clear the names of the inner nodes.
 - Room for labels: the tool places the label of a line between an element inside a node and one outside («deploy», protocol names) along \
 the line, clear of the borders of the nodes, so it is enough to keep the outside element far enough from the outermost node for that \
-label — {LABEL_ROOM}. A one-line «deploy» actually fits in the usual 80px across or \
-60px down."""
+label — {LABEL_ROOM}. A one-line «deploy» actually fits in the usual 80px sideways \
+or 60px down."""
 
 TIPS = f"""Deployment diagram layout tips:
 - Put the nodes on the user side (PCs, phones and so on) at one end and the server and database nodes in order toward the other, so \

@@ -32,7 +32,7 @@ def render(data: Any, scale: float = SCALE) -> Drawing:
 TIPS = f"""Activity diagram layout tips:
 - Put the initial point at the top and line up the actions so that the flow runs from top to bottom.
 - For branches off a decision diamond, spread the actions sideways, and put the merge diamond at the middle below the branches to join \
-them again. Give each flow one bend point (via): a flow to a branch leaves the left or right corner of the diamond and turns down above \
+them again. Give each of these flows one bend point (via): a flow to a branch leaves the left or right corner of the diamond and turns down above \
 the action of the branch, and a flow from a branch to the merge turns below the action of the branch and enters the left or right corner \
 of the merge diamond (horizontal and vertical lines meet the corners of a diamond).
 - Write "[condition]" as the name of a flow out of a decision.

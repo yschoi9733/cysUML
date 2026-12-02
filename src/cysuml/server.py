@@ -71,8 +71,8 @@ classes that realize components. The side that uses an interface connects to its
 circle around the ball).
 - draw_deployment_diagram: deployment diagram. Put components, artifacts and nodes inside nodes, connect nodes with communication \
 paths, and draw «deploy» from an element outside a node to the node.
-- draw_use_case_diagram: use case diagram. Put use cases inside a system boundary and connect them to actors outside with \
-associations, to each other with «include» and «extend», and elements of the same kind with generalizations.
+- draw_use_case_diagram: use case diagram. Put use cases inside a system boundary. Connect them to actors outside with associations \
+and to each other with «include» and «extend», and connect elements of the same kind with generalizations.
 - draw_state_diagram: state diagram. Connect initial and final points, states and choice diamonds with transitions, and put states \
 inside states.
 - draw_activity_diagram: activity diagram. Connect initial and final points, actions, and decision and merge diamonds with flows.

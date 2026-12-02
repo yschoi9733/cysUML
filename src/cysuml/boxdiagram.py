@@ -224,8 +224,8 @@ FILLED_DIAMOND = EndShape("diamond", DIAMOND, lambda c, tip, frm, at, o: c.diamo
 class RelationType:
     """관계 종류. start·end는 from·to 쪽 끝에 늘 그리는 모양이다. navigable이면 방향(navigable)을 받아 그 쪽에 화살촉을 그리고,
     multiplicity면 다중도를 받는다. trunk면 자식 여럿의 선이 한 줄기로 모여 한 끝 모양을 함께 쓰는 것(공유 줄기)을 받는다.
-    reflexive가 아니면 자기 자신으로 가는 관계를 꺾는 점이 있어도 받지 않는다(상속 등). label(상속 등)과 role(from 쪽이 무엇인지
-    — 상속은 자식)은 오류 글과 relations 인자 설명(guide.relation_fields)에 쓴다."""
+    reflexive가 아니면 자기 자신으로 가는 관계를 꺾는 점이 있어도 받지 않는다(상속 등). label("generalization" 등)은 오류 글과 도구
+    설명·인자 설명에, role(from 쪽이 무엇인지 — 상속은 "child")은 relations 인자 설명(guide.relation_fields)에 쓴다."""
 
     label: str
     dash: Optional[tuple[float, float]] = None
@@ -803,7 +803,7 @@ class _Reader(Reader):
                 continue
             relations.append((path, r))
         notices = spec.rules.check(self, spec, read, relations)
-        assert spec.rules.gives_notices or not notices, "알림을 내는 규칙은 gives_notices를 켠다"
+        assert spec.rules.gives_notices or not notices, "rules that give notices must set gives_notices"
         return Diagram(spec, tuple(e for _, e in read), tuple(r for _, r in relations), tuple(notices))
 
 
