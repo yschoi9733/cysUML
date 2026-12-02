@@ -6,6 +6,29 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT AND OFL-1.1"
 license-files = ["LICENSE", "src/cysuml/fonts/*-LICENSE.txt"]
+authors = [{ name = "yschoi9733" }]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "uml",
+    "diagram",
+    "class-diagram",
+    "sequence-diagram",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Software Development :: Documentation",
+]
 dependencies = [
     "fonttools>=4.38",
     "mcp>=2.3.0",
@@ -15,6 +38,7 @@ dependencies = [
 [project.urls]
 Repository = "https://github.com/yschoi9733/cysUML"
 Issues = "https://github.com/yschoi9733/cysUML/issues"
+Changelog = "https://github.com/yschoi9733/cysUML/releases"
 
 [project.scripts]
 cysuml = "cysuml.__main__:main"
