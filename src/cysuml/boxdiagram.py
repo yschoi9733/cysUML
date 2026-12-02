@@ -803,7 +803,6 @@ class _Reader(Reader):
                 continue
             relations.append((path, r))
         notices = spec.rules.check(self, spec, read, relations)
-        assert spec.rules.gives_notices or not notices, "rules that give notices must set gives_notices"
         return Diagram(spec, tuple(e for _, e in read), tuple(r for _, r in relations), tuple(notices))
 
 

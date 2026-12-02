@@ -231,8 +231,8 @@ fails.
 # 바깥 요소 밖의 요소와 안의 요소 사이 간격. 배치도·컴포넌트도에서 잰 합격 간격(아래·위는 선이 비스듬하면 글자 폭에도 달린다)을
 # 여유를 두고 덮는 값이다
 LABEL_ROOM = (f"to the left or right, at least the width of the longest label line + 15px; above or below, at least the number of label lines × "
-              f"{LABEL_LINE:g} + the width of the longest line ÷ 4 + 25px. Estimate the width generously at 11px per Latin letter, digit "
-              "or ASCII symbol (14px for W, @ and %), 12px per Korean character and 14px per other character, and if a failure shows "
+              f"{LABEL_LINE:g} + the width of the longest line ÷ 4 + 25px. Estimate the width generously at 11px per ASCII letter, digit "
+              "or symbol (14px for W, @ and %), 12px per Korean character and 14px per other character, and if a failure shows "
               "the place of the label (width×height), use that width instead")
 
 # 관계 이름을 두는 자리. relations 인자 설명의 name 줄에 넣는다(상태도·액티비티도도)

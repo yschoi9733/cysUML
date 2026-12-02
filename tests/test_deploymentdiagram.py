@@ -265,7 +265,7 @@ def test_label_width_estimate_of_the_tip_is_an_upper_bound_for_every_character()
     for label in ("«deploy»", "«internet»", "HTTPS", "AMQP", "MQTT", "SMTP", "SOAP", "CORBA", "WWW", "user@host",
                   "100%", "port 443", "웹 소켓", "애플리케이션", "gRPC → 日本 キュー"):
         assert text_width(label) <= estimate(label), label
-    assert ("at 11px per Latin letter, digit or ASCII symbol (14px for W, @ and %), 12px per Korean character and 14px per other character"
+    assert ("at 11px per ASCII letter, digit or symbol (14px for W, @ and %), 12px per Korean character and 14px per other character"
             in guide.LABEL_ROOM)
 
 
