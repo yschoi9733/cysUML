@@ -60,7 +60,7 @@ def workflow_uv_commands(name):
 
 
 def test_test_workflow_runs_the_same_uv_commands_as_publish():
-    # PR CI와 태그를 단 뒤의 publish build job이 같은 uv 명령으로 빌드·테스트해야 한다 — 한쪽만 고치면 여기서 깨진다(setup-uv 설정·env는 견주지 않는다)
+    # PR CI와 태그를 단 뒤의 publish build job이 같은 uv 명령으로 빌드·테스트해야 한다 — 한쪽만 고치면 여기서 깨진다(setup-uv 설정·env·단계 옵션(if·continue-on-error 등)·단계 순서는 견주지 않는다)
     publish = workflow_uv_commands("publish.yml")
     assert sum("pytest" in c for c in publish) == 2, "publish.yml에서 테스트 명령 둘을 찾지 못했다 — 이 테스트의 읽는 법을 고친다"
     assert workflow_uv_commands("test.yml") == publish, "test.yml과 publish.yml의 uv build·uv run 명령을 같게 맞춘다"
