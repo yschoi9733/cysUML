@@ -46,14 +46,15 @@ def test_readme_carries_the_registry_name():
 
 def workflow_uv_commands(name):
     """줄 맨 앞(한 줄짜리 run: 값이나 run: | 블록의 줄)에 오는 uv build·uv run 명령을 모은다. 줄 끝 주석은 떼고 견준다.
-    다른 명령 뒤나 따옴표 안에 든 uv 명령, 앞뒤 줄과 \\로 이은 uv 명령이 있으면 놓치지 않게 깨진다(접는 블록 >로 나눈 명령은 첫 줄만 본다)."""
+    이 꼴로 모으지 못한 uv 명령(다른 하위 명령, 다른 명령 뒤나 따옴표 안, uv와 build·run 사이에 옵션을 둔 것, 앞뒤 줄과 \\로 이은 것)이
+    있으면 놓치지 않게 깨진다. 견주지 않는 uv version만 뺀다. 접는 블록 >로 나눈 명령은 첫 줄만 보고, 줄 끝 주석 뒤는 보지 않는다."""
     text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
     commands = sorted(re.findall(r"^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?(uv (?:build|run)\b.*?)(?:[ \t]+#.*)?[ \t]*$", text, re.M))
     code = re.sub(r"(?m)^[ \t]*#.*$|[ \t]+#.*$", "", text)
-    uv = r"\buv (?:build|run)\b"
+    uv = r"\buv\s+(?!version\b)"
     joined = re.search(rf"\\[ \t]*\n[^\n]*{uv}", code) or any(c.endswith("\\") for c in commands)
     assert len(re.findall(uv, code)) == len(commands) and not joined, \
-        f"{name}에 줄 맨 앞이 아닌 자리나 여러 줄로 이은 uv 명령이 있다 — 이 테스트의 읽는 법을 고친다"
+        f"{name}에 이 테스트가 모으지 못한 uv 명령이 있다 — 견줄 명령이면 읽는 법을, 견주지 않을 명령이면 빼는 목록(uv version)을 고친다"
     return commands
 
 
