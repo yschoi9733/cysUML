@@ -9,7 +9,9 @@ body:
     id: what-happened
     attributes:
       label: What happened
-      description: What you did, what you got, and what you expected. For a problem with a drawing, attach the PNG here.
+      description: >-
+        What you did, what you got, and what you expected. For a problem with a drawing, attach the PNG here. If
+        cysUML won't install or start, paste the command you ran and everything it printed.
     validations:
       required: true
   - type: input
@@ -21,7 +23,8 @@ body:
         working copy, say so, with the commit if you know it. Otherwise
         `uvx --from cysuml python -c "from importlib.metadata import version; print(version('cysuml'))"`
         prints the version uvx starts now; your client may still be running an older one, so restart it and check
-        that the problem is still there. If cysUML won't install or start, give the command you ran.
+        that the problem is still there. If cysUML won't install or start, write what you tried to start (`cysuml`,
+        `cysuml@<version>` or a git URL).
     validations:
       required: true
   - type: textarea
