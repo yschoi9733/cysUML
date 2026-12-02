@@ -175,7 +175,7 @@ visibility (default "-") and static; operation objects take name (required), par
 "+") and static. visibility is "+", "-", "#", "~" or "" (none); static true underlines the entry."""
 
 NEW_INPUT = """Common input (keys and names):
-- id: the key of the element. from and to of a relation, and in, refer to elements by key. Without an id, a one-line name is the \
+- id: the key of the element. "from" and "to" of a relation, and "in", refer to elements by key. Without an id, a one-line name is the \
 key. Give an id to an element with a multi-line name, no name or the same name as another. Keys must be unique.
 - name: a string for one line, or a list with a string per line (["Order", "management"]). The tool does not wrap lines, so split \
 a long name into a list. A line cannot contain a newline character. The name of a relation takes a list too.
@@ -218,7 +218,7 @@ of the name line below the top of a node. The tab and the name line are 24px hig
 and for each further name line (so inner elements start at top + 44 in a package and top + 52 in a node with a one-line name)."""
 
 NESTING = f"""Elements inside elements (nesting):
-- in of the inner element is the key of the element that holds it. Nesting can have several levels. Coordinates are always those \
+- "in" of the inner element is the key of the element that holds it. Nesting can have several levels. Coordinates are always those \
 of the whole diagram.
 - The outer element starts at its given left, top and grows right and down to cover its inner elements with a margin of {NEST_PAD}px \
 (never smaller than its name area needs). So keep inner elements at least {NEST_PAD}px inside the left and top borders of the inner \

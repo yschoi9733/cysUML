@@ -61,8 +61,8 @@ TIPS = f"""Deployment diagram layout tips:
 - Put the nodes on the user side (PCs, phones and so on) at one end and the server and database nodes in order toward the other, so \
 that communication paths do not cross.
 - A communication path connects the centers of two nodes. To make the paths straight, give nodes in one row the same top and height, and \
-nodes in one column the same left and width: give the drawn height (width) of the tallest (widest) node to the others, and again whenever \
-a node grows.
+nodes in one column the same left and width: give the drawn height (width) of the tallest (widest) node of that row (column) to its \
+others, and again whenever a node grows.
 - A line from outside a node to an element inside it (the end element, which may be a node) fails if it passes through the name (top \
 middle of the front face) of a node holding the end element. Put the sending element beside the outermost node with its top between the \
 top and bottom edges of the end element, or below that node with its left between the left and right sides of the end element. Of left, \

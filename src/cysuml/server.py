@@ -149,8 +149,8 @@ rules of their own).""",
 drawn across the whole diagram, and frames must not cover the same message (do not put a frame or a ref inside a frame).
   - kind (required): "loop", "opt", "alt", "ref".
   - loop, opt: first, last (required, the first and the last message covered), condition.
-  - alt: branches (required, at least two). Give condition, first and last for every branch, with no gap between branches (the first \
-of a branch is the last of the previous branch + 1). The condition of the last branch is often "else".
+  - alt: branches (required, at least two). Give condition, first and last for every branch, with no gap between branches ("first" \
+of a branch = "last" of the previous branch + 1). The condition of the last branch is often "else".
   - ref: name (required, the text in the box), before (required, the ref goes directly before the message at this index — at the very \
 end if it equals the number of messages).
   - condition: written without brackets (the tool adds them).""",
