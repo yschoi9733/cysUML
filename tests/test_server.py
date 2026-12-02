@@ -827,6 +827,50 @@ def test_home_of_an_unknown_user_is_an_error_not_a_folder_named_tilde(tmp_path, 
     assert list(tmp_path.iterdir()) == []
 
 
+def home_of_someone(monkeypatch, home):
+    """'~someone'이 home으로 풀리게 한다(Windows의 expanduser는 그 사용자가 없어도 이렇게 푼다)."""
+    real, tilde = os.path.expanduser, "~someone"
+    monkeypatch.setattr(os.path, "expanduser", lambda p: f"{home}{p[len(tilde):]}" if str(p).startswith(tilde) else real(p))
+
+
+REST = list(dict.fromkeys(["", "/img", f"{os.sep}img"]))
+
+
+@pytest.mark.parametrize("rest", REST)
+def test_a_user_whose_home_folder_is_missing_is_an_error(tmp_path, monkeypatch, rest):
+    home_of_someone(monkeypatch, tmp_path / "someone")
+    r = draw(file_name="order", classes=ORDER, out_dir=f"~someone{rest}")
+    assert r.is_error
+    assert text(r).startswith(f"Cannot expand the '~' in out_dir {f'~someone{rest}'!r} to a home folder")
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("rest", REST)
+def test_saves_under_the_home_folder_of_a_named_user(tmp_path, monkeypatch, rest):
+    home = tmp_path / "someone"
+    home.mkdir()
+    home_of_someone(monkeypatch, home)
+    r = draw(file_name="order", classes=ORDER, out_dir=f"~someone{rest}")
+    assert not r.is_error
+    assert (Path(f"{home}{rest}") / "order.png").exists()
+
+
+def test_own_home_folder_is_made_when_missing(tmp_path, monkeypatch):
+    for key in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(key, str(tmp_path / "home"))
+    r = draw(file_name="order", classes=ORDER, out_dir="~/img")
+    assert not r.is_error
+    assert (tmp_path / "home" / "img" / "order.png").exists()
+
+
+def test_null_character_in_the_user_name_is_an_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    r = draw(file_name="order", classes=ORDER, out_dir="~a\0b/img")
+    assert r.is_error
+    assert text(r).startswith("Cannot expand the '~' in out_dir '~a\\x00b/img' to a home folder")
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_unwritable_default_folder_names_the_working_folder(tmp_path, monkeypatch):
     (tmp_path / "diagrams").write_text("")
     monkeypatch.chdir(tmp_path)

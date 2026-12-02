@@ -243,13 +243,24 @@ def _stage(path: Path, data: bytes) -> Path:
     return tmp
 
 
+def _knows_home(given: str) -> bool:
+    """'~'로 시작하는 given을 풀 홈 폴더를 아는지. '~이름'은 그 폴더가 있어야 안다 — Windows의 expanduser는 사용자 목록을 보지 않아 없는
+    사용자도 푼다. 이름 없는 '~'는 풀리기만 하면 된다."""
+    head = Path(given).parts[0]  # "~"나 "~이름"
+    try:
+        home = os.path.expanduser(head)
+    except ValueError:  # 이름에 NUL 글자 등
+        return False
+    return not home.startswith("~") and (head == "~" or os.path.isdir(home))
+
+
 def _save(png: bytes, record: bytes, out_dir: Optional[str], name: str) -> tuple[Optional[tuple[Path, Path]], Optional[str]]:
     """((저장한 그림 경로, 입력 파일 경로), 문제). 비었거나 공백뿐인 out_dir은 주지 않은 것으로 본다. 두 파일을 임시 파일에 다 쓴
     뒤 바꿔 넣는다 — 쓰다 실패하거나 같은 이름으로 동시에 써도 깨진 파일이 남지 않는다. 그림을 먼저 바꿔 넣는다: 흔한 실패(Windows
     에서 뷰어가 PNG를 잡고 있다)에는 둘 다 그대로 두고, 그림만 바뀐 채 멈추면 옛 입력 파일을 지워 다음에 그 파일을 이 그림의 입력으로
     읽어 고치는 일을 막는다."""
     given = (out_dir or "").strip()
-    if given.startswith("~") and os.path.expanduser(given).startswith("~"):
+    if given.startswith("~") and not _knows_home(given):
         return None, f"Cannot expand the '~' in out_dir {given!r} to a home folder. Nothing was saved — give out_dir as an absolute path."
     try:
         folder = Path(os.path.abspath(os.path.expanduser(given or DEFAULT_DIR)))
