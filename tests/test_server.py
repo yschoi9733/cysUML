@@ -26,6 +26,7 @@ ORDER = [{"name": "Order", "left": 0, "top": 0}, {"name": "Customer", "left": 20
 PLACES = [{"kind": "association", "from": "Order", "to": "Customer", "name": "places"}]
 CLASS = ("draw_class_diagram", {"file_name": "order", "classes": ORDER, "relations": PLACES})
 README = Path(__file__).resolve().parent.parent / "README.md"
+README_KO = README.with_name("README.ko.md")
 
 PEOPLE = [{"name": "Customer", "kind": "actor"}, {"name": "Shop"}, {"name": "Payment"}]
 TALKS = [{"from": "Customer", "to": "Shop", "name": "order()"},
@@ -758,8 +759,8 @@ def test_component_tool_returns_the_circle_place_of_a_lollipop(tmp_path):
 
 
 def test_deployment_diagram_always_carries_its_english_name():
-    # 이 레포는 "배치"를 자리 잡기 뜻으로도 쓰므로, 도구 설명·안내문·README 한국어 부분은 그림 이름에 늘 영어 이름을 붙인다
-    korean = README.read_text(encoding="utf-8").split("\n## 한국어\n", 1)[1]
+    # 이 레포는 "배치"를 자리 잡기 뜻으로도 쓰므로, 도구 설명·안내문·README.ko.md는 그림 이름에 늘 영어 이름을 붙인다
+    korean = README_KO.read_text(encoding="utf-8")
     for text in ("\n".join([deploymentdiagram.TOOL, *deploymentdiagram.ARGS.values()]), server.INSTRUCTIONS, korean):
         assert "배치도" in text
         assert not re.search(r"배치도(?!(\*\*)?\(deployment diagram\))", text)
@@ -1247,9 +1248,10 @@ def readme_images():
 
 
 def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_images):
-    blocks = [json.loads(b) for b in re.findall(r"```json\n(.*?)```", README.read_text(encoding="utf-8"), re.S)]
+    blocks = [json.loads(b) for path in (README, README_KO)
+              for b in re.findall(r"```json\n(.*?)```", path.read_text(encoding="utf-8"), re.S)]
     everywhere = sorted(b["file_name"] for b in blocks if "file_name" in b)
-    examples = readme_images.readme_examples()  # 그림 스크립트는 영어 부분의 첫 ## 제목 뒤에서만 읽는다 — 그 밖에 둔 예시는 그리지 못한다
+    examples = readme_images.readme_examples()  # 그림 스크립트는 README.md의 첫 ## 제목 뒤에서만 읽는다 — 그 밖에 둔 예시는 그리지 못한다
     assert sorted(b["file_name"] for _, b in examples) == everywhere == sorted(EXAMPLES)
     results = run(server.mcp, *[(tool, {**b, "out_dir": str(tmp_path)}) for tool, b in examples])[2]
     for (tool, b), r in zip(examples, results, strict=True):
@@ -1258,11 +1260,10 @@ def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_ima
         saved = readme_images.IMAGES / f"{b['file_name']}.cysuml.json"
         expected = {"tool": tool, "scale": SCALE, **b}
         assert saved.is_file() and json.loads(saved.read_text(encoding="utf-8")) == expected, \
-            f"README 예시 {b['file_name']}의 그림이 지금 예시로 그린 것이 아니다 — {REDRAW}로 다시 그린다"
+            f"README.md 예시 {b['file_name']}의 그림이 지금 예시로 그린 것이 아니다 — {REDRAW}로 다시 그린다"
 
 
 def test_readme_before_after_pictures_fail_and_pass_as_the_readme_says(tmp_path, readme_images):
-    english, korean = README.read_text(encoding="utf-8").split("\n## 한국어\n", 1)
     calls = [(tool, {**args, "out_dir": str(tmp_path)}) for tool, args in readme_images.before_after()]
     for (name, passes), (_, args), r in zip(readme_images.BEFORE_AFTER.items(), calls, run(server.mcp, *calls)[2], strict=True):
         assert not r.is_error and text(r).startswith("Passed") == passes, (name, text(r))
@@ -1289,13 +1290,14 @@ def test_readme_before_after_pictures_fail_and_pass_as_the_readme_says(tmp_path,
             (px, py), (qx, qy) = placed.points[label.segment], placed.points[label.segment + 1]
             t = ((label.x - px) * (qx - px) + (label.y - py) * (qy - py)) / ((qx - px) ** 2 + (qy - py) ** 2)
             assert 1 / 3 <= t <= 2 / 3, f"{name}: 관계 이름이 앉은 토막의 가운데에서 벗어났다(토막 위 자리 {t:.2f})"
-            # 두 절 모두 첫 배치 그림 앞에 이 항목을 그대로 옮겨 보여 준다(한국어 절도 결과는 영어 그대로)
-            section, which = (korean, "한국어") if name.endswith("-ko") else (english, "영어")
-            assert f"> {crossing[0]}" in section, f"README {which} 절이 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
+            # 두 README 모두 첫 배치 그림 앞에 이 항목을 그대로 옮겨 보여 준다(README.ko.md도 결과는 영어 그대로)
+            readme = README_KO if name.endswith("-ko") else README
+            assert f"> {crossing[0]}" in readme.read_text(encoding="utf-8"), \
+                f"{readme.name}가 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
 
 
 def test_readme_before_after_english_and_korean_pictures_share_one_layout(readme_images):
-    # README 영어 절과 한국어 절은 같은 상자 이동을 말하므로, 글자(이름·속성·연산)만 다르고 나머지 입력은 같아야 한다.
+    # README.md와 README.ko.md는 같은 상자 이동을 말하므로, 글자(이름·속성·연산)만 다르고 나머지 입력은 같아야 한다.
     # 글자 칸은 개수나 상자 번호로 바꾸고 나머지는 통째로 견준다
     def layout(name):
         record = json.loads((readme_images.IMAGES / f"{name}.cysuml.json").read_text(encoding="utf-8"))
@@ -1315,19 +1317,44 @@ def test_readme_before_after_english_and_korean_pictures_share_one_layout(readme
 
 
 def test_readme_pictures_exist_and_cover_every_example(readme_images):
-    readme = README.read_text(encoding="utf-8")
     base = "https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/"
     badges = {"https://glama.ai/mcp/servers/yschoi9733/cysUML/badges/score.svg",  # Glama와 GitHub이 그려 주는 배지라 docs/images/ 밖에 있다
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
-    links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", readme) if link not in badges]
-    assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]  # PyPI에서 깨지지 않게
-    names = [link.removeprefix(base) for link in links]
-    assert {f"{n}.png" for n in [*EXAMPLES, *readme_images.BEFORE_AFTER]} <= set(names)
-    for name in names:
-        assert (readme_images.IMAGES / name).is_file(), f"README가 가리키는 docs/images/{name}이 없다 — {REDRAW}로 그린다"
+    korean = [n for n in readme_images.BEFORE_AFTER if n.endswith("-ko")]
+    english = [n for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] if n not in korean]
+    for path, needed in ((README, english), (README_KO, korean)):
+        links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]
+        # README.md는 PyPI에도 실려 절대 주소라야 그림이 나온다. README.ko.md도 같은 꼴로 맞춘다
+        assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]
+        names = [link.removeprefix(base) for link in links]
+        missing, extra = {f"{n}.png" for n in needed} - set(names), set(names) - {f"{n}.png" for n in needed}
+        assert not missing and not extra, f"{path.name}에 빠진 그림 {sorted(missing)}, 없어야 할 그림 {sorted(extra)}"
+        for name in names:
+            assert (readme_images.IMAGES / name).is_file(), f"{path.name}가 가리키는 docs/images/{name}이 없다 — {REDRAW}로 그린다"
     expected = {f"{n}{ext}" for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] for ext in (".png", ".cysuml.json")}
     kept = {p.name for p in readme_images.IMAGES.iterdir() if not p.name.startswith(".")}
     assert kept == expected, f"docs/images/에 쓰지 않는 파일 {sorted(kept - expected)}, 빠진 파일 {sorted(expected - kept)}"
+
+
+def test_readme_section_links_point_at_real_headings():
+    def anchors(path):
+        prose = re.sub(r"^```.*?^```", "", path.read_text(encoding="utf-8"), flags=re.M | re.S)
+        return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", prose, re.M)}
+
+    for path in (README, README_KO):
+        links = re.findall(r"\]\((README\.md)?#([^)]+)\)", path.read_text(encoding="utf-8"))
+        assert links, f"{path.name}에서 절 링크를 찾지 못했다 — 링크를 뺐으면 이 테스트도 고친다"
+        for name, anchor in links:
+            target = path.with_name(name) if name else path
+            assert anchor in anchors(target), f"{path.name}가 {target.name}에 없는 절을 가리킨다: #{anchor}"
+
+
+def test_readmes_link_to_each_other():
+    readme = README.read_text(encoding="utf-8")
+    assert "](https://github.com/yschoi9733/cysUML/blob/main/README.ko.md)" in readme
+    assert "](README.md)" in README_KO.read_text(encoding="utf-8")
+    relative = re.findall(r"\]\((?!https?://|#)([^)]*)\)", readme)
+    assert not relative, f"PyPI는 README.md의 상대 경로 링크를 열지 못한다 — 절대 주소로 바꾼다: {relative}"
 
 
 def test_command_serves_over_stdio(tmp_path):
