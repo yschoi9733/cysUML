@@ -863,6 +863,15 @@ def test_own_home_folder_is_made_when_missing(tmp_path, monkeypatch):
     assert (tmp_path / "home" / "img" / "order.png").exists()
 
 
+def test_own_home_folder_that_cannot_be_found_is_an_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(os.path, "expanduser", lambda p: p)  # 홈 폴더를 모르면 받은 경로를 그대로 돌려준다
+    r = draw(file_name="order", classes=ORDER, out_dir="~/img")
+    assert r.is_error
+    assert text(r).startswith("Cannot expand the '~' in out_dir '~/img' to a home folder")
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_null_character_in_the_user_name_is_an_error(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     r = draw(file_name="order", classes=ORDER, out_dir="~a\0b/img")
