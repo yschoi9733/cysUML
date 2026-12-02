@@ -35,7 +35,7 @@ TIPS = f"""Activity diagram layout tips:
 them again. Give each of these flows one bend point (via): a flow to a branch leaves the left or right corner of the diamond and turns down above \
 the action of the branch, and a flow from a branch to the merge turns below the action of the branch and enters the left or right corner \
 of the merge diamond (horizontal and vertical lines meet the corners of a diamond).
-- Write "[condition]" as the name of a flow out of a decision.
+- Give a flow out of a decision its condition as the name, in brackets, as in "[in stock]".
 - Take a flow that goes back (a loop) around the outside of the actions with bend points (via) — drawn straight, it overlaps the flow \
 going forward or passes through another action.
 {spacing_tips(SPEC, "flow text")}"""

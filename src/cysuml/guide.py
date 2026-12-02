@@ -245,8 +245,8 @@ def _quoted(words: Iterable[str]) -> str:
     return ", ".join(f'"{w}"' for w in dict.fromkeys(words))
 
 
-def _joined(words: Iterable[str], last: str = "and") -> str:
-    return either(list(dict.fromkeys(words)), last)
+def _joined(words: Iterable[str]) -> str:
+    return either(list(dict.fromkeys(words)), "and")
 
 
 def name_spot(w: Words) -> str:
