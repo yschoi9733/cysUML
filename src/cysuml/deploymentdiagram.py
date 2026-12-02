@@ -45,8 +45,8 @@ artifact to the node (inside it, or with «deploy») and connects the artifact t
 straight inside the node is a common shorthand. Keep to one of them within a document.
 - Kind of node: a stereotype of a node ("device", "executionEnvironment" and so on) is drawn on the line above the name. The shape is the \
 same 3D box.
-- A line into a node from above: if it ends at a node directly inside the outermost node, the sending element can be above the outermost \
-node. Do not put it directly above the name area of the outermost node, and give one bend point (via) about 40px outside that name area on \
+- A line into a node from above: if a line from outside ends at a node directly inside the outermost node, the element it comes from (the \
+sending element) can be above the outermost node. Do not put it directly above the name area of the outermost node, and give one bend point (via) about 40px outside that name area on \
 the side of the sending element and 10px below its bottom edge (the bend point may lie off the front face, on the depth bands or outside \
 the node, if the front face beside the name area is narrower than 40px; the place of the name area shows up as "name area" in a failure). \
 If the sending element is near the top right corner of the outermost node and the line to the bend point fails because it runs along the \
@@ -54,7 +54,7 @@ slanted line of the depth bands at that corner, move the sending element about 2
 sending element above — this bend point does not clear the names of the inner nodes.
 - Room for labels: the tool places the label of a line between an element inside a node and one outside («deploy», protocol names) along \
 the line, clear of the borders of the nodes, so it is enough to keep the outside element far enough from the outermost node for that \
-label — {LABEL_ROOM}. The estimate is generous; a one-line «deploy» actually fits in the usual 80px across or \
+label — {LABEL_ROOM}. A one-line «deploy» actually fits in the usual 80px across or \
 60px down."""
 
 TIPS = f"""Deployment diagram layout tips:

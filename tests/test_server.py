@@ -114,7 +114,7 @@ BOX_TOOLS = {  # 상자 그림 도구 → 그림 모듈, relations 인자 설명
     "draw_state_diagram": (statediagram, "transitions", "transition text", "state"),
     "draw_activity_diagram": (activitydiagram, "flows", "flow text", "action"),
 }
-ACROSS = {"draw_component_diagram": "a package border",  # 안팎을 잇는 선의 글자 간격을 표기 절에 적은 도구 → 요령이 부르는 테두리
+ACROSS = {"draw_component_diagram": "a package or node border",  # 안팎을 잇는 선의 글자 간격을 표기 절에 적은 도구 → 요령이 부르는 테두리
           "draw_deployment_diagram": "a node border"}
 ARGS = {  # 도구 → 그림 입력 인자 설명(인자 이름 → 글). file_name·out_dir·scale은 모든 도구가 guide.COMMON_ARGS를 쓴다
     "draw_class_diagram": server.CLASS_ARGS,
@@ -307,7 +307,7 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
         # 따로 모아 알리는 오류는 시작·끝 점이 있는 그림(상태도·액티비티도)만 넣는다
         more = flowshapes.ends_errors(spec) + " " if module in (statediagram, activitydiagram) else ""
         assert ("is reported separately" in tool) == bool(more), name
-        assert (f"\n- Error: invalid elements, relations or file_name draws nothing; every problem comes back at once with its place, as in elements[0].left. "
+        assert (f"\n- Error: invalid elements, relations or file_name draws nothing; the problems found come back together with their places, as in elements[0].left. "
                 f"{more}A diagram too large") in tool
     assert "A transition into an initial point or out of a final point is " in statediagram.TOOL
     assert "A flow into an initial point or out of a final point is " in activitydiagram.TOOL
@@ -729,7 +729,8 @@ def test_new_tools_tell_what_the_result_adds_to_the_places_of_their_shapes():
            "above, below or beside that point).")
     assert via in packagediagram.ARGS["relations"]
     # 클래스도: 종류마다 향하는 점만 붙는다
-    class_extras = "  After a position come, where they apply, the points lines aim at (see Shared trunk in relations)."
+    class_extras = ("  After a position come, where they apply, the points each kind aims at, for a parent of both generalization and "
+                    "realization lines (see Shared trunk in relations).")
     assert guide.place_extras(classdiagram.SPEC) == class_extras
     assert '"aim point x, y" for' not in whole(tools["draw_class_diagram"])  # 클래스도에는 비켜난 점을 향하는 모양이 없다
     # 유즈케이스도: 액터의 모양 자리는 붙고, 액터·유즈케이스가 향하는 점은 가운데를 정수로 내린 점이라 붙이지 않는다. 공유 줄기는

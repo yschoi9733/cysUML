@@ -107,7 +107,7 @@ def drawn_as_given(words: Words = ELEMENT_WORDS, lines: str = "relation lines", 
             f"{words.noun} sizes, line ends and {label} spots. Coordinates are in px; y grows downward.")
 
 
-IMAGE_RESULT = f"- Image: the saved PNG (shrunk in the reply, not on disk, if its long side is over {MAX_IMAGE_EDGE}px)."
+IMAGE_RESULT = f"- Image: the saved PNG (shrunk only in the reply, if its long side is over {MAX_IMAGE_EDGE}px)."
 
 # 그림 옆에 저장하는 입력 파일. SAVED_INPUT은 서버 안내문에, SAVED는 모든 도구의 결과 절에 넣는다. 다시 그리는 법은 file_name 인자
 # 설명(COMMON_ARGS)에 있다
@@ -141,8 +141,11 @@ def place_extras(spec: Spec) -> str:
     """결과 글의 자리 뒤에 덧붙는 것(모양 자리·선이 향하는 점·종류마다 향하는 점)을 알리는 줄. 무엇이 어떻게 붙고 어떻게 쓰는지는
     relations 인자 설명의 via(_place_notes)와 공유 줄기(_trunk)에 있다. 덧붙는 것이 없는 도구는 빈 글."""
     parts = ["the place of the shape without its outside name"] if _outside(spec) else []
-    if aims := bool(_aiming(spec) or split_kinds(spec)):
+    if aims := bool(_aiming(spec)):
         parts.append("the points lines aim at")
+    elif aims := bool(split_kinds(spec)):
+        both = _joined(t.label for t in _types(spec, split_kinds(spec)))
+        parts.append(f"the points each kind aims at, for a parent of both {both} lines")
     if not parts:
         return ""
     where = " and ".join((["via"] if _place_notes(spec) else []) + (["Shared trunk"] if split_kinds(spec) else []))
@@ -386,10 +389,10 @@ def box_tool(intro: str, spec: Spec, tips: str, kinds: Iterable[str] = KINDS, er
 
 
 def errors_result(fields: Iterable[str], where: str, more: str = "", also: tuple[str, ...] = ()) -> str:
-    """결과 절의 오류 항목. fields는 틀린 곳을 모두 모아 알리는 그림 입력 인자(file_name도 그렇다 — scale은 틀리면 그것만 먼저 알린다),
-    where는 틀린 곳의 자리 보기, more는 입력 오류 뒤에 더할 문장, also는 그 밖에 오류가 되는 것이다."""
+    """결과 절의 오류 항목. fields는 틀린 곳을 모아 알리는 그림 입력 인자(file_name도 그렇다 — scale은 틀리면 그것만 먼저, 선을
+    놓지 못한 문제는 필드가 다 맞을 때 알린다), where는 틀린 곳의 자리 보기, more는 입력 오류 뒤에 더할 문장, also는 그 밖에 오류가 되는 것이다."""
     others = either(["a diagram too large to render as PNG", "an unwritable folder", *also])
-    return (f"- Error: invalid {either([*fields, 'file_name'])} draws nothing; every problem comes back at once with its place, as in {where}. "
+    return (f"- Error: invalid {either([*fields, 'file_name'])} draws nothing; the problems found come back together with their places, as in {where}. "
             f"{f'{more} ' if more else ''}{sentence(others)} is an error too.")
 
 

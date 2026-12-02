@@ -230,7 +230,7 @@ def test_tips_send_from_outside_a_node_with_room_for_the_label():
     assert "so it is enough to keep the outside element far enough from the outermost node for that label" in D.NOTATION
     assert ("to the left or right, at least the width of the longest label line + 15px; above or below, at least the number of label lines × 15 + the "
             "width of the longest line ÷ 4 + 25px." in guide.LABEL_ROOM)
-    assert "a one-line «deploy» actually fits in the usual 80px across or 60px down" in D.NOTATION
+    assert "A one-line «deploy» actually fits in the usual 80px across or 60px down" in D.NOTATION
 
 
 def basic_gap(side):
@@ -358,7 +358,7 @@ def test_bend_from_above_does_not_reach_a_deeper_end():
     assert report([sender, *OUTER], [deploy("w", "Tomcat", via=tip_bend(OUTER, sender))]).passed
     r = report([sender, *OUTER], [deploy("w", "Svc", via=tip_bend(OUTER, sender))])
     assert ("line_through_name", ("w->Svc", "Tomcat")) in [(f.kind, f.elements) for f in r.failures]
-    assert "if it ends at a node directly inside the outermost node" in D.NOTATION
+    assert "if a line from outside ends at a node directly inside the outermost node" in D.NOTATION
     assert "If the line ends deeper, do not put the sending element above" in D.NOTATION
 
 

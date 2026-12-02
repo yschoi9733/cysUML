@@ -208,7 +208,7 @@ def test_label_from_outside_a_package_moves_off_its_border_at_the_basic_spacing(
     (r,) = d.layout.relations
     (label,) = r.labels
     assert (label.x, label.y) not in B.name_spots(r.points, label.lines)
-    assert guide.LABEL_ROOM in C.NOTATION and "across a package border (see Room for labels in elements)" in C.TIPS
+    assert guide.LABEL_ROOM in C.NOTATION and "across a package or node border (see Room for labels in elements)" in C.TIPS
     # 요령의 간격(아래면 줄 수 × 15 + 글자 폭 ÷ 4 + 25px)만큼 아래에 두어도 합격한다
     below = el("artifact", "order.jar", svc[0] + 10, pkg[3] + 15 + text_width("«manifest»") / 4 + 25)
     assert report([*elements, below], [rel("dependency", "order.jar", "OrderService", stereotype="manifest")]).passed

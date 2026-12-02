@@ -137,8 +137,9 @@ for components and artifacts drawn as icons (component_icon, artifact_icon).
 - Classes that realize a component (they may be inside a package): draw a realization from the class to the component, or a dependency \
 from the component to the class. The kinds of relation between classes are those of the class diagram, but association, aggregation and \
 composition default to navigable "none" here (it is "to" in a class diagram), so give navigable where you want an arrowhead.
-- Room for labels: the tool places the label of a line between an element inside a package and one outside («manifest» and so on) along \
-the line, clear of the border of the package, so keep the outside element far enough from the package for that label — {LABEL_ROOM}."""
+- Room for labels: the tool places the label of a line between an element inside a package or node and one outside («manifest» and so \
+on) along the line, clear of the border of that package or node, so keep the outside element far enough from that border for the label — \
+{LABEL_ROOM}."""
 
 TIPS = f"""Component diagram layout tips:
 - Put a ball close beside the component that provides it, on the side facing the sides that use it.
@@ -152,7 +153,7 @@ document-icon artifact away from its line.
 - Only one line, a horizontal one, fits on the left of a UML 1 component, so put what else connects to it above, below or on the right.
 - Keep the components of each package together, artifacts near the component they implement, and the classes that realize a \
 component below it.
-{spacing_tips(SPEC, "relation names and stereotypes", across="a package border")}"""
+{spacing_tips(SPEC, "relation names and stereotypes", across="a package or node border")}"""
 
 INTRO = f"""Draws a component diagram as a PNG and checks it. Draws \
 components, the artifacts that implement them, the classes that realize them and provided interface balls; packages and nodes can be \
