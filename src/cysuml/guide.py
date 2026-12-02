@@ -159,7 +159,7 @@ def _place_notes(spec: Spec) -> str:
         notes.append(f"\"shape left, top, width×height\" for {article(spec.words.noun)} with its name outside its shape (the place of the "
                      "shape alone, for bend points around it)")
     if kinds := _aiming(spec):
-        notes.append(f"\"aim point x, y\" for a kind whose lines aim away from the center of its shape ({_quoted(kinds)}; for bend points "
+        notes.append(f"\"aim point x, y\" for the kinds of {spec.words.noun} that lines do not aim at the center of ({_quoted(kinds)}; for bend points "
                      "above, below or beside that point)")
     return f"The result lists after the position: {', and '.join(notes)}." if notes else ""
 
@@ -292,7 +292,7 @@ def relation_fields(spec: Spec) -> str:
         if steered:
             lines.append(f"  - navigable: only for {_joined(t.label for t in steered)}. {arrows_at}")
     middle, other = ((f"the center of the {noun}", f"the center of the other {noun}") if box else
-                     (f"the center of the {noun} (or the point its kind's lines aim at, where one is described)",
+                     (f"the center of the {noun} (or the point lines aim at, where one is described for that kind of {noun})",
                       f"that point of the other {noun}"))
     arrows = any(t.navigable or t.start is ARROW_HEAD or t.end is ARROW_HEAD for t in types.values())  # 화살촉을 그리는 관계가 있는지
     fixed_ends = [t.label for t in types.values() if not t.reflexive]

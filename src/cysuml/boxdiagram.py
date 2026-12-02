@@ -803,6 +803,7 @@ class _Reader(Reader):
                 continue
             relations.append((path, r))
         notices = spec.rules.check(self, spec, read, relations)
+        assert spec.rules.gives_notices or not notices, "알림을 내는 규칙은 gives_notices를 켠다"
         return Diagram(spec, tuple(e for _, e in read), tuple(r for _, r in relations), tuple(notices))
 
 

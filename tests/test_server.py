@@ -175,6 +175,7 @@ def test_every_tool_reads_its_input_from_its_argument_descriptions():
     for name, tool in tools.items():
         _, note, rest = tool.description.split("\n\n", 2)
         assert note == guide.ARGS_NOTE and rest.startswith("Result\n"), name
+        assert "\nInput\n" not in tool.description, name
         assert set(tool.input_schema["properties"]) == {*ARGS[name], *guide.COMMON_ARGS}, name
         for key, text_ in {**ARGS[name], **guide.COMMON_ARGS}.items():
             assert arg(tool, key) == text_, (name, key)
@@ -691,7 +692,7 @@ def test_relation_fields_say_where_lines_start_for_each_tool():
     # 클래스도는 상자 가운데, 새 도구는 요소 종류에 따로 적은 점(패키지는 탭 오른쪽 몸통의 가운데)
     assert ("A line starts where the segment from the center of the box to the first bend point (without bend points, to the center of the "
             "other box) meets the side of the box." in server.CLASS_ARGS["relations"])
-    assert ("from the center of the element (or the point its kind's lines aim at, where one is described) to the first"
+    assert ("from the center of the element (or the point lines aim at, where one is described for that kind of element) to the first"
             in packagediagram.ARGS["relations"])
     elements = packagediagram.ARGS["elements"]
     assert "aims at the center of the body to the right of the tab" in elements
@@ -725,7 +726,7 @@ def test_new_tools_tell_what_the_result_adds_to_the_places_of_their_shapes():
             "and Shared trunk in relations).")
     assert guide.places_result(packagediagram.SPEC) == guide.PLACES_RESULT + "\n" + both
     via = ("The result lists after the position: " + SHAPE_PLACE + " (the place of the shape alone, for bend points around it), and "
-           '"aim point x, y" for a kind whose lines aim away from the center of its shape ("package", "component_icon"; for bend points '
+           '"aim point x, y" for the kinds of element that lines do not aim at the center of ("package", "component_icon"; for bend points '
            "above, below or beside that point).")
     assert via in packagediagram.ARGS["relations"]
     # 클래스도: 종류마다 향하는 점만 붙는다

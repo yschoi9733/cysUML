@@ -70,8 +70,8 @@ right and below, choose a side with no other element between the node border and
 {spacing_tips(SPEC, "relation names and stereotypes", across="a node border")}"""
 
 INTRO = f"""Draws a deployment diagram as a PNG and checks it. Shows which \
-software (components, artifacts) runs on which computer (node), with communication paths between nodes and «deploy» from outside a \
-node. Classes and packages can be mixed in, and components and artifacts drawn as icons. \
+software (components, artifacts) runs on which computer (node), by putting it inside nodes or drawing «deploy» from outside, with \
+communication paths between nodes. Classes and packages can be mixed in, and components and artifacts drawn as icons. \
 {drawn_as_given()}"""
 
 TOOL = box_tool(INTRO, SPEC, TIPS)
