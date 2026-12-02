@@ -45,9 +45,14 @@ def test_readme_carries_the_registry_name():
 
 
 def workflow_uv_commands(name):
-    """한 줄짜리 run:과 run: | 블록 안의 uv build·uv run 줄을 모두 모은다. 줄 끝 주석은 떼고 견준다."""
+    """줄 맨 앞(한 줄짜리 run: 값이나 run: | 블록의 줄)에 오는 uv build·uv run 명령을 모은다. 줄 끝 주석은 떼고 견준다.
+    다른 자리(다른 명령 뒤, 따옴표 안)에 있거나 여러 줄로 이은 uv 명령이 있으면 놓치지 않게 깨진다."""
     text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-    return sorted(re.findall(r"^[ \t]*(?:-[ \t]+)?(?:run:[ \t]+)?(uv (?:build|run)\b.*?)(?:[ \t]+#.*)?[ \t]*$", text, re.M))
+    commands = sorted(re.findall(r"^[ \t]*(?:-[ \t]+)?(?:run:[ \t]+)?(uv (?:build|run)\b.*?)(?:[ \t]+#.*)?[ \t]*$", text, re.M))
+    code = re.sub(r"(?m)^[ \t]*#.*$|[ \t]+#.*$", "", text)
+    assert len(re.findall(r"\buv (?:build|run)\b", code)) == len(commands) and not any(c.endswith("\\") for c in commands), \
+        f"{name}에 줄 맨 앞이 아닌 자리나 여러 줄로 이은 uv 명령이 있다 — 이 테스트의 읽는 법을 고친다"
+    return commands
 
 
 def test_test_workflow_runs_the_same_uv_commands_as_publish():
