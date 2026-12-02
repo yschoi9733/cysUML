@@ -46,11 +46,13 @@ def test_readme_carries_the_registry_name():
 
 def workflow_uv_commands(name):
     """줄 맨 앞(한 줄짜리 run: 값이나 run: | 블록의 줄)에 오는 uv build·uv run 명령을 모은다. 줄 끝 주석은 떼고 견준다.
-    다른 명령 뒤나 따옴표 안에 든 uv 명령, 줄 끝 \\로 이은 명령이 있으면 놓치지 않게 깨진다(접는 블록 >로 나눈 명령은 첫 줄만 본다)."""
+    다른 명령 뒤나 따옴표 안에 든 uv 명령, 앞뒤 줄과 \\로 이은 uv 명령이 있으면 놓치지 않게 깨진다(접는 블록 >로 나눈 명령은 첫 줄만 본다)."""
     text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
     commands = sorted(re.findall(r"^[ \t]*(?:-[ \t]+)?(?:run:[ \t]+)?(uv (?:build|run)\b.*?)(?:[ \t]+#.*)?[ \t]*$", text, re.M))
     code = re.sub(r"(?m)^[ \t]*#.*$|[ \t]+#.*$", "", text)
-    assert len(re.findall(r"\buv (?:build|run)\b", code)) == len(commands) and not any(c.endswith("\\") for c in commands), \
+    uv = r"\buv (?:build|run)\b"
+    joined = re.search(rf"\\[ \t]*\n[^\n]*{uv}", code) or any(c.endswith("\\") for c in commands)
+    assert len(re.findall(uv, code)) == len(commands) and not joined, \
         f"{name}에 줄 맨 앞이 아닌 자리나 여러 줄로 이은 uv 명령이 있다 — 이 테스트의 읽는 법을 고친다"
     return commands
 
@@ -59,4 +61,4 @@ def test_test_workflow_runs_the_same_uv_commands_as_publish():
     # PR CI와 태그를 단 뒤의 publish build job이 같은 uv 명령으로 빌드·테스트해야 한다 — 한쪽만 고치면 여기서 깨진다(setup-uv 설정·env는 견주지 않는다)
     publish = workflow_uv_commands("publish.yml")
     assert sum("pytest" in c for c in publish) == 2, "publish.yml에서 테스트 명령 둘을 찾지 못했다 — 이 테스트의 읽는 법을 고친다"
-    assert workflow_uv_commands("test.yml") == publish, "test.yml과 publish.yml의 uv 명령(빌드·테스트)을 같게 맞춘다"
+    assert workflow_uv_commands("test.yml") == publish, "test.yml과 publish.yml의 uv build·uv run 명령을 같게 맞춘다"
