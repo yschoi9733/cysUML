@@ -22,7 +22,8 @@ def test_server_json_versions_follow_pyproject():
 
 
 def test_readme_version_pins_follow_pyproject():
-    # README.md의 버전 고정 예시(uvx cysuml@<버전>, JSON args)는 그 판의 PyPI 페이지에 그대로 실려, 올린 뒤에는 고칠 수 없다
+    # README.md의 버전 고정 예시(uvx cysuml@<버전>, JSON args)는 그 판의 PyPI 페이지에 그대로 실려, 올린 뒤에는 고칠 수 없다.
+    # README.ko.md는 PyPI에 실리지 않지만, 버전을 올릴 때 옛 번호로 남지 않게 함께 본다
     for name in ("README.md", "README.ko.md"):
         pins = re.findall(r"\bcysuml@([0-9][0-9A-Za-z.+-]*[0-9A-Za-z]|[0-9])", (ROOT / name).read_text(encoding="utf-8"))
         assert pins, f"{name}에서 cysuml@<버전> 예시를 찾지 못했다 — 예시를 뺐으면 이 테스트도 고친다"

@@ -1262,7 +1262,8 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
     english = [n for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] if n not in korean]
     for path, needed in ((README, english), (README_KO, korean)):
         links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]
-        assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]  # PyPI에서 깨지지 않게
+        # README.md는 PyPI에도 실려 절대 주소라야 그림이 나온다. README.ko.md도 같은 꼴로 맞춘다
+        assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]
         names = [link.removeprefix(base) for link in links]
         missing = {f"{n}.png" for n in needed} - set(names)
         assert not missing, f"{path.name}에 빠진 그림: {sorted(missing)}"
@@ -1271,6 +1272,12 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
     expected = {f"{n}{ext}" for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] for ext in (".png", ".cysuml.json")}
     kept = {p.name for p in readme_images.IMAGES.iterdir() if not p.name.startswith(".")}
     assert kept == expected, f"docs/images/에 쓰지 않는 파일 {sorted(kept - expected)}, 빠진 파일 {sorted(expected - kept)}"
+
+
+def test_korean_readme_links_point_at_real_readme_headings():
+    headings = {h.lower().replace(" ", "-") for h in re.findall(r"^#+ (.+)$", README.read_text(encoding="utf-8"), re.M)}
+    anchors = set(re.findall(r"\]\(README\.md#([^)]+)\)", README_KO.read_text(encoding="utf-8")))
+    assert anchors <= headings, f"README.ko.md가 README.md에 없는 절을 가리킨다: {sorted(anchors - headings)}"
 
 
 def test_command_serves_over_stdio(tmp_path):
