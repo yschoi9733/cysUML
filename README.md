@@ -404,7 +404,8 @@ The full input format is in each tool's argument descriptions, which your client
 Four Claude models were given 26 diagrams of 7 kinds (2–36 elements) with every position removed, and each drew until
 the check passed (at most 10 draws). One run is one diagram drawn until it passes or stops. Sequence diagrams were left
 out, as cysUML lays them out itself. Effort was varied too: how much the model thinks before it answers, which Claude
-Code sets with `--effort` (not every client lets you set it).
+Code sets with `--effort` (not every client lets you set it). This was measured with cysUML 0.2.1 (`f2fb245`), when the
+tool descriptions and results were still in Korean.
 
 A draw counts as a pass only if it passes the check and still draws the diagram as given. 11 of the 606 draws that
 passed the check had changed the diagram instead, for example by removing every arrowhead with `navigable: none` or by
