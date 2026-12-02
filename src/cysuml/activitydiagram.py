@@ -13,7 +13,7 @@ from .boxcheck import NESTED_KINDS
 from .boxdiagram import ARROW_HEAD, ELEMENT_WORDS, Diagram, Drawing, RelationType, Spec
 from .canvas import SCALE
 from .flowshapes import ACTION, DIAMOND, DIAMOND_SIZE, FINAL, FINAL_POINT, START, START_POINT, ends_errors, parse_flow
-from .guide import arrow_bend, box_args, box_tool, spacing_tips
+from .guide import arrow_bend, box_args, box_tool, drawn_as_given, name_spot, spacing_tips
 
 FLOW = RelationType("flow", end=ARROW_HEAD)
 SHAPES = {"initial": START_POINT, "final": FINAL_POINT, "action": ACTION, "decision": DIAMOND, "merge": DIAMOND}
@@ -29,34 +29,38 @@ def render(data: Any, scale: float = SCALE) -> Drawing:
     return B.draw(parse(data), scale)
 
 
-TIPS = f"""액티비티도 배치 요령:
-- 시작 점을 위에 두고, 흐름이 위에서 아래로 흐르게 행동을 한 줄로 놓는다.
-- 결정 마름모에서 갈라지는 갈래는 행동을 옆으로 벌려 놓고, 합류 마름모를 갈래 아래 가운데에 두어 다시 모은다. 갈래로 가는 흐름은 \
-마름모 왼쪽·오른쪽 꼭짓점에서 나가 갈래 행동 위에서 꺾어 내려가게, 갈래에서 합류로 오는 흐름은 갈래 행동 아래에서 꺾어 합류 \
-마름모의 왼쪽·오른쪽 꼭짓점으로 들어오게 꺾는 점(via)을 하나씩 준다(가로·세로 선은 마름모 꼭짓점에 닿는다).
-- 결정에서 나가는 흐름에는 name에 "[조건]"을 쓴다.
-- 되돌아가는 흐름(반복)은 꺾는 점(via)으로 행동들 바깥을 돌게 한다 — 곧게 그으면 가는 흐름과 포개지거나 다른 행동을 지난다.
-{spacing_tips(SPEC, "흐름")}"""
+TIPS = f"""Activity diagram layout tips:
+- Put the initial point at the top and line up the actions so that the flow runs from top to bottom.
+- For branches off a decision diamond, spread the actions sideways, and put the merge diamond at the middle below the branches to join \
+them again. Give each flow one bend point (via): a flow to a branch leaves the left or right corner of the diamond and turns down above \
+the action of the branch, and a flow from a branch to the merge turns below the action of the branch and enters the left or right corner \
+of the merge diamond (horizontal and vertical lines meet the corners of a diamond).
+- Write "[condition]" as the name of a flow out of a decision.
+- Take a flow that goes back (a loop) around the outside of the actions with bend points (via) — drawn straight, it overlaps the flow \
+going forward or passes through another action.
+{spacing_tips(SPEC, "flow text")}"""
 
-INTRO = """액티비티도를 그려 PNG와 입력 파일로 저장하고, 검사 결과와 그림을 함께 돌려준다. 시작·끝 점, 행동, 결정·합류 마름모를 흐름으로 \
-잇는다. 요소는 준 왼쪽 위(left·top) 그대로, 흐름은 준 꺾는 점(via)을 따라 그리고, 요소 크기·선 끝·흐름 글자 자리만 도구가 정한다. \
-좌표는 px이고 y는 아래로 커진다."""
+INTRO = f"""Draws an activity diagram as a PNG and checks it. Connects initial \
+and final points, actions, and decision and merge diamonds with flows. {drawn_as_given(lines="flows", label="flow text")}"""
 
-ELEMENTS = f"""- elements: 요소 목록(하나 이상).
-  - kind(필수): "initial"(시작 점 — 검게 칠한 원), "final"(끝 점 — 과녁 모양), "action"(행동 — 둥근 모서리 상자), \
-"decision"(결정 — 마름모), "merge"(합류 — 마름모).
-  - name·id: "공용 입력(열쇠·이름)" 절. 행동은 name(필수)을 쓴다. 시작·끝 점과 마름모는 이름이 없어 name 대신 id(필수)를 준다.
-  - left·top(필수): 자리의 왼쪽 위.
-  - width·height: 행동 자리의 최소 크기. 글자가 더 길면 그만큼 늘어난다. 시작 점(지름 {START}px)·끝 점(지름 {FINAL}px)·마름모\
-({DIAMOND_SIZE}×{DIAMOND_SIZE}px)는 크기가 정해져 있다."""
+ELEMENTS = f"""- elements: list of elements (at least one).
+  - kind (required): "initial" (initial point — a filled black circle), "final" (final point — a bull's-eye), "action" (action — a box \
+with rounded corners), "decision" (decision — a diamond), "merge" (merge — a diamond).
+  - name, id: see "Common input (keys and names)". An action takes a name (required). Initial and final points and diamonds have no \
+name, so give an id (required) instead.
+  - left, top (required): top-left corner of the position.
+  - width, height: minimum size of the position of an action. Longer text makes it larger. Initial points ({START}px across), final \
+points ({FINAL}px across) and diamonds ({DIAMOND_SIZE}×{DIAMOND_SIZE}px) have a fixed size."""
 
-RELATION_FIELDS = f"""- relations: 흐름 목록(없어도 된다).
-  - kind: "flow". 관계 종류가 하나뿐이라 빼도 된다.
-  - from·to(필수): 요소 열쇠. 화살촉은 늘 to 쪽에 붙는다. 시작 점은 from에만, 끝 점은 to에만 쓴다.
-  - name: 흐름 글자. 받은 그대로 쓴다 — 결정에서 나가는 흐름의 조건은 "[재고 있음]"처럼 대괄호까지 쓴다(도구가 씌우지 않는다). \
-길면 줄마다 문자열인 목록으로 나눈다. stereotype: elements 인자 설명의 "공용 입력(열쇠·이름)" 절.
-  - via: 꺾는 점 [[x, y], …]. 선은 요소 가운데에서 첫 꺾는 점(없으면 상대 요소 가운데)으로 가는 선이 요소 테두리와 만나는 곳에서 \
-시작한다. 같은 요소로 돌아오는 흐름은 꺾는 점이 둘 이상 있어야 한다. {arrow_bend(SPEC.words)}"""
+RELATION_FIELDS = f"""- relations: list of flows (optional).
+  - kind: "flow" (the only kind, so it can be left out).
+  - from, to (required): element keys. The arrowhead is always at to. An initial point is only used as from, a final point only as to.
+  - name: flow text, drawn as given — write the condition of a flow out of a decision with its brackets, as in "[in stock]" (the tool \
+does not add them). Split long text into a list with a string per line. {name_spot(SPEC.words)} stereotype: see "Common input (keys and \
+names)" in elements.
+  - via: bend points [[x, y], …]. A line starts where the segment from the center of the element to the first bend point (without bend \
+points, to the center of the other element) meets the border of the element. A flow back to the same element needs at least two bend \
+points. {arrow_bend(SPEC.words)}"""
 
 TOOL = box_tool(INTRO, SPEC, TIPS, kinds=KINDS, errors=ends_errors(SPEC))
 ARGS = box_args(SPEC, ELEMENTS, RELATION_FIELDS)

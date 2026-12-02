@@ -146,4 +146,4 @@ def test_tool_description_uses_the_shared_pieces_and_names_only_its_failure_kind
     assert not any(n in whole for n in guide.kind_names(K.NESTED_KINDS))
     for kind in A.SHAPES:
         assert f'"{kind}"' in A.ARGS["elements"]
-    assert '"flow". 관계 종류가 하나뿐이라 빼도 된다' in A.ARGS["relations"]
+    assert '"flow" (the only kind, so it can be left out).' in A.ARGS["relations"]

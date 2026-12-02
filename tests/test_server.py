@@ -107,13 +107,15 @@ PLACED_TOOLS = {  # AI가 배치하는 도구 → 그 도구 설명에 있어야
 
 TRUNK_TOOLS = [n for n, (_, _, spec) in PLACED_TOOLS.items() if any(t.trunk for t in spec.relations.values())]
 BOX_TOOLS = {  # 상자 그림 도구 → 그림 모듈, relations 인자 설명 첫 줄의 말, 선 글자 이름(요령 끝 항목), 혼자 그릴 요소 종류
-    "draw_package_diagram": (packagediagram, "관계", "관계 이름·스테레오타입", "class"),
-    "draw_component_diagram": (componentdiagram, "관계", "관계 이름·스테레오타입", "component"),
-    "draw_deployment_diagram": (deploymentdiagram, "관계", "관계 이름·스테레오타입", "node"),
-    "draw_use_case_diagram": (usecasediagram, "관계", "관계 이름·스테레오타입", "use_case"),
-    "draw_state_diagram": (statediagram, "전이", "전이", "state"),
-    "draw_activity_diagram": (activitydiagram, "흐름", "흐름", "action"),
+    "draw_package_diagram": (packagediagram, "relations", "relation names and stereotypes", "class"),
+    "draw_component_diagram": (componentdiagram, "relations", "relation names and stereotypes", "component"),
+    "draw_deployment_diagram": (deploymentdiagram, "relations", "relation names and stereotypes", "node"),
+    "draw_use_case_diagram": (usecasediagram, "relations", "relation names and stereotypes", "use_case"),
+    "draw_state_diagram": (statediagram, "transitions", "transition text", "state"),
+    "draw_activity_diagram": (activitydiagram, "flows", "flow text", "action"),
 }
+ACROSS = {"draw_component_diagram": "a package border",  # 안팎을 잇는 선의 글자 간격을 표기 절에 적은 도구 → 요령이 부르는 테두리
+          "draw_deployment_diagram": "a node border"}
 ARGS = {  # 도구 → 그림 입력 인자 설명(인자 이름 → 글). file_name·out_dir·scale은 모든 도구가 guide.COMMON_ARGS를 쓴다
     "draw_class_diagram": server.CLASS_ARGS,
     **{name: module.ARGS for name, (module, *_) in BOX_TOOLS.items()},
@@ -172,8 +174,7 @@ def test_every_tool_reads_its_input_from_its_argument_descriptions():
     assert set(ARGS) == set(tools)
     for name, tool in tools.items():
         _, note, rest = tool.description.split("\n\n", 2)
-        assert note == guide.ARGS_NOTE and rest.startswith("결과\n"), name
-        assert "\n입력\n" not in tool.description, name
+        assert note == guide.ARGS_NOTE and rest.startswith("Result\n"), name
         assert set(tool.input_schema["properties"]) == {*ARGS[name], *guide.COMMON_ARGS}, name
         for key, text_ in {**ARGS[name], **guide.COMMON_ARGS}.items():
             assert arg(tool, key) == text_, (name, key)
@@ -189,13 +190,13 @@ def test_each_tool_carries_its_flow_and_tips_and_the_instructions_carry_the_flow
         assert guide.flow(kinds, spec.words) in tool and tips in tool
         if name in TRUNK_TOOLS:  # 공유 줄기 안내가 든 관계 필드가 그 도구의 relations 인자 설명에 그대로 들어간다
             assert guide.relation_fields(spec) in arg(tools[name], "relations")
-        assert server.SEQUENCE_FLOW not in tool and guide.PLACED_FLOW not in seq_tool
+        assert server.SEQUENCE_FLOW not in tool and "repeat until the check passes" not in seq_tool
         assert tips not in instructions
         assert tips not in seq_tool
     assert server.SEQUENCE_FLOW in seq_tool
     for part in (guide.flow(), server.SEQUENCE_FLOW, *tools):
         assert part in instructions
-    assert "불합격(" not in instructions  # 불합격 목록은 도구 설명에만 둔다
+    assert "kinds of failure (" not in instructions  # 불합격 목록은 도구 설명에만 둔다
 
 
 def test_each_placed_tool_says_how_far_to_bend_beside_an_arrowhead():
@@ -210,13 +211,13 @@ def test_sequence_description_names_every_field_kind_and_limit_the_reader_takes(
     S = sequencediagram
     fields = "\n".join(server.SEQUENCE_ARGS.values())  # 필드는 인자 설명에 있다
     names = (S.DIAGRAM_FIELDS + S.PARTICIPANT_FIELDS + S.MESSAGE_FIELDS + S.ALL_FRAME_FIELDS + S.BRANCH_FIELDS)
-    for name in names:  # 필드는 "name(필수)"·"kind:"·"from·to"처럼 바로 뒤에 괄호·쌍점·가운뎃점이 붙어 나온다
-        assert re.search(rf"(?<![A-Za-z_]){name}[(:·]", fields), name
+    for name in names:  # 필드는 "- kind:"·"name (required)"처럼 바로 뒤에 쌍점·괄호가, "from, to (required):"처럼 쉼표로 이은 필드 뒤에 온다
+        assert re.search(rf"(?:- |, |: ){name}(?:, [a-z]+)*(?: \(required|:|, condition)", fields), name
     for kind in S.PARTICIPANT_KINDS + S.MESSAGE_KINDS + S.FRAME_KINDS:
         assert f'"{kind}"' in fields, kind
     for limit in (S.MAX_PARTICIPANTS, S.MAX_MESSAGES, S.MAX_FRAMES, S.MAX_NOTES):
-        assert f"{limit}개까지" in fields
-    assert "반환(reply)은 나를 부른 쪽으로 보낸다" in server.SEQUENCE_ARGS["messages"]
+        assert f"up to {limit})" in fields
+    assert "Send a reply to the side that called" in server.SEQUENCE_ARGS["messages"]
 
 
 def test_description_names_the_failure_kinds_of_each_tool_in_check_order():
@@ -224,13 +225,15 @@ def test_description_names_the_failure_kinds_of_each_tool_in_check_order():
     assert set(classcheck.KINDS) == set(boxcheck.KINDS) - set(boxcheck.NESTED_KINDS)
     # 클래스도 도구는 요소를 상자, 테두리를 변이라고 부른다(그 도구의 입력·결과·검사 글과 같은 말)
     class_names = guide.kind_names(classcheck.KINDS, boxdiagram.BOX_WORDS)
-    assert ", ".join(class_names) + "." in server.CLASS_TOOL
-    assert {"상자끼리 겹치거나 붙음", "선이 끝 상자 변에 붙어 감", "선 끝 모양이 그 선의 다른 끝 상자 변에 붙음",
-            "선 끝 모양이 그 끝의 상자 안으로 들어감"} <= set(class_names)
-    assert not any("요소" in n or "테두리" in n for n in class_names)
+    assert f"{len(class_names)} kinds of failure (not fit for a document): {'; '.join(class_names)}." in server.CLASS_TOOL
+    assert {"boxes overlapping or touching", "a line along the side of its end box",
+            "an end shape touching the side of the box at the line's other end", "an end shape inside the box at its end"} <= set(class_names)
+    assert not any("element" in n or "border" in n for n in class_names)
     class_all = "\n".join([server.CLASS_TOOL, *server.CLASS_ARGS.values()])  # "없다"는 인자 설명까지 함께 본다
     assert not any(n in class_all for n in guide.kind_names(boxcheck.NESTED_KINDS, boxdiagram.BOX_WORDS))
-    assert ", ".join(guide.KIND_NAMES.values()) + "." in packagediagram.TOOL
+    names = guide.kind_names(boxcheck.KINDS)
+    assert f"{len(names)} kinds of failure (not fit for a document): {'; '.join(names)}." in packagediagram.TOOL
+    assert "a line through a part of its end element outside the body (such as a name area) or through the name area of an element holding its end" in names
 
 
 def test_relation_fields_follow_the_relation_kinds_a_tool_takes():
@@ -238,14 +241,15 @@ def test_relation_fields_follow_the_relation_kinds_a_tool_takes():
     kinds = ("association", "dependency", "generalization")
     spec = boxdiagram.Spec(classdiagram.CLASS_SHAPES, {k: classdiagram.RELATIONS[k] for k in kinds}, navigable="none")
     text = guide.relation_fields(spec)
-    assert '  - kind(필수): "association"·"dependency"·"generalization".' in text
-    assert "dependency·generalization는 from이 의존하는 쪽·자식이고 arrowhead·triangle가 to 쪽에 붙는다." in text and "diamond" not in text
-    assert 'association만 쓴다. navigable은 화살촉을 둘 쪽 "to"·"from"·"both"·"none"(기본)이다.' in text
+    assert '  - kind (required): "association", "dependency", "generalization".' in text
+    assert ("dependency — from is the dependent side, an arrowhead at to; generalization — from is the child, a triangle at to." in text
+            and "diamond" not in text)
+    assert 'only for association. navigable is the end with an arrowhead: "to", "from", "both" or "none" (default).' in text
     # 공유 줄기는 받는 관계 종류(상속)만 적고(종류가 하나면 두 줄기를 나누는 법은 없다), 받는 관계가 없는 도구에는 넣지 않는다
-    assert "  - 공유 줄기: 같은 부모(to)로 가는 generalization끼리는 여러 선을" in text and "realization" not in text
-    assert "함께 오면" not in text
+    assert "  - Shared trunk: several generalization lines to the same parent (to) may merge" in text and "realization" not in text
+    assert "aim point per kind" not in text
     plain = boxdiagram.Spec(classdiagram.CLASS_SHAPES, {k: classdiagram.RELATIONS[k] for k in kinds[:2]}, navigable="none")
-    assert "공유 줄기" not in guide.relation_fields(plain)
+    assert "Shared trunk" not in guide.relation_fields(plain)
 
 
 def test_box_tools_are_registered_from_their_module():
@@ -260,8 +264,8 @@ def test_box_tools_are_registered_from_their_module():
         assert schema["title"] == f"{name}Arguments"
         assert arg(tool, "elements") == module.ARGS["elements"] and arg(tool, "relations") == module.ARGS["relations"], name
         assert set(module.ARGS) == {"elements", "relations"}
-        assert module.ARGS["elements"].startswith("- elements: 요소 목록(하나 이상).")
-        assert module.ARGS["relations"].startswith(f"- relations: {word} 목록(없어도 된다).\n")
+        assert module.ARGS["elements"].startswith("- elements: list of elements (at least one).")
+        assert module.ARGS["relations"].startswith(f"- relations: list of {word} (optional).\n")
         assert schema["properties"]["relations"]["default"] is None and schema["properties"]["scale"]["default"] == SCALE
         assert module.SPEC.list_field == "elements"
 
@@ -284,38 +288,37 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
         tool, spec, elements = module.TOOL, module.SPEC, module.ARGS["elements"]
         holds = any(s.holds for s in spec.shapes.values())
         # 도구 설명은 소개, 인자 설명을 가리키는 줄, 결과로 시작해 배치 요령으로 끝난다
-        assert tool.startswith(f"{module.INTRO}\n\n{guide.ARGS_NOTE}\n\n결과\n") and tool.endswith("\n\n" + module.TIPS), name
+        assert tool.startswith(f"{module.INTRO}\n\n{guide.ARGS_NOTE}\n\nResult\n") and tool.endswith("\n\n" + module.TIPS), name
         for part in (guide.places_result(spec), guide.IMAGE_RESULT):
             assert tool.count(part) == 1, name
         # 공용 입력·중첩·표기 절은 요소 목록 인자 설명 끝에 이 순서로, 빈 줄 하나씩 띄워 붙는다
-        sections = [guide.NEW_INPUT] + ([guide.NESTING] if holds else []) + ([module.NOTATION] if module is deploymentdiagram else [])
+        sections = [guide.NEW_INPUT] + ([guide.NESTING] if holds else []) + ([module.NOTATION] if name in ACROSS else [])
         assert elements.endswith("\n\n" + "\n\n".join(sections)) and elements.count(guide.NEW_INPUT) == 1, name
         assert guide.NEW_INPUT not in tool and guide.NESTING not in tool and guide.NEW_INPUT not in module.ARGS["relations"], name
-        # 중첩 절과 "안의 요소"는 안에 요소를 두는 모양이 있는 도구에만(액티비티도는 없다)
+        # 중첩 절과 "inner elements"는 안에 요소를 두는 모양이 있는 도구에만(액티비티도는 없다)
         assert (guide.NESTING in elements) == holds == (name != "draw_activity_diagram"), name
-        assert module.TIPS.endswith("\n" + guide.spacing_tips(spec, label))
-        assert ("글자와 안의 요소에 맞춰" in module.TIPS) == holds
-        # 따로 모아 알리는 오류는 시작·끝 점이 있는 그림(상태도·액티비티도)만, 표기 절은 배치도만 넣는다
+        assert module.TIPS.endswith("\n" + guide.spacing_tips(spec, label, across=ACROSS.get(name, "")))
+        assert ("to fit their text and inner elements" in module.TIPS) == holds
+        # 안팎을 잇는 선의 글자 간격은 표기 절에 적고, 요령은 그 절을 가리킨다
+        assert (guide.LABEL_ROOM in elements) == ("(see Room for labels in elements)" in module.TIPS) == (name in ACROSS), name
+        assert ("\n- Room for labels: " in elements) == (name in ACROSS), name
+        # 따로 모아 알리는 오류는 시작·끝 점이 있는 그림(상태도·액티비티도)만 넣는다
         more = flowshapes.ends_errors(spec) + " " if module in (statediagram, activitydiagram) else ""
-        assert ("따로 모아 알린다" in tool) == bool(more), name
-        assert ("배치도(deployment diagram) 표기:" in "\n".join([tool, *module.ARGS.values()])) == (module is deploymentdiagram)
-        assert (f"\n- elements·relations·file_name이 틀리면 그리지 않고 틀린 곳을 elements[0].left 꼴 자리와 함께 모두 모아 오류로 "
-                f"돌려준다. {more}그림이 너무 커서") in tool
-    assert "시작 점으로 들어오거나 끝 점에서 나가는 transition는 " in statediagram.TOOL
-    assert "시작 점으로 들어오거나 끝 점에서 나가는 flow는 " in activitydiagram.TOOL
+        assert ("is reported separately" in tool) == bool(more), name
+        assert (f"\n- Error: invalid input draws nothing; every problem comes back at once with its place, as in elements[0].left. "
+                f"{more}A diagram too large") in tool
+    assert "A transition into an initial point or out of a final point is " in statediagram.TOOL
+    assert "A flow into an initial point or out of a final point is " in activitydiagram.TOOL
+    assert deploymentdiagram.NOTATION.startswith("Deployment diagram notation:\n")
+    assert componentdiagram.NOTATION.startswith("Component diagram notation:\n")
 
 
 def test_closing_tips_of_every_placed_tool_say_the_next_input():
-    # "배치"는 배치도(deployment diagram)와 헷갈리므로 요령 끝은 "다음 입력에 쓴다"로 맞춘다
-    instructions, tools, _ = run(server.mcp)
     for name, (tips, _, spec) in PLACED_TOOLS.items():
-        noun = spec.words.noun
-        assert tips.endswith(f'그린 크기는 결과의 "{spec.words.places}"에서 보고 다음 입력에 쓴다.'), name
-    for text_ in (instructions, *(whole(t) for t in tools.values())):
-        assert "다음 배치에" not in text_
-    assert server.CLASS_TIPS.endswith("\n" + guide.spacing_tips(classdiagram.SPEC, "관계 이름·다중도",
-                                                                f"(폭은 {classdiagram.MIN_WIDTH}px 이상)"))
-    assert "(폭은 90px 이상)" in server.CLASS_TIPS
+        assert tips.endswith(f'Read the drawn sizes from "{spec.words.places}" in the result and use them in the next input.'), name
+    assert server.CLASS_TIPS.endswith("\n" + guide.spacing_tips(classdiagram.SPEC, "relation names and multiplicities",
+                                                                f" (at least {classdiagram.MIN_WIDTH}px wide)"))
+    assert "(at least 90px wide)" in server.CLASS_TIPS
 
 
 def test_tools_with_trunk_relations():
@@ -330,64 +333,66 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
     trunks = [t for t in spec.relations.values() if t.trunk]
     assert trunks
     text = guide.relation_fields(spec)
-    noun, edge = guide.ko(spec.words.noun), spec.words.edge
+    noun, nouns = spec.words.noun, spec.words.nouns
     outside = any(s.outside_name for s in spec.shapes.values())
-    edges = "(모양 자리가 덧붙어 있으면 모양 자리의 변)" if outside else ""
-    pairs = ", ".join(f"{t.label}끼리" for t in trunks)  # 클래스도·패키지도는 "상속끼리, 실체화끼리", 유즈케이스도는 "일반화끼리"
-    for phrase in (f"  - 공유 줄기: 같은 부모(to)로 가는 {pairs}는 여러 선을 한 줄기로 모아 triangle 하나를 함께 쓰게 "
-                   "그려도 된다. triangle가 정확히 같은 자리에 그려지면 그 선들이 포개져도 불합격이 아니다",
-                   "부모를 위에, 자식들을 그 아래 한 줄에 두고", " 이렇게 준다:\n    - 가운데 x·y:",
-                   f'    - 가운데 x·y: 결과의 "{spec.words.places}"에서 {noun} 자리의 왼 + 폭/2, 위 + 높이/2',
-                   f"    - 줄기 높이 y는 부모 {noun}의 아래 {edge}",
-                   f"자식 {noun}들의 위 {edge}{edges} 사이 가운데쯤에 정한다",
-                   f"부모 아래 {edge}에서 triangle 길이 {boxdiagram.TRIANGLE[0]}px보다 가까우면 입력 오류다",
-                   "    - 자식(from)마다 via에 [자식 가운데 x, y]와 [부모 가운데 x, y] 두 점을 준다",
-                   "자식 가운데 x가 부모 가운데 x와 같으면 두 점이 같아지니 [부모 가운데 x, y] 하나만 준다"):
+    edges = " (of the shape place if one is listed)" if outside else ""
+    same = " or ".join(f"{t.label} lines" for t in trunks)  # 유즈케이스도는 일반화 하나뿐이다
+    for phrase in (f"  - Shared trunk: several {same} to the same parent (to) may merge into one trunk that shares one triangle. Lines whose "
+                   "triangles are drawn at exactly the same spot may overlap without failing",
+                   "Put the parent on top and the children in one row below it", " and give:\n    - Center x, y:",
+                   f'    - Center x, y: left + width/2, top + height/2 of the {noun} in "{spec.words.places}" in the result',
+                   "    - Trunk height y: about halfway between the bottom edge of the parent and the top edges of the children" + edges + ". ",
+                   f"Closer than {boxdiagram.TRIANGLE[0]}px, the length of the triangle, to the bottom edge of the parent is an input error.",
+                   "    - For each child (from), two points in via: [child center x, trunk height y] and [parent center x, trunk height y].",
+                   "If the child center x equals the parent center x, the two points would be the same, so give only [parent center x, "
+                   "trunk height y]."):
         assert phrase in text, phrase
     half, narrow = boxdiagram.AIM_SPLIT // 2, boxdiagram.AIM_EDGE
-    to = "으로" if edge == "변" else "로"
-    within = ", 모양 자리가 덧붙어 있으면 모양 자리로" if outside else ""
-    away = f"(부모의 모양 밖 이름이 오른쪽에 있으면 처음부터 다음 문장의 왼쪽 x2로 왼쪽 {edge}에 들인다)" if outside else ""
-    split = guide.TRUNK_SPLIT
-    two = (f"    - 같은 부모로 generalization·realization가 함께 오면 종류마다 향하는 점이 정해진다 — generalization는 가운데에서 왼쪽으로 {half}px, realization는 "
-           f'오른쪽으로 {half}px이고, 결과의 그 부모 자리 뒤에 "generalization aim point x, y, realization aim point x, y"로 덧붙는다(덧붙은 값을 '
-           "그대로 쓴다).",
-           f"generalization 선은 generalization aim point, realization 선은 realization aim point 바로 아래(x가 같게 — {boxdiagram.AIM_EPS}px 안이면 그 점에 "
-           "맞춘다)에 마지막 꺾는 점을 두면 그 점을 향해 곧게 들어가 두 종류의 triangle가 나란히 놓인다.",
-           "꺾는 점 없이 곧게 잇는 선은 자식 가운데가 그 점 바로 아래면 그 점을 향하고, 그 밖의 선은 그대로 가운데를 향한다.",
-           "그러니 위 두 점의 [부모 가운데 x, y] 대신 generalization 자식은 [generalization aim point의 x, 줄기 높이 y]를, realization 자식은 [realization aim point"
-           "의 x, 줄기 높이 y]를 주어 종류마다 줄기를 따로 모은다(자식 가운데 x가 그 점의 x와 같으면 그 점 하나만 주거나 꺾는 점 "
-           "없이 곧게 잇는다).",
-           f"    - generalization 자식의 가운데 x가 모두 realization aim point과 realization 자식들보다 {guide.TRUNK_CLEAR}px 이상 왼쪽에 있고, realization "
-           f"자식의 가운데 x가 모두 generalization aim point보다 {guide.TRUNK_CLEAR}px 이상 오른쪽에 있으면 두 가로 줄기가 떨어지니 같은 높이 "
-           "y에 둔다.",
-           f"아니면 같은 높이에서 두 가로 줄기가 포개지거나 한 줄로 이어져 보이니, 한 종류의 줄기를 y + {split}(자식 쪽)에 둔다. "
-           f"그때 위 줄기 종류의 자식 가운데 x가 다른 종류의 향하는 점 x에서 {guide.TRUNK_NEAR}px 안이면 세로 줄끼리 포개지니 그 자식을 "
-           "옮긴다.",
-           f"    - 종류마다 향하는 점이 있으면 줄기 높이 y(두 높이면 위 줄기)를 부모 아래 {edge}에서 "
-           f"{boxdiagram.TRIANGLE[0] + guide.TRUNK_CLEAR}px(triangle 길이 + {guide.TRUNK_CLEAR}) 이상 떼어 다른 종류의 triangle 밑을 "
-           "지나지 않게 한다.",
-           f"줄기를 y와 y + {split} 두 높이에 둘 때는(위 항목과 아래 좁은 부모 항목) 아래 줄기를 자식 {noun}들의 위 {edge}보다 "
-           f"{guide.TRUNK_CLEAR}px 이상 위에 둔다 — 부모와 자식 사이를 {guide.TRUNK_ROOM}px 이상 띄우고 y를 부모와 자식 사이 "
-           "한가운데에 두면 다 맞는다.",
-           f"    - 결과의 부모 자리 뒤에 종류마다 향하는 점이 덧붙지 않으면(부모 아래 {edge}" + ("이" if edge == "변" else "가")
-           + f" {narrow}px보다 좁아 triangle 둘이 나란히 들지 않을 때 등) 한 종류만 위대로 아래 {edge} 가운데에 모으고, 다른 종류는 "
-           f"옆 {edge}{to} 들인다.",
-           f"세로 줄 x2 = 부모 오른쪽 {edge}의 x(왼 + 폭{within}) + {guide.TRUNK_SIDE}로 정하고, 그 종류의 자식마다 via에 [자식 "
-           f"가운데 x, y + {split}], [x2, y + {split}], [x2, 부모 가운데 y] 세 점을 준다(자식 가운데 x가 x2와 같으면 [x2, 부모 "
-           f"가운데 y] 하나만){away}.",
-           f"x2 줄(y + {split}에서 부모 가운데 y까지)에 다른 {noun}가 걸리거나, 부모 "
-           f"오른쪽 {edge}에 다른 선이 닿거나, 아래 {edge}{to} 가는 자식의 가운데 x가 x2에서 {guide.TRUNK_NEAR}px 안이면 거울처럼 "
-           f"x2 = 부모 왼쪽 {edge}의 x(왼{within}) − {guide.TRUNK_SIDE}로 두어 왼쪽 {edge}{to} 들인다. 양쪽 다 막히면 걸린 "
-           f"{noun}를 옮기거나 자식 순서를 바꾼다.")
+    within = ", of the shape place if one is listed" if outside else ""
+    away = (" (if the outside name of the parent is on its right, use the left x2 of the next sentence from the start and come in through "
+            "the left side)" if outside else "")
+    split, clear, near = guide.TRUNK_SPLIT, guide.TRUNK_CLEAR, guide.TRUNK_NEAR
+    two = (f"    - When both generalization and realization lines go to one parent, each kind gets its own aim point — generalization "
+           f"{half}px left of the center, realization {half}px right of it — listed after the position of that parent in the result as "
+           '"generalization aim point x, y, realization aim point x, y" (use the listed values).',
+           "A generalization line whose last bend point is directly below the generalization aim point, or a realization line whose last "
+           f"bend point is directly below the realization aim point (same x — within {boxdiagram.AIM_EPS}px it is aligned to that point), "
+           "goes straight to it, so the two triangles sit side by side.",
+           "A line without bend points aims at the point of its kind if the center of the child is directly below it; any other line still "
+           "aims at the center.",
+           "So instead of [parent center x, trunk height y] above, give generalization children [generalization aim point x, trunk height y] "
+           "and realization children [realization aim point x, trunk height y], which gathers a trunk per kind (if the child center x equals "
+           "that x, give only that point or draw straight without bend points).",
+           f"    - If the center x of every generalization child is at least {clear}px left of the realization aim point and of every "
+           f"realization child, and the center x of every realization child is at least {clear}px right of the generalization aim point, the "
+           "two horizontal trunks stay apart, so put both at the same height y.",
+           f"Otherwise they would overlap or look like one line, so put the trunk of one kind at y + {split} (toward the children). Then move "
+           f"any child of the upper-trunk kind whose center x is within {near}px of the aim point x of the other kind, or their vertical "
+           "lines overlap.",
+           "    - With an aim point per kind, keep the trunk height y (of two heights, the upper one) at least "
+           f"{boxdiagram.TRIANGLE[0] + clear}px (triangle length + {clear}) from the bottom edge of the parent so that it does not pass under "
+           "the triangle of the other kind.",
+           f"With trunks at y and y + {split} (in the item above and in the narrow-parent item below), keep the lower one at least {clear}px "
+           f"above the top edges of the child {nouns} — leaving {guide.TRUNK_ROOM}px or more between parent and children with y exactly "
+           "halfway satisfies all of this.",
+           f"    - If the result lists no aim point per kind for the parent (when its bottom edge is narrower than {narrow}px, so two triangles "
+           "do not fit side by side, and so on), gather only one kind at the middle of the bottom edge as above and bring the other in "
+           "through a side.",
+           f"Set the vertical line x2 = x of the right side of the parent (left + width{within}) + {guide.TRUNK_SIDE}, and give each child of "
+           f"that kind three points in via: [child center x, y + {split}], [x2, y + {split}], [x2, parent center y] (only [x2, parent center "
+           f"y] if the child center x equals x2){away}.",
+           f"If another {noun} is in the way of the x2 line (from y + {split} to parent center y), another line meets the right side of the "
+           f"parent, or the center x of a child going to the bottom edge is within {near}px of x2, mirror it: x2 = x of the left side of the "
+           f"parent (left{within}) − {guide.TRUNK_SIDE}, coming in through the left side. If both sides are blocked, move the {noun} in the "
+           "way or change the order of the children.")
     for phrase in two:  # 줄기 종류가 하나인 도구(유즈케이스도)에는 종류마다 향하는 점이 없다
         assert (phrase in text) == (len(trunks) > 1), phrase
     # 가운데는 그 도구의 결과에 덧붙는 것으로 셈한다 — 패키지를 받는 도구는 향하는 점, 모양 밖 이름이 있는 도구(유즈케이스도의
     # 액터·컴포넌트도의 막대사탕)는 모양 자리
     aims = any(boxdiagram.aims_off_center(s) for s in spec.shapes.values())
-    assert ('관계 이름이 붙지 않은 "aim point x, y"가 덧붙어 있으면 그 점을 쓴다' in text) == aims == ("package" in spec.shapes)
-    assert ("모양 자리가 덧붙어 있으면 모양 자리로 셈한다" in text) == outside
-    assert ('모양 밖 이름은 name_side "left"·"right"로 옆에 쓴다 — 위·아래면 줄기가 이름을 지난다' in text) == outside
+    assert ('If an "aim point x, y" without a relation name is listed, use that point' in text) == aims == ("package" in spec.shapes)
+    assert ("(of the shape place if one is listed, rounded down from half pixels)" in text) == outside
+    assert ('(outside names at the side, name_side "left" or "right" — above or below, the trunk would pass through them)' in text) == outside
 
 
 def test_trunk_numbers_fit_together():
@@ -677,49 +682,65 @@ def test_result_adds_the_point_each_kind_aims_at_after_the_place(tmp_path):
     assert m["P"][4] == {}  # 관계가 없으면 나누지 않는다
 
 
+SHAPE_PLACE = '"shape left, top, width×height" for an element with its name outside its shape'
+
+
 def test_relation_fields_say_where_lines_start_for_each_tool():
     # 클래스도는 상자 가운데, 새 도구는 요소 종류에 따로 적은 점(패키지는 탭 오른쪽 몸통의 가운데)
-    assert "선은 상자 가운데에서 첫 꺾는 점(없으면 상대 상자 가운데)으로 가는 선이 상자 side와" in server.CLASS_ARGS["relations"]
-    assert "선은 요소 가운데(요소 종류에 따로 적은 모양은 그 점)에서" in packagediagram.ARGS["relations"]
+    assert ("A line starts where the segment from the center of the box to the first bend point (without bend points, to the center of the "
+            "other box) meets the side of the box." in server.CLASS_ARGS["relations"])
+    assert ("from the center of the element (or the point its kind's lines aim at, where one is described) to the first"
+            in packagediagram.ARGS["relations"])
     elements = packagediagram.ARGS["elements"]
-    assert "탭 오른쪽 몸통의 가운데를 향한다" in elements
-    # 아이콘 표기 두 종류도 "따로 적은 점"을 적는다
-    assert "UML 1 표기 컴포넌트는 부품 네모를 뺀 상자의 가운데(자리 가운데보다 튀어나온 폭의 반 4px 오른쪽)" in elements
+    assert "aims at the center of the body to the right of the tab" in elements
+    # 아이콘 표기 두 종류도 선이 향하는 점을 적는다
+    assert ("at the center of the box without the small rectangles for a UML 1 component (4px, half of what sticks out, to the right of the "
+            "center of the position)" in elements)
     assert shapes.PART[0] / 4 == 4  # 위 글의 4px — 부품 네모 폭을 바꾸면 안내 글도 고친다
-    assert "문서 아이콘 아티팩트는 문서의 가운데(결과의 모양 자리 가운데)이고, 둘 다 반 픽셀이면 정수로 내린다" in elements
-    # 패키지도도 모양 밖 이름이 있는 문서 아이콘 아티팩트를 받으므로 이름 쪽(요소 목록 인자 설명)과 모양 자리 결과 문장(도구 설명)을
-    # 넣는다(한 번씩)
+    assert ("at the center of the document for a document-icon artifact (the center of its shape in the result), both rounded down from half "
+            "pixels" in elements)
+    # 패키지도도 모양 밖 이름이 있는 문서 아이콘 아티팩트를 받으므로 이름 쪽(요소 목록 인자 설명)과 모양 자리를 쓰는 법(relations
+    # 인자 설명)을 넣는다(한 번씩)
     for module in (packagediagram, componentdiagram, deploymentdiagram):
         tool, all_ = module.TOOL, "\n".join([module.TOOL, *module.ARGS.values()])
-        assert guide.PLACES_RESULT in tool and guide.OUTSIDE_PLACES in tool and guide.NAME_SIDE in module.ARGS["elements"]
-        assert all_.count(guide.OUTSIDE_PLACES) == 1 and all_.count(guide.NAME_SIDE) == 1
+        assert guide.PLACES_RESULT in tool and guide.NAME_SIDE in module.ARGS["elements"]
+        assert SHAPE_PLACE in module.ARGS["relations"]
+        assert all_.count(SHAPE_PLACE) == 1 and all_.count(guide.NAME_SIDE) == 1
 
 
 def test_new_tools_tell_what_the_result_adds_to_the_places_of_their_shapes():
-    # 패키지도: 문서 아이콘 아티팩트의 모양 자리, 패키지와 UML 1 표기 컴포넌트가 향하는 점이 붙는다
-    aim = '  선이 모양 가운데에서 비켜난 점을 향하는 요소(kind "package"·"component_icon")는 그 뒤에 그 점을 "aim point x, y"로 덧붙인다'
+    # 결과 절은 자리 뒤에 덧붙는 것이 있음을 알리고, 그 꼴과 쓰는 법은 relations 인자 설명의 via(모양 자리·선이 향하는 점)와 공유
+    # 줄기(종류마다 향하는 점)에 있다
     _, tools, _ = run(server.mcp)
     for name, (_, _, spec) in PLACED_TOOLS.items():
         if spec.extended:
             assert guide.places_result(spec) in tools[name].description, name
-    assert guide.places_result(packagediagram.SPEC).startswith(guide.PLACES_RESULT + "\n" + guide.OUTSIDE_PLACES + "\n" + aim)
-    # 상속·실체화를 함께 받는 도구는 종류마다 향하는 점을 덧붙인다고 끝에 적는다 — 클래스도 결과 설명도 같은 글을 쓴다
-    kinds = ('  같은 부모로 generalization·realization가 함께 오는 {0}는 그 {0}의 자리 뒤에 종류마다 향하는 점을 "generalization aim point x, y, realization aim point x, '
-             'y"로 덧붙인다(마지막 꺾는 점 — 꺾는 점이 없으면 자식 가운데 — 이 그 점 바로 아래인 그 종류의 선이 그 점을 향한다. '
-             "공유 줄기를 종류마다 그 점으로 모을 때 쓴다. 모양이 좁아 두 종류의 삼각형이 나란히 들지 않으면 덧붙지 않는다).")
-    assert guide.places_result(packagediagram.SPEC).endswith("\n" + kinds.format("요소"))
-    class_aims = kinds.format("상자")
-    assert guide.trunk_aims(classdiagram.SPEC) == class_aims and class_aims in server.CLASS_TOOL
+            assert (guide.place_extras(spec) != "") == (name not in ("draw_state_diagram", "draw_activity_diagram")), name
+        assert guide.place_extras(spec) in tools[name].description, name
+    # 패키지도: 문서 아이콘 아티팩트의 모양 자리, 패키지와 UML 1 표기 컴포넌트가 향하는 점, 상속·실체화를 함께 받는 부모의 종류마다
+    # 향하는 점이 붙는다
+    both = ("  After a position come, where they apply, the place of the shape without its outside name and the points lines aim at (see via "
+            "and Shared trunk in relations).")
+    assert guide.places_result(packagediagram.SPEC) == guide.PLACES_RESULT + "\n" + both
+    via = ("The result lists after the position: " + SHAPE_PLACE + " (the place of the shape alone, for bend points around it), and "
+           '"aim point x, y" for a kind whose lines aim away from the center of its shape ("package", "component_icon"; for bend points '
+           "above, below or beside that point).")
+    assert via in packagediagram.ARGS["relations"]
+    # 클래스도: 종류마다 향하는 점만 붙는다
+    class_extras = "  After a position come, where they apply, the points lines aim at (see Shared trunk in relations)."
+    assert guide.place_extras(classdiagram.SPEC) == class_extras
+    assert '"aim point x, y" for' not in whole(tools["draw_class_diagram"])  # 클래스도에는 비켜난 점을 향하는 모양이 없다
     # 유즈케이스도: 액터의 모양 자리는 붙고, 액터·유즈케이스가 향하는 점은 가운데를 정수로 내린 점이라 붙이지 않는다. 공유 줄기는
     # 일반화 하나뿐이라 종류마다 향하는 점도 없다
-    assert guide.places_result(usecasediagram.SPEC) == guide.PLACES_RESULT + "\n" + guide.OUTSIDE_PLACES
-    assert guide.trunk_aims(usecasediagram.SPEC) == "" and "향하는 점" not in whole(tools["draw_use_case_diagram"])
-    assert '"aim point x, y"' not in whole(tools["draw_class_diagram"])  # 클래스도에는 비켜난 점을 향하는 모양이 없다
+    shape = ("  After a position comes, where it applies, the place of the shape without its outside name (see via in relations).")
+    assert guide.places_result(usecasediagram.SPEC) == guide.PLACES_RESULT + "\n" + shape
+    assert SHAPE_PLACE in usecasediagram.ARGS["relations"] and "aim point" not in whole(tools["draw_use_case_diagram"])
     # 비켜난 점을 향하는 모양도 모양 밖 이름도 공유 줄기 종류 둘도 없는 도구는 PLACES_RESULT만
     plain = boxdiagram.Spec({k: s for k, s in packagediagram.SPEC.shapes.items()
                              if not boxdiagram.aims_off_center(s) and not s.outside_name},
                             {k: t for k, t in classdiagram.RELATIONS.items() if k != "realization"}, extended=True)
     assert guide.places_result(plain) == guide.PLACES_RESULT
+    assert "The result lists after the position" not in guide.relation_fields(plain)
 
 
 def test_shapes_that_aim_aside_are_the_shapes_whose_lines_aim_away_from_the_middle():
@@ -739,13 +760,12 @@ def test_shapes_that_aim_aside_are_the_shapes_whose_lines_aim_away_from_the_midd
 
 
 def test_component_description_carries_the_lollipop_its_name_side_and_its_circle_place():
-    # 컴포넌트도는 모양 밖 이름이 있는 제공 인터페이스 원을 받으므로 이름 쪽(바)과 모양 자리 결과 문장을 넣고, 연관 기본 방향은 '없음'이다
+    # 컴포넌트도는 모양 밖 이름이 있는 제공 인터페이스 원을 받으므로 이름 쪽(바)과 모양 자리를 쓰는 법을 넣고, 연관 기본 방향은 '없음'이다
     tool, args = componentdiagram.TOOL, componentdiagram.ARGS
     for part in (guide.PLACED_ELEMENTS, guide.NEW_INPUT, guide.NESTING, guide.NAME_SIDE):
         assert part in args["elements"]
-    for part in (guide.PLACES_RESULT, guide.OUTSIDE_PLACES):
-        assert part in tool
-    assert 'kind "lollipop"' in args["elements"] and '"to"·"from"·"both"·"none"(기본)' in args["relations"]
+    assert guide.PLACES_RESULT in tool and SHAPE_PLACE in args["relations"]
+    assert 'kind "lollipop"' in args["elements"] and '"to", "from", "both" or "none" (default)' in args["relations"]
 
 
 def test_component_tool_returns_the_circle_place_of_a_lollipop(tmp_path):
@@ -758,13 +778,11 @@ def test_component_tool_returns_the_circle_place_of_a_lollipop(tmp_path):
     assert "OrderApi (160, 14, " in text(r) and ", shape 160, 14, 20×20)" in text(r)
 
 
-def test_deployment_diagram_always_carries_its_english_name():
-    # 이 레포는 "배치"를 자리 잡기 뜻으로도 쓰므로, 도구 설명·안내문·README.ko.md는 그림 이름에 늘 영어 이름을 붙인다
+def test_korean_readme_always_gives_the_deployment_diagram_its_english_name():
+    # 이 레포는 "배치"를 자리 잡기 뜻으로도 쓰므로, README.ko.md는 그림 이름에 늘 영어 이름을 붙인다
     korean = README_KO.read_text(encoding="utf-8")
-    for text in ("\n".join([deploymentdiagram.TOOL, *deploymentdiagram.ARGS.values()]), server.INSTRUCTIONS, korean):
-        assert "배치도" in text
-        assert not re.search(r"배치도(?!(\*\*)?\(deployment diagram\))", text)
-    assert deploymentdiagram.TIPS.startswith("배치도(deployment diagram) 자리 잡기 요령:")
+    assert "배치도" in korean
+    assert not re.search(r"배치도(?!(\*\*)?\(deployment diagram\))", korean)
 
 
 def test_draws_saves_and_returns_the_check_the_boxes_and_the_image(tmp_path):
@@ -1116,9 +1134,10 @@ def test_every_tool_and_the_instructions_tell_about_the_input_file():
     instructions, tools, _ = run(server.mcp)
     assert instructions.count(guide.SAVED_INPUT) == 1
     for name, tool in tools.items():
-        assert tool.description.count(guide.INPUT_RESULT) == 1, name
-        assert tool.description.count(guide.IMAGE_RESULT + "\n" + guide.INPUT_RESULT + "\n") == 1, name
-        assert "같은 이름이면 둘 다 덮어쓴다" in tool.input_schema["properties"]["file_name"]["description"], name
+        assert tool.description.count(guide.SAVED) == 1 and guide.INPUT_SUFFIX in guide.SAVED, name
+        file_name = arg(tool, "file_name")  # 저장한 입력으로 다시 그리는 법은 file_name 인자 설명에 있다
+        assert guide.INPUT_SUFFIX in file_name and "existing files are overwritten" in file_name, name
+        assert "To change an existing diagram, read its input file" in file_name, name
 
 
 @pytest.mark.parametrize("name, problem", [

@@ -1,5 +1,6 @@
-"""도구가 AI에게 돌려주는 글(검사 결과·알림·입력 오류·서버 오류)은 영어다(#102). 영어 이름만 쓴 입력이면 그 글에 한글이 하나도
-없어야 한다 — 불합격 종류마다 그 종류를 내는 입력을 하나씩 두고 결과 글 전체를 본다. 옮기다 빠뜨린 문구를 잡으려는 것이다."""
+"""도구가 AI에게 건네는 글은 영어다 — 돌려주는 글(검사 결과·알림·입력 오류·서버 오류, #102)과 도구 설명·인자 설명·서버 안내문(#103).
+영어 이름만 쓴 입력이면 돌려주는 글에 한글이 하나도 없어야 한다 — 불합격 종류마다 그 종류를 내는 입력을 하나씩 두고 결과 글 전체를
+본다. 옮기다 빠뜨린 문구를 잡으려는 것이다."""
 import re
 
 import anyio
@@ -191,3 +192,13 @@ def test_server_results_and_errors_are_english(tmp_path):
     assert [h.split(" — ")[0] for h in heads] == ["Failed", "Input error", "Too large", "Could not save the diagram", "Passed"]
     for r in results:
         no_hangul(r.content[0].text)
+
+
+def test_instructions_tool_descriptions_and_argument_descriptions_are_english():
+    async def go():
+        async with Client(server.mcp) as c:
+            return c.instructions, (await c.list_tools()).tools
+    instructions, tools = anyio.run(go)
+    assert tools
+    for text in (instructions, *(t.model_dump_json() for t in tools)):  # 이름·도구 설명·입력 스키마(인자 설명)를 통째로 본다
+        no_hangul(text)

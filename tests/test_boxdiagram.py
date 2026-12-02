@@ -876,12 +876,12 @@ def test_a_stem_of_bends_under_the_point_is_set_upright_without_a_zero_length_pi
 def test_three_trunk_kinds_are_not_split_and_the_description_says_nothing_of_points():
     # 세 종류를 받는 도구의 요령은 relations 인자 설명에 없으니 엔진도 나누지 않고(이 PR 전처럼 가운데), 설명을 만들다 멈추지도 않는다 — 부모로
     # 셋이 다 오든 둘만 오든 같다
-    spec = B.Spec(SHAPES, {**RELATIONS, "extends": B.RelationType("extends", end=B.TRIANGLE_HEAD, trunk=True, role="자식")})
+    spec = B.Spec(SHAPES, {**RELATIONS, "extends": B.RelationType("extends", end=B.TRIANGLE_HEAD, trunk=True, role="child")})
     boxes = [el("class", "P", 200, 0, width=300), el("class", "A", 0, 200), el("class", "B", 200, 200), el("class", "C", 400, 200)]
     for kinds in (("generalization", "realization", "extends"), ("generalization", "extends")):
         d = draw(boxes, [rel(k, child, "P") for k, child in zip(kinds, "ABC")], spec)
         assert d.layout.by_key["P"].aims == (), kinds
-    assert "종류마다 향하는 점" not in guide.relation_fields(spec) and guide.trunk_aims(spec) == ""
+    assert "aim point per kind" not in guide.relation_fields(spec) and "Shared trunk" not in guide.place_extras(spec)
     # 엔진과 도구 설명이 함께 쓰는 판정: 두 종류를 받고 둘 다 끝 모양이 삼각형인 도구만 그 순서로, 나머지는 빈 튜플(좁은 모양
     # 판정이 삼각형 크기로 셈한다)
     assert B.split_kinds(SPEC) == ("generalization", "realization") and B.split_kinds(spec) == ()

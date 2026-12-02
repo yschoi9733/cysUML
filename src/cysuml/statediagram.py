@@ -13,7 +13,7 @@ from .canvas import SCALE
 from .classdiagram import ROW, SECTION_PAD
 from .flowshapes import (DIAMOND, DIAMOND_SIZE, FINAL, FINAL_POINT, NAME_BAND, START, START_POINT, STATE, ends_errors,
                          parse_flow)
-from .guide import arrow_bend, box_args, box_tool, spacing_tips
+from .guide import arrow_bend, box_args, box_tool, drawn_as_given, name_spot, spacing_tips
 
 TRANSITION = RelationType("transition", end=ARROW_HEAD)
 SHAPES = {"initial": START_POINT, "final": FINAL_POINT, "state": STATE, "choice": DIAMOND}
@@ -30,41 +30,50 @@ def render(data: Any, scale: float = SCALE) -> Drawing:
 
 _ZONE = NAME_BAND + LABEL_LINE  # 이름 한 줄·동작 없는 상태의 이름 칸 높이
 
-TIPS = f"""상태도 배치 요령:
-- 시작 점을 위나 왼쪽에 두고, 전이가 한 방향(위에서 아래나 왼쪽에서 오른쪽)으로 흐르게 상태를 차례로 놓는다.
-- 되돌아가는 전이는 꺾는 점(via)으로 상태들 바깥을 돌게 한다 — 곧게 그으면 가는 전이와 포개지거나 다른 상태를 지난다.
-- 같은 상태로 돌아오는 전이(자기 전이)는 상태 오른쪽 변 25px 밖에 꺾는 점 둘(상태 가운데 높이에서 12px 위와 12px 아래)을 준다 — \
-선이 오른쪽 변에서 비스듬히 나갔다 들어오는 고리가 된다. 윗변 가운데와 오른쪽 변 가운데로 드나드는 다른 전이가 없으면 꺾는 점 셋(상태 가운데 x로 \
-윗변 30px 위, 그 높이로 오른쪽 변 25px 밖, 그 x로 상태 가운데 높이)으로 오른쪽 위 모서리를 도는 네모 고리로 그려도 된다.
-- 선택 마름모로 가는 전이와 거기서 갈라지는 전이는 마름모 꼭짓점으로 곧게 들고 나게 둔다(가로·세로 선은 꼭짓점에 닿는다).
-- 복합 상태 안의 요소는 이름 칸 아래에 둔다. 복합 상태 안의 상태와 밖의 상태를 잇는 전이는 이름 칸을 지나면 불합격이니, 복합 상태의 \
-왼쪽·오른쪽·아래 테두리로 건너게 둔다.
-{spacing_tips(SPEC, "전이")}"""
+TIPS = f"""State diagram layout tips:
+- Put the initial point at the top or on the left, and line up the states so that transitions flow in one direction (top to bottom or \
+left to right).
+- Take a transition that goes back around the outside of the states with bend points (via) — drawn straight, it overlaps the transition \
+going forward or passes through another state.
+- For a transition back to the same state (self-transition), give two bend points 25px outside the right side of the state (12px above \
+and 12px below the middle height of the state) — the line makes a loop that leaves the right side and comes back to it at a slant. If \
+no other transition goes through the middle of the top edge or of the right side, three bend points (30px above the top edge at the \
+center x of the state; 25px outside the right side at that height; the middle height of the state at that x) can draw a square loop \
+around the top right corner instead.
+- Let transitions to a choice diamond, and those branching off from it, go straight in and out of its corners (horizontal and vertical \
+lines meet the corners).
+- A transition between a state inside a composite state and one outside fails if it passes through the name area, so let it cross the \
+left, right or bottom border of the composite state.
+{spacing_tips(SPEC, "transition text")}"""
 
-INTRO = """상태도를 그려 PNG와 입력 파일로 저장하고, 검사 결과와 그림을 함께 돌려준다. 시작·끝 점, 상태, 선택 마름모를 전이로 잇고, 상태 안에 \
-상태를 넣는다(복합 상태). 요소는 준 왼쪽 위(left·top) 그대로, 전이는 준 꺾는 점(via)을 따라 그리고, 요소 크기·선 끝·전이 글자 \
-자리만 도구가 정한다. 좌표는 px이고 y는 아래로 커진다."""
+INTRO = f"""Draws a state diagram as a PNG and checks it. Connects initial and \
+final points, states and choice diamonds with transitions, and puts states inside states (composite states). \
+{drawn_as_given(lines="transitions", label="transition text")}"""
 
-ELEMENTS = f"""- elements: 요소 목록(하나 이상).
-  - kind(필수): "initial"(시작 점 — 검게 칠한 원), "final"(끝 점 — 과녁 모양), "state"(상태 — 둥근 모서리 상자), "choice"\
-(선택 — 마름모).
-  - name·id: "공용 입력(열쇠·이름)" 절. 상태는 name(필수)을 쓴다. 시작·끝 점과 선택은 이름이 없어 name 대신 id(필수)를 준다.
-  - left·top(필수): 자리의 왼쪽 위.
-  - actions: 상태의 동작 칸 줄 목록. 이름 아래 칸에 받은 그대로 쓴다 — "entry / 초기화"·"do / 감시"·"exit / 정리"처럼 앞말도 쓴다.
-  - in: 이 요소를 품은 상태(복합 상태)의 열쇠. "요소 안에 요소 두기(중첩)" 절.
-  - width·height: 상태 자리의 최소 크기. 글자와 안의 요소에 맞춰 더 늘어난다. 시작 점(지름 {START}px)·끝 점(지름 {FINAL}px)·선택 \
-마름모({DIAMOND_SIZE}×{DIAMOND_SIZE}px)는 크기가 정해져 있다.
-  - 상태의 이름 칸은 위쪽에 이름 줄과 동작 칸을 함께 덮는다. 높이는 이름 한 줄이면 {_ZONE}px이고, 이름 줄이 하나 늘 때마다 \
-{LABEL_LINE}px, 동작 칸이 있으면 {SECTION_PAD}px에 동작 줄마다 {ROW}px를 더한다. 복합 상태 안의 요소는 이 칸 아래에 둔다(이름 한 \
-줄·동작 없는 상태면 top + {_ZONE + NEST_PAD}부터)."""
+ELEMENTS = f"""- elements: list of elements (at least one).
+  - kind (required): "initial" (initial point — a filled black circle), "final" (final point — a bull's-eye), "state" (state — a box \
+with rounded corners), "choice" (choice — a diamond).
+  - name, id: see "Common input (keys and names)". A state takes a name (required). Initial and final points and choices have no name, \
+so give an id (required) instead.
+  - left, top (required): top-left corner of the position.
+  - actions: list of lines in the action compartment of a state, drawn as given in the compartment below the name — write the prefix \
+too, as in "entry / reset", "do / watch", "exit / clean up".
+  - in: key of the state (composite state) that holds this element. See "Elements inside elements (nesting)".
+  - width, height: minimum size of the position of a state; it grows to fit the text and inner elements. Initial points ({START}px \
+across), final points ({FINAL}px across) and choice diamonds ({DIAMOND_SIZE}×{DIAMOND_SIZE}px) have a fixed size.
+  - The name area of a state covers the name lines and the action compartment at its top. It is {_ZONE}px high for a one-line name, plus \
+{LABEL_LINE}px for each further name line and, with an action compartment, {SECTION_PAD}px plus {ROW}px per action line. Put the elements \
+inside a composite state below this area (from top + {_ZONE + NEST_PAD} for a state with a one-line name and no actions)."""
 
-RELATION_FIELDS = f"""- relations: 전이 목록(없어도 된다).
-  - kind: "transition". 관계 종류가 하나뿐이라 빼도 된다.
-  - from·to(필수): 요소 열쇠. 화살촉은 늘 to 쪽에 붙는다. 시작 점은 from에만, 끝 점은 to에만 쓴다.
-  - name: 전이 글자. "사건 [조건] / 동작" 꼴을 받은 그대로 쓴다 — 대괄호·빗금도 쓴다(도구가 씌우지 않는다). 길면 줄마다 문자열인 \
-목록으로 나눈다. stereotype: elements 인자 설명의 "공용 입력(열쇠·이름)" 절.
-  - via: 꺾는 점 [[x, y], …]. 선은 요소 가운데에서 첫 꺾는 점(없으면 상대 요소 가운데)으로 가는 선이 요소 테두리와 만나는 곳에서 \
-시작한다. 같은 상태로 돌아오는 전이(자기 전이)는 꺾는 점이 둘 이상 있어야 한다. {arrow_bend(SPEC.words)}"""
+RELATION_FIELDS = f"""- relations: list of transitions (optional).
+  - kind: "transition" (the only kind, so it can be left out).
+  - from, to (required): element keys. The arrowhead is always at to. An initial point is only used as from, a final point only as to.
+  - name: transition text in the form "event [condition] / action", drawn as given — write the brackets and the slash too (the tool \
+does not add them). Split long text into a list with a string per line. {name_spot(SPEC.words)} stereotype: see "Common input (keys and \
+names)" in elements.
+  - via: bend points [[x, y], …]. A line starts where the segment from the center of the element to the first bend point (without bend \
+points, to the center of the other element) meets the border of the element. A transition back to the same state (self-transition) \
+needs at least two bend points. {arrow_bend(SPEC.words)}"""
 
 TOOL = box_tool(INTRO, SPEC, TIPS, errors=ends_errors(SPEC))
 ARGS = box_args(SPEC, ELEMENTS, RELATION_FIELDS)

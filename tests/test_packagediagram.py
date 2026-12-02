@@ -143,7 +143,7 @@ def test_stacked_packages_of_different_names_follow_the_tip_with_one_bend(lower,
     (f,) = report(elements, [rel(kind, "app", lower)]).failures
     assert f.kind == "line_through_name"
     tab = placed(draw(elements), lower).zones[0].rect
-    assert "name area of" in f.problem and "꺾는 점(via)을 하나 준다" in P.TIPS
+    assert "name area of" in f.problem and "Then give one bend point (via), about 20px to the right of the right end" in P.TIPS
     assert report(elements, [rel(kind, "app", lower, via=[[tab[2] + 20, 150 - 30]])]).passed
 
 

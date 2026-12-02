@@ -208,7 +208,7 @@ def test_label_from_outside_a_package_moves_off_its_border_at_the_basic_spacing(
     (r,) = d.layout.relations
     (label,) = r.labels
     assert (label.x, label.y) not in B.name_spots(r.points, label.lines)
-    assert "넉넉히 떼어 놓는다" not in C.TIPS and guide.LABEL_ROOM in C.TIPS
+    assert guide.LABEL_ROOM in C.NOTATION and "across a package border (see Room for labels in elements)" in C.TIPS
     # 요령의 간격(아래면 줄 수 × 15 + 글자 폭 ÷ 4 + 25px)만큼 아래에 두어도 합격한다
     below = el("artifact", "order.jar", svc[0] + 10, pkg[3] + 15 + text_width("«manifest»") / 4 + 25)
     assert report([*elements, below], [rel("dependency", "order.jar", "OrderService", stereotype="manifest")]).passed
@@ -498,7 +498,7 @@ def test_socket_to_itself_is_one_error_on_the_first_call_however_it_bends(via):
         C.parse(socket_ends([rel("requires", "Shop", "Shop", via=via)]))
     assert e.value.problems == ("relations[0]: a relation of kind 'requires' cannot go from an element to itself — make from and to different "
                                 "elements",)
-    assert "(generalization·realization·requires는 꺾는 점이 있어도 자기 자신으로 갈 수 없다)" in C.ARGS["relations"]
+    assert "(generalization, realization and requires cannot do this even with bend points)" in C.ARGS["relations"]
 
 
 def test_shared_engine_reads_check_socket_ends_too():
@@ -554,8 +554,9 @@ def test_icon_components_balls_sockets_and_page_artifacts_pass():
 def test_tool_description_tells_how_to_draw_sockets():
     assert C.SOCKET_INPUT in C.ARGS["relations"] and C.TIPS in C.TOOL
     assert '"requires"' in C.ARGS["relations"] and "socket" in C.ARGS["relations"]
-    assert "막대는 100°, 화살표는 110° 넘게" in C.TIPS and "한 원에 하나" in C.TIPS
-    assert f"이름은 원에서 {C.BALL_NAME_GAP:g}px 떨어진다" in C.ARGS["elements"]
+    assert "keep the bar more than 100° and arrows more than 110° apart" in C.TIPS
+    assert "One ball takes one socket" in C.ARGS["relations"]
+    assert f"The name is {C.BALL_NAME_GAP:g}px away from the ball" in C.ARGS["elements"].replace("\n", " ")
 
 
 def test_associations_have_no_arrowhead_unless_given_a_direction():

@@ -94,7 +94,7 @@ def test_deploy_from_an_element_inside_a_node_to_that_node_is_an_input_error(tar
                 inside("Docker", "artifact", "app.jar", 40, 132)]
     with pytest.raises(InputError, match="do not connect an element to the elements inside it"):
         draw(elements, [deploy("app.jar", target)])
-    assert "노드 안에 둔 요소에서 그 노드(나 그 노드를 품은 노드)로는 긋지 않는다" in D.ARGS["elements"]  # 표기 절
+    assert "do not draw it from an element inside a node to that node (or to a node that holds that node)" in D.ARGS["elements"]  # 표기 절
 
 
 def test_node_inside_a_node_passes():
@@ -131,10 +131,10 @@ def test_communication_path_has_no_arrowhead_unless_navigable_says_so():
     assert plain.heads == () and plain.line.dash is None
     one_way, = draw(nodes, [path("A", "B", navigable="to")]).drawn
     assert [h for h in one_way.heads if isinstance(h, Line)]
-    assert '"to"·"from"·"both"·"none"(기본)' in D.ARGS["relations"] and guide.relation_fields(D.SPEC) == D.ARGS["relations"]
+    assert '"to", "from", "both" or "none" (default)' in D.ARGS["relations"] and guide.relation_fields(D.SPEC) == D.ARGS["relations"]
     # 기본 방향은 도구 전체에 걸리므로(클래스끼리 이은 연관도 화살촉 없이 그린다) 표기 절이 그것을 알린다
     classes, = draw([el("class", "Order", 0, 0), el("class", "Customer", 200, 0)], [path("Order", "Customer")]).drawn
-    assert classes.heads == () and "클래스끼리 이은 연관·집합·합성도 같으니, 화살촉이 필요하면 navigable을 준다" in D.ARGS["elements"]
+    assert classes.heads == () and "the same goes for association, aggregation and composition between classes" in D.ARGS["elements"]
 
 
 def test_path_takes_a_name_and_a_stereotype_on_the_line():
@@ -171,7 +171,8 @@ def test_nodes_in_a_row_with_the_same_top_and_height_get_straight_paths():
     straight = draw(same, PATHS)
     assert all(len({y for _, y in r.points}) == 1 for r in straight.layout.relations[:3])
     assert K.check(straight).passed
-    assert "top과 height를, 세로 한 단에 쌓은 노드는 left와 width를 같게" in D.TIPS and "다시 늘면 다시 맞춘다" in D.TIPS
+    assert "give nodes in one row the same top and height, and nodes in one column the same left and width" in D.TIPS
+    assert "and again whenever a node grows" in D.TIPS
 
 
 def test_nodes_stacked_in_a_column_with_the_same_left_and_width_get_a_straight_path():
@@ -191,7 +192,8 @@ def test_element_inside_a_node_starts_14px_lower_for_each_name_line(node, top):
     assert report([node, inside("N", "component", "C", 20, top)]).passed
     (f,) = report([node, inside("N", "component", "C", 20, top - 14)]).failures
     assert f.kind == "inner_off_area"
-    assert "«device» 노드면 top + 66, 이름이 두 줄인 «device» 노드면 top + 80" in D.TIPS and "노드면 노드 top + 52부터" in D.TIPS
+    assert "Inner elements start at top + 52 of a node with a one-line name, and 14px lower" in D.NOTATION
+    assert "(top + 66 in a «device» node, top + 80 in a «device» node with a two-line name)" in D.NOTATION
 
 
 OUTER = [device("App Server", 0, 0),
@@ -223,10 +225,12 @@ SIDE_GAP, VERTICAL_GAP = 80, 60  # 요령의 요소 사이 기본 간격(가로�
 
 
 def test_tips_send_from_outside_a_node_with_room_for_the_label():
-    assert "가로 80px·세로 60px쯤에서 시작하고" in D.TIPS and guide.LABEL_ROOM in D.TIPS
-    assert "도구가 선을 따라 노드 테두리를 비킨 자리에 놓으니, 가장 바깥 노드와는 그 글자가 들어갈 만큼 띄우면 된다" in D.TIPS
-    assert "옆이면 가장 긴 줄의 글자 폭 + 15px, 아래·위면 글자 줄 수 × 15 + 가장 긴 줄의 글자 폭 ÷ 4 + 25px 이상" in guide.LABEL_ROOM
-    assert '어림은 넉넉한 값이라, «deploy» 한 줄은 실제로는 요소 사이 기본 간격("요소 사이는" 항목)에도 들어간다' in D.TIPS
+    assert "start at about 80px across and 60px down" in D.TIPS and "across a node border (see Room for labels in elements)" in D.TIPS
+    assert guide.LABEL_ROOM in D.NOTATION
+    assert "so it is enough to keep the outside element far enough from the outermost node for that label" in D.NOTATION
+    assert ("beside it, at least the width of the longest label line + 15px; above or below it, at least the number of label lines × 15 + the "
+            "width of the longest line ÷ 4 + 25px." in guide.LABEL_ROOM)
+    assert "a one-line «deploy» actually fits in the basic room between elements" in D.NOTATION
 
 
 def basic_gap(side):
@@ -261,7 +265,8 @@ def test_label_width_estimate_of_the_tip_is_an_upper_bound_for_every_character()
     for label in ("«deploy»", "«internet»", "HTTPS", "AMQP", "MQTT", "SMTP", "SOAP", "CORBA", "WWW", "user@host",
                   "100%", "port 443", "웹 소켓", "애플리케이션", "gRPC → 日本 キュー"):
         assert text_width(label) <= estimate(label), label
-    assert "영문·숫자·ASCII 기호 한 글자 11px(W·@·%는 14px), 한글 12px, 그 밖의 글자 14px로 넉넉히 어림하고" in guide.LABEL_ROOM
+    assert ("at 11px per Latin letter, digit or ASCII symbol (14px for W, @ and %), 12px per Korean character and 14px per other character"
+            in guide.LABEL_ROOM)
 
 
 def label_room(side, lines, measure=text_width):
@@ -332,7 +337,8 @@ def test_side_or_below_sender_reaches_a_deeper_end_at_the_basic_spacing(outer, e
         for offset in (0, 20):
             r = sent_from(outer, sender, side, basic_gap(side), make, end, offset)
             assert r.passed, (side, offset, r.summary())
-    assert "끝 요소와 같은 높이로" in D.TIPS and "끝 요소와 같은 가로 자리로" in D.TIPS
+    assert "beside the outermost node with its top between the top and bottom edges of the end element" in D.TIPS
+    assert "below that node with its left between the left and right sides of the end element" in D.TIPS
 
 
 def test_side_sender_picks_the_side_with_nothing_in_the_way():
@@ -343,7 +349,7 @@ def test_side_sender_picks_the_side_with_nothing_in_the_way():
     assert ("line_through_box", ("x.war->B", "A")) in [(f.kind, f.elements) for f in r.failures]
     for side in ("right", "below"):
         assert sent_from(server, sender, side, basic_gap(side), deploy, "B").passed, side
-    assert "끝 요소까지 가는 길에 다른 요소가 없는 쪽을 고른다" in D.TIPS
+    assert "choose a side with no other element between the node border and the end element" in D.TIPS
 
 
 def test_bend_from_above_does_not_reach_a_deeper_end():
@@ -352,7 +358,8 @@ def test_bend_from_above_does_not_reach_a_deeper_end():
     assert report([sender, *OUTER], [deploy("w", "Tomcat", via=tip_bend(OUTER, sender))]).passed
     r = report([sender, *OUTER], [deploy("w", "Svc", via=tip_bend(OUTER, sender))])
     assert ("line_through_name", ("w->Svc", "Tomcat")) in [(f.kind, f.elements) for f in r.failures]
-    assert "끝 요소가 더 깊으면 위에 두지 않는다" in D.TIPS
+    assert "if it ends at a node directly inside the outermost node" in D.NOTATION
+    assert "If the line ends deeper, do not put the sending element above" in D.NOTATION
 
 
 @pytest.mark.parametrize("name, label, left", [("order.war", "deploy", 286), ("w", "two-lines", 297)])
@@ -366,7 +373,7 @@ def test_sender_near_the_top_right_corner_moves_20px_off_the_bevel(name, label, 
         return report([sender, *OUTER], [make(name, "Tomcat", via=tip_bend(OUTER, sender))])
     assert ("line_along_container", (f"{name}->Tomcat", "App Server")) in [(f.kind, f.elements) for f in sent(left).failures]
     assert sent(left - 20).passed and sent(left + 20).passed
-    assert "비스듬한 두께 띠 선을 따라가 불합격하면, 보내는 요소를 옆으로 20px쯤 옮긴다" in D.TIPS
+    assert "slanted line of the depth bands at that corner, move the sending element about 20px sideways" in D.NOTATION
 
 
 LONG = {  # 기본 간격(가로 80px)보다 넓은 선 글자 → (선 만들기, 줄)
@@ -443,8 +450,9 @@ def test_sender_above_beside_the_name_follows_the_tip_with_one_bend(outer, left,
         assert holder.rect[2] - DEPTH - holder.zones[0].rect[2] < 40 and not holder.rect[0] < x < holder.rect[2] - DEPTH
     r = report([sender, *outer], [make("order.war", "Tomcat", via=via)])
     assert r.passed, r.summary()
-    assert "40px쯤 바깥, 이름 칸 아랫변에서 10px 아래에 꺾는 점(via)을 하나 준다" in D.TIPS
-    assert "꺾는 점이 앞면 밖(두께 띠나 노드 밖)에 놓여도 된다" in D.TIPS
+    assert "give one bend point (via) about 40px outside that name area on the side of the sending element and 10px below" in D.NOTATION
+    assert "the bend point may lie off the front face, on the depth bands or outside the node" in D.NOTATION
+    assert "A line into a node from above" in D.NOTATION and 'see "A line into a node from above" in elements' in D.TIPS
 
 
 @pytest.mark.parametrize("outer, left", [(OUTER, -50), (OUTER, 190), (CLUSTER, -140), (CLUSTER, 280)])
