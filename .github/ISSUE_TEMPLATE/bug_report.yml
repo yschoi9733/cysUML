@@ -1,0 +1,55 @@
+name: Bug report
+description: A wrong drawing, a check that judges a drawing wrongly, an error, or a problem installing or running cysUML
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Korean.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: >-
+        What you did, what you got, and what you expected. For a problem with a drawing, attach the PNG here. If
+        cysUML won't install or start, paste the command you ran and everything it printed.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: cysUML version
+      description: >-
+        If you pinned a version number (`uvx cysuml@<version>`), it is that one. If you run it from a git URL or a
+        working copy, say so, with the commit if you know it. Otherwise
+        `uvx --from cysuml python -c "from importlib.metadata import version; print(version('cysuml'))"`
+        prints the version uvx starts now; your client may still be running an older one, so restart it and check
+        that the problem is still there. If cysUML won't install or start, write what you tried to start (`cysuml`,
+        `cysuml@<version>` or a git URL).
+    validations:
+      required: true
+  - type: textarea
+    id: input-file
+    attributes:
+      label: Input file (.cysuml.json)
+      description: >-
+        For a problem with a drawing, please paste this: we need the input to reproduce it. cysUML saves it next to
+        the PNG as `<file_name>.cysuml.json`, and the tool's result gives its path. If the tool returned an error
+        instead of a drawing, the file may be missing or left from an earlier drawing: paste the arguments your
+        assistant passed to the tool instead.
+      render: json
+  - type: textarea
+    id: result
+    attributes:
+      label: Tool result
+      description: The text the tool returned, the check result or the error.
+      render: text
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      placeholder: Claude Code, Claude Desktop, Cursor, …
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS, Windows, Linux (with the version)

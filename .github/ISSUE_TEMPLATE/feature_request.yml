@@ -1,0 +1,24 @@
+name: Feature request
+description: A diagram, notation, or option cysUML doesn't support yet
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Korean.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: The diagram or notation you want cysUML to draw, or the option you are missing.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How you handle it today
+      description: For example another tool, editing the picture by hand, or leaving it out.
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A picture of what it should look like, or the section of the UML specification that defines it.
