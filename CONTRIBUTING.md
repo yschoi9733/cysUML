@@ -4,8 +4,8 @@ Bug reports, feature requests and pull requests are all welcome.
 
 ## Language
 
-Write issues, pull requests and commit messages in English or Korean. Code comments may be in English too; the
-comments already in the code are in Korean.
+Write issues, pull requests and commit messages in English or Korean. Code comments may be in English too, and we
+won't translate them. The comments already in the code are in Korean.
 
 ## Reporting a problem with a drawing
 
