@@ -1,5 +1,5 @@
 # publish workflow의 build job과 같은 빌드·테스트 명령을 돌린다(그 job의 다른 검사 단계는 돌리지 않는다).
-# 두 파일의 uv 명령이 같은지는 tests/test_release.py가 본다.
+# 두 파일의 uv build·uv run 명령이 같은지는 tests/test_release.py가 본다. uv lock --check는 이 workflow에만 있다.
 # job 이름(wheel (ubuntu-latest)·lowest)을 main 보호 규칙셋의 필수 검사로 건다 — 이름을 바꾸거나 matrix에 운영체제를 더하면 규칙셋도 고친다
 name: test
 
@@ -53,5 +53,7 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           enable-cache: false
+      - name: uv.lock이 pyproject.toml과 맞는지 보기
+        run: uv lock --check
       - name: 지원하는 가장 낮은 파이썬 3.10과 pyproject.toml 의존성 하한에서 테스트
         run: uv run --isolated --python 3.10 --resolution lowest-direct --no-editable pytest
