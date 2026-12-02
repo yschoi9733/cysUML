@@ -418,7 +418,7 @@ class ClassRules(Rules):
         for k in spec.shapes:
             if (d := REALIZED.get(_base(k))) and d.doers is not None:
                 limited.setdefault(d.doers, []).append(k)
-        but = "".join(f" (except to {quoted(ks, 'or')} from {quoted(by, 'or')})" for by, ks in limited.items())
+        but = "".join(f" (except to {quoted(ks, 'or')} from {who})" for by, ks in limited.items() if (who := quoted(by, "or")))
         doers = quoted((*INTERFACES, *NOT_INHERITED), "or")
         told = ([f"those whose from is {doers}"] if doers else []) + [
             f"those whose to is any {f'other kind than {quiet}' if quiet else 'kind'}{but}"]

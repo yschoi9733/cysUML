@@ -146,7 +146,7 @@ earlier branch ends with that branch and cannot be used until it is created agai
 or the calling side sends its next message (calls that an actor receives, the bars of self-calls and the surroundings of frames have \
 rules of their own).""",
     "frames": f"""- frames: list of frames (optional, up to {MAX_FRAMES}). Frames refer to messages by index in messages (from 0). A frame is \
-drawn across the whole diagram, and no two frames cover the same message (no frame or ref goes inside a frame).
+drawn across the whole diagram, and frames must not cover the same message (do not put a frame or a ref inside a frame).
   - kind (required): "loop", "opt", "alt", "ref".
   - loop, opt: first, last (required, the first and the last message covered), condition.
   - alt: branches (required, at least two). Give condition, first and last for every branch, with no gap between branches (the first \

@@ -311,7 +311,7 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
     noun, nouns = spec.words.noun, spec.words.nouns
     outside = _outside(spec)
     shape = " (of the shape place if one is listed, rounded down from half pixels)" if outside else ""
-    aim = ". If an \"aim point x, y\" without a relation name is listed, use that point" if _aiming(spec) else ""
+    aim = ". If an \"aim point x, y\" without a relation kind before it is listed, use that point" if _aiming(spec) else ""
     edges = " (of the shape place if one is listed)" if outside else ""
     sides = (' (outside names at the side, name_side "left" or "right" — above or below, the trunk would pass through them)'
              if outside else "")

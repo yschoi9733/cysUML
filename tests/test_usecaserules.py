@@ -611,7 +611,7 @@ def test_tool_description_states_the_rules():
                  "error.",
                  '  - Rule: a relation with stereotype "include" or "extend" («include», «extend») must be a dependency between use cases — '
                  'unlike "any relation can have one" under "Common input (keys and names)" in elements, on any other relation it is an input '
-                 "error. Other stereotypes go on any relation. A relation that includes or extends itself, and a cycle of «include» or of "
+                 "error. Other stereotypes go on any relation. An «include» or «extend» from a use case to itself, and a cycle of «include» or of "
                  "«extend» (A includes or extends B, and B in turn A, also over several steps), are input errors too (a cycle that mixes "
                  "«include» and «extend» is accepted)."]:
         assert line in lines, line

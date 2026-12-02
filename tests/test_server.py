@@ -212,7 +212,7 @@ def test_sequence_description_names_every_field_kind_and_limit_the_reader_takes(
     fields = "\n".join(server.SEQUENCE_ARGS.values())  # 필드는 인자 설명에 있다
     names = (S.DIAGRAM_FIELDS + S.PARTICIPANT_FIELDS + S.MESSAGE_FIELDS + S.ALL_FRAME_FIELDS + S.BRANCH_FIELDS)
     for name in names:  # 필드는 "- kind:"·"name (required)"처럼 바로 뒤에 쌍점·괄호가, "from, to (required):"처럼 쉼표로 이은 필드 뒤에 온다
-        assert re.search(rf"(?:- |, |: ){name}(?:, [a-z]+)*(?: \(required|:|, condition)", fields), name
+        assert re.search(rf"(?:- |, |: ){name}(?:, [a-z]+)*(?: \(required|:)", fields), name
     for kind in S.PARTICIPANT_KINDS + S.MESSAGE_KINDS + S.FRAME_KINDS:
         assert f'"{kind}"' in fields, kind
     for limit in (S.MAX_PARTICIPANTS, S.MAX_MESSAGES, S.MAX_FRAMES, S.MAX_NOTES):
@@ -390,7 +390,7 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
     # 가운데는 그 도구의 결과에 덧붙는 것으로 셈한다 — 패키지를 받는 도구는 향하는 점, 모양 밖 이름이 있는 도구(유즈케이스도의
     # 액터·컴포넌트도의 막대사탕)는 모양 자리
     aims = any(boxdiagram.aims_off_center(s) for s in spec.shapes.values())
-    assert ('If an "aim point x, y" without a relation name is listed, use that point' in text) == aims == ("package" in spec.shapes)
+    assert ('If an "aim point x, y" without a relation kind before it is listed, use that point' in text) == aims == ("package" in spec.shapes)
     assert ("(of the shape place if one is listed, rounded down from half pixels)" in text) == outside
     assert ('(outside names at the side, name_side "left" or "right" — above or below, the trunk would pass through them)' in text) == outside
 
