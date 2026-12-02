@@ -247,11 +247,14 @@ def _knows_home(given: str) -> bool:
     """'~'로 시작하는 given을 풀 홈 폴더를 아는지. '~이름'은 그 폴더가 있어야 안다 — Windows의 expanduser는 사용자 목록을 보지 않아 없는
     사용자도 푼다. 이름 없는 '~'는 풀리기만 하면 된다."""
     head = Path(given).parts[0]  # "~"나 "~이름"
+    user = head[1:]
+    if ":" in user or (user and not user.strip(". ")):  # 이런 사용자 이름은 없다 — Windows에서는 드라이브나 홈 폴더들의 위 폴더로 풀린다
+        return False
     try:
         home = os.path.expanduser(head)
     except ValueError:  # 이름에 NUL 글자 등
         return False
-    return not home.startswith("~") and (head == "~" or os.path.isdir(home))
+    return not home.startswith("~") and (not user or os.path.isdir(home))
 
 
 def _save(png: bytes, record: bytes, out_dir: Optional[str], name: str) -> tuple[Optional[tuple[Path, Path]], Optional[str]]:

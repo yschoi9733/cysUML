@@ -855,6 +855,15 @@ def test_saves_under_the_home_folder_of_a_named_user(tmp_path, monkeypatch, rest
     assert (Path(f"{home}{rest}") / "order.png").exists()
 
 
+@pytest.mark.parametrize("user", ["..", ".", " ", "D:"])
+def test_a_name_no_user_can_have_is_an_error(tmp_path, monkeypatch, user):
+    monkeypatch.setattr(os.path, "expanduser", lambda p: str(tmp_path))  # Windows에서는 이런 이름도 있는 폴더로 풀린다
+    r = draw(file_name="order", classes=ORDER, out_dir=f"~{user}/img")
+    assert r.is_error
+    assert text(r).startswith(f"Cannot expand the '~' in out_dir '~{user}/img' to a home folder")
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_own_home_folder_is_made_when_missing(tmp_path, monkeypatch):
     for key in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(key, str(tmp_path / "home"))
