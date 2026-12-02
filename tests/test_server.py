@@ -1186,7 +1186,8 @@ def readme_images():
 
 
 def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_images):
-    blocks = [json.loads(b) for b in re.findall(r"```json\n(.*?)```", README.read_text(encoding="utf-8"), re.S)]
+    blocks = [json.loads(b) for path in (README, README_KO)
+              for b in re.findall(r"```json\n(.*?)```", path.read_text(encoding="utf-8"), re.S)]
     everywhere = sorted(b["file_name"] for b in blocks if "file_name" in b)
     examples = readme_images.readme_examples()  # 그림 스크립트는 README.md의 첫 ## 제목 뒤에서만 읽는다 — 그 밖에 둔 예시는 그리지 못한다
     assert sorted(b["file_name"] for _, b in examples) == everywhere == sorted(EXAMPLES)
@@ -1197,7 +1198,7 @@ def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_ima
         saved = readme_images.IMAGES / f"{b['file_name']}.cysuml.json"
         expected = {"tool": tool, "scale": SCALE, **b}
         assert saved.is_file() and json.loads(saved.read_text(encoding="utf-8")) == expected, \
-            f"README 예시 {b['file_name']}의 그림이 지금 예시로 그린 것이 아니다 — {REDRAW}로 다시 그린다"
+            f"README.md 예시 {b['file_name']}의 그림이 지금 예시로 그린 것이 아니다 — {REDRAW}로 다시 그린다"
 
 
 def test_readme_before_after_pictures_fail_and_pass_as_the_readme_says(tmp_path, readme_images):
@@ -1254,16 +1255,19 @@ def test_readme_before_after_english_and_korean_pictures_share_one_layout(readme
 
 
 def test_readme_pictures_exist_and_cover_every_example(readme_images):
-    readme = "\n".join(path.read_text(encoding="utf-8") for path in (README, README_KO))
     base = "https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/"
     badges = {"https://glama.ai/mcp/servers/yschoi9733/cysUML/badges/score.svg",  # Glama와 GitHub이 그려 주는 배지라 docs/images/ 밖에 있다
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
-    links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", readme) if link not in badges]
-    assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]  # PyPI에서 깨지지 않게
-    names = [link.removeprefix(base) for link in links]
-    assert {f"{n}.png" for n in [*EXAMPLES, *readme_images.BEFORE_AFTER]} <= set(names)
-    for name in names:
-        assert (readme_images.IMAGES / name).is_file(), f"README가 가리키는 docs/images/{name}이 없다 — {REDRAW}로 그린다"
+    korean = [n for n in readme_images.BEFORE_AFTER if n.endswith("-ko")]
+    english = [n for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] if n not in korean]
+    for path, needed in ((README, english), (README_KO, korean)):
+        links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]
+        assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]  # PyPI에서 깨지지 않게
+        names = [link.removeprefix(base) for link in links]
+        missing = {f"{n}.png" for n in needed} - set(names)
+        assert not missing, f"{path.name}에 빠진 그림: {sorted(missing)}"
+        for name in names:
+            assert (readme_images.IMAGES / name).is_file(), f"{path.name}가 가리키는 docs/images/{name}이 없다 — {REDRAW}로 그린다"
     expected = {f"{n}{ext}" for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] for ext in (".png", ".cysuml.json")}
     kept = {p.name for p in readme_images.IMAGES.iterdir() if not p.name.startswith(".")}
     assert kept == expected, f"docs/images/에 쓰지 않는 파일 {sorted(kept - expected)}, 빠진 파일 {sorted(expected - kept)}"

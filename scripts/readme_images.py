@@ -37,12 +37,12 @@ def readme_examples() -> list[tuple[str, dict]]:
             try:
                 example = json.loads(block)
             except ValueError as e:
-                raise SystemExit(f"README '{section.splitlines()[0]}' 절의 JSON 예시를 읽지 못했다: {e}")
+                raise SystemExit(f"README.md '{section.splitlines()[0]}' 절의 JSON 예시를 읽지 못했다: {e}")
             if "file_name" not in example:
                 continue
             tool = re.search(r"The tool is `(draw_\w+)`", section)
             if tool is None:
-                raise SystemExit(f"README '{section.splitlines()[0]}' 절에 \"The tool is `draw_…`\" 문장이 없어 "
+                raise SystemExit(f"README.md '{section.splitlines()[0]}' 절에 \"The tool is `draw_…`\" 문장이 없어 "
                                  f"예시 {example['file_name']}을 그릴 도구를 모른다")
             found.append((tool.group(1), example))
     return found
@@ -68,7 +68,7 @@ def main() -> None:
     # 않아, 둘을 맞춘 뒤 견준다
     names = [unicodedata.normalize("NFC", args["file_name"]).casefold() for _, args in jobs]
     if len(set(names)) < len(names):
-        raise SystemExit(f"README 예시와 전후 그림의 file_name이 겹친다: {sorted({n for n in names if names.count(n) > 1})}")
+        raise SystemExit(f"README.md 예시와 전후 그림의 file_name이 겹친다: {sorted({n for n in names if names.count(n) > 1})}")
 
     async def go(drawn: Path) -> list[str]:
         # 멈출 일은 모아 두었다가 클라이언트를 닫은 뒤 알린다 — 그 안에서 멈추면 anyio가 예외 묶음으로 감싸 메시지가 묻힌다
@@ -88,7 +88,7 @@ def main() -> None:
                 print(f"{name}: {verdict}")
                 passed = verdict.startswith(Report.PASSED)  # 그림마다 다른 합격 문구가 모두 이것으로 시작한다
                 if name not in BEFORE_AFTER and not passed:
-                    problems.append(f"{name}: README 예시가 검사에 불합격했다")
+                    problems.append(f"{name}: README.md 예시가 검사에 불합격했다")
                 elif name in BEFORE_AFTER and passed != BEFORE_AFTER[name]:
                     problems.append(f"{name}: 전후 그림이 README 설명과 다르게 {'합격' if passed else '불합격'}했다")
         return problems
