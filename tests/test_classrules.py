@@ -6,7 +6,7 @@ import anyio
 import pytest
 from mcp import Client
 
-from cysuml import activitydiagram, boxcheck, classcheck
+from cysuml import activitydiagram, boxcheck, boxdiagram, classcheck
 from cysuml import classdiagram as C
 from cysuml import componentdiagram as CD
 from cysuml import deploymentdiagram as D
@@ -459,10 +459,13 @@ def test_tool_descriptions_state_the_rules_of_the_kinds_the_tool_takes():
     assert ('those whose from is "interface" or "package", and those whose to is any other kind than "interface" (except to "component" or '
             '"component_icon" from "class" or "abstract").') in rel[D]
     # 흐름 안내(서버 안내문·도구 설명)도 표기 규칙 알림이 불합격이 아니라고 적는다
-    assert "notation rules (relations whose meaning to double-check) and diagram size are notices, not failures" in server.INSTRUCTIONS
+    assert "notation-rule notices (relations whose meaning to double-check) and diagram size are not failures" in server.INSTRUCTIONS
     # 자기 자신 금지는 관계 종류(reflexive)에서 꺾는 점 줄에 적는다
     assert ("A relation from a box to itself needs at least two bend points (generalization and realization cannot do this even with bend "
             "points).") in class_rel
+    # 인터페이스도 패키지도 받지 않는 도구의 알림 줄도 만든다(지금은 그런 도구가 없다)
+    plain = boxdiagram.Spec({k: C.CLASS_SHAPES[k] for k in ("class", "abstract", "enum")}, C.RELATIONS, rules=C.RULES)
+    assert "(not a failure) — those whose to is any kind. Check" in C.RULES.guide(plain)
     # 유즈케이스도의 일반화는 클래스도 관계가 아니라 이 규칙을 적지 않는다(유즈케이스도 규칙은 test_usecaserules)
     whole = "\n".join([usecasediagram.TOOL, *usecasediagram.ARGS.values()])  # "없다"는 도구 설명과 인자 설명을 함께 본다
     assert "nherit" not in whole and "ealization" not in whole

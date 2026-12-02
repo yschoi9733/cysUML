@@ -151,7 +151,7 @@ drawn across the whole diagram, and no two frames cover the same message (no fra
   - loop, opt: first, last (required, the first and the last message covered), condition.
   - alt: branches (required, at least two). Give condition, first and last for every branch, with no gap between branches (the first \
 of a branch is the last of the previous branch + 1). The condition of the last branch is often "else".
-  - ref: name (required, the text in the box), before (required, the ref goes right before the message at this index — at the very \
+  - ref: name (required, the text in the box), before (required, the ref goes directly before the message at this index — at the very \
 end if it equals the number of messages).
   - condition: written without brackets (the tool adds them).""",
     "notes": f"- notes: list of note texts (up to {MAX_NOTES}), gathered in order below the lifelines in the same diagram.",

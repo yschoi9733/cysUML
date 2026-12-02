@@ -68,7 +68,7 @@ PLACED_FLOW = """{steps} — repeat until the check passes:
 2. Read the check result and look at the image. Each problem names what is involved, its place (left, top, width×height in \
 logical coordinates) and a fix; fixes differ, so follow the one given.
 3. Draw the corrected input with the same file_name (the files are overwritten).
-Line crossings, notation rules (relations whose meaning to double-check) and diagram size are notices, not failures, but fewer \
+Line crossings, notation-rule notices (relations whose meaning to double-check) and diagram size are not failures, but fewer \
 crossings read better."""
 
 

@@ -4,7 +4,7 @@
 (classdiagram.RELATIONS)에 소켓(requires — 쓰는 쪽에서 원으로 가는 실선이 원을 틈을 두고 감싸는 반원에서 끝난다)을 더한 것이고,
 표기 규칙은 클래스도 관계 규칙(classdiagram.ClassRules)을 이어받아 소켓 잇기 규칙을 더한 것이다. 연관의 기본 방향은
 '없음'이다 — 컴포넌트에서 제공 인터페이스 원으로 가는 막대가 화살촉 없는 실선이라서. 읽기·자리 잡기·그리기는 공용
-엔진(boxdiagram), 검사는 공용 검사(boxcheck)가 한다. 도구 설명(TOOL)·인자 설명(ARGS)과 배치 요령(TIPS)도 여기 둔다.
+엔진(boxdiagram), 검사는 공용 검사(boxcheck)가 한다. 도구 설명(TOOL)·인자 설명(ARGS)과 표기(NOTATION)·배치 요령(TIPS)도 여기 둔다.
 """
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ composition default to navigable "none" here (it is "to" in a class diagram), so
 the line, clear of the border of the package, so keep the outside element far enough from the package for that label — {LABEL_ROOM}."""
 
 TIPS = f"""Component diagram layout tips:
-- Put a ball right beside the component that provides it, on the side facing the sides that use it.
+- Put a ball close beside the component that provides it, on the side facing the sides that use it.
 - Spread what comes into a ball around it. Seen from the center of the ball, the directions to the using sides (or to their last \
 bend points) must be more than about 40° apart from each other and from the bar (to the providing component) — closer, arrowheads overlap \
 or touch the bar and fail. From a socket, keep the bar more than 100° and arrows more than 110° apart; a straight line of bar, ball and \

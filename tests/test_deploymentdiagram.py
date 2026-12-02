@@ -230,7 +230,7 @@ def test_tips_send_from_outside_a_node_with_room_for_the_label():
     assert "so it is enough to keep the outside element far enough from the outermost node for that label" in D.NOTATION
     assert ("beside it, at least the width of the longest label line + 15px; above or below it, at least the number of label lines × 15 + the "
             "width of the longest line ÷ 4 + 25px." in guide.LABEL_ROOM)
-    assert "a one-line «deploy» actually fits in the basic room between elements" in D.NOTATION
+    assert "a one-line «deploy» actually fits in the usual 80px across or 60px down" in D.NOTATION
 
 
 def basic_gap(side):

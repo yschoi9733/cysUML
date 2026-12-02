@@ -404,7 +404,8 @@ class ClassRules(Rules):
 
     def guide(self, spec: Spec) -> str:
         def quoted(kinds, last: str) -> str:
-            return either([f'"{k}"' for k in dict.fromkeys(kinds) if k in spec.shapes], last)
+            names = [f'"{k}"' for k in dict.fromkeys(kinds) if k in spec.shapes]
+            return either(names, last) if names else ""
 
         families: dict[str, list[str]] = {}  # 같은 종류로 치는 것끼리 — 기본 종류 → 그 종류들(도구가 받는 순서)
         for k in spec.shapes:
@@ -419,14 +420,15 @@ class ClassRules(Rules):
                 limited.setdefault(d.doers, []).append(k)
         but = "".join(f" (except to {quoted(ks, 'or')} from {quoted(by, 'or')})" for by, ks in limited.items())
         doers = quoted((*INTERFACES, *NOT_INHERITED), "or")
+        told = ([f"those whose from is {doers}"] if doers else []) + [
+            f"those whose to is any {f'other kind than {quiet}' if quiet else 'kind'}{but}"]
         return "\n".join([
             f"  - Rule: a generalization connects {spec.words.nouns} of the same kind (counting as the same kind: {groups})."
             + (f" Kinds that cannot be an end of a generalization: {quoted(never, 'and')}." if never else "")
             + " A class implementing an interface is a realization. A generalization between different kinds, or one that forms a "
             "cycle (A inherits from B and B from A, also over several steps), is an input error.",
-            "  - Notice: these realizations are drawn, with a notice in the check result (not a failure) — those whose from is "
-            f"{doers}, and those whose to is any other kind than {quiet}{but}. Check whether you meant another relation, such as a "
-            "generalization, and leave them if they are what you meant."])
+            f"  - Notice: these realizations are drawn, with a notice in the check result (not a failure) — {', and '.join(told)}. Check "
+            "whether you meant another relation, such as a generalization, and leave them if they are what you meant."])
 
 
 RULES = ClassRules()
