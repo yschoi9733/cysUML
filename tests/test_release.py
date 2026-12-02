@@ -45,12 +45,13 @@ def test_readme_carries_the_registry_name():
 
 
 def workflow_uv_commands(name):
+    """한 줄짜리 run:과 run: | 블록 안의 uv build·uv run 줄을 모두 모은다. 줄 끝 주석은 떼고 견준다."""
     text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-    return sorted(re.findall(r"^[ \t]*(?:- )?run: (uv .*?)[ \t]*$", text, re.M))
+    return sorted(re.findall(r"^[ \t]*(?:-[ \t]+)?(?:run:[ \t]+)?(uv (?:build|run)\b.*?)(?:[ \t]+#.*)?[ \t]*$", text, re.M))
 
 
 def test_test_workflow_runs_the_same_uv_commands_as_publish():
     # PR에서 통과한 검사가 태그를 단 뒤 publish build job의 검사와 같아야 한다 — 한쪽만 고치면 여기서 깨진다
     publish = workflow_uv_commands("publish.yml")
-    assert sum("pytest" in c for c in publish) == 2, "publish.yml에서 한 줄짜리 테스트 명령 둘을 찾지 못했다 — 이 테스트의 읽는 법을 고친다"
-    assert workflow_uv_commands("test.yml") == publish, "test.yml과 publish.yml의 한 줄짜리 uv 명령(빌드·테스트)을 같게 맞춘다"
+    assert sum("pytest" in c for c in publish) == 2, "publish.yml에서 테스트 명령 둘을 찾지 못했다 — 이 테스트의 읽는 법을 고친다"
+    assert workflow_uv_commands("test.yml") == publish, "test.yml과 publish.yml의 uv 명령(빌드·테스트)을 같게 맞춘다"
