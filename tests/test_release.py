@@ -7,7 +7,7 @@ SERVER = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
 
 
 def project_field(key):
-    # tomllib(Python 3.11부터)으로 읽지 않는다 — publish 워크플로가 3.10에서도 테스트를 돌린다
+    # tomllib(Python 3.11부터)으로 읽지 않는다 — publish workflow가 3.10에서도 테스트를 돌린다
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     table = re.search(r"^\[project\][ \t]*\n(.*?)(?=^\[|\Z)", text, re.M | re.S)
     found = table and re.search(rf"""^{key}\s*=\s*["']([^"']+)["']""", table.group(1), re.M)

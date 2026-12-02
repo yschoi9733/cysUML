@@ -1,4 +1,4 @@
-# publish 워크플로 build job과 같은 빌드·테스트 명령을 돌린다(그 job의 다른 검사 단계는 돌리지 않는다).
+# publish workflow의 build job과 같은 빌드·테스트 명령을 돌린다(그 job의 다른 검사 단계는 돌리지 않는다).
 # 두 파일의 uv 명령이 같은지는 tests/test_release.py가 본다.
 # job 이름(wheel (ubuntu-latest)·lowest)을 main 보호 규칙셋의 필수 검사로 건다 — 이름을 바꾸거나 matrix에 운영체제를 더하면 규칙셋도 고친다
 name: test
