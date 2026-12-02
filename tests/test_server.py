@@ -1265,8 +1265,8 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
         # README.md는 PyPI에도 실려 절대 주소라야 그림이 나온다. README.ko.md도 같은 꼴로 맞춘다
         assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]
         names = [link.removeprefix(base) for link in links]
-        missing = {f"{n}.png" for n in needed} - set(names)
-        assert not missing, f"{path.name}에 빠진 그림: {sorted(missing)}"
+        missing, extra = {f"{n}.png" for n in needed} - set(names), set(names) - {f"{n}.png" for n in needed}
+        assert not missing and not extra, f"{path.name}에 빠진 그림 {sorted(missing)}, 없어야 할 그림 {sorted(extra)}"
         for name in names:
             assert (readme_images.IMAGES / name).is_file(), f"{path.name}가 가리키는 docs/images/{name}이 없다 — {REDRAW}로 그린다"
     expected = {f"{n}{ext}" for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] for ext in (".png", ".cysuml.json")}
@@ -1274,10 +1274,17 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
     assert kept == expected, f"docs/images/에 쓰지 않는 파일 {sorted(kept - expected)}, 빠진 파일 {sorted(expected - kept)}"
 
 
-def test_korean_readme_links_point_at_real_readme_headings():
-    headings = {h.lower().replace(" ", "-") for h in re.findall(r"^#+ (.+)$", README.read_text(encoding="utf-8"), re.M)}
-    anchors = set(re.findall(r"\]\(README\.md#([^)]+)\)", README_KO.read_text(encoding="utf-8")))
-    assert anchors <= headings, f"README.ko.md가 README.md에 없는 절을 가리킨다: {sorted(anchors - headings)}"
+def test_readme_section_links_point_at_real_headings():
+    def anchors(path):
+        prose = re.sub(r"^```.*?^```", "", path.read_text(encoding="utf-8"), flags=re.M | re.S)
+        return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", prose, re.M)}
+
+    for path in (README, README_KO):
+        links = re.findall(r"\]\((README(?:\.ko)?\.md)?#([^)]+)\)", path.read_text(encoding="utf-8"))
+        assert links, f"{path.name}에서 절 링크를 찾지 못했다 — 링크를 뺐으면 이 테스트도 고친다"
+        for name, anchor in links:
+            target = path.with_name(name) if name else path
+            assert anchor in anchors(target), f"{path.name}가 {target.name}에 없는 절을 가리킨다: #{anchor}"
 
 
 def test_command_serves_over_stdio(tmp_path):
