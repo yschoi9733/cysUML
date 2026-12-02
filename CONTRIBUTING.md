@@ -42,8 +42,8 @@ The "Bug report" issue form asks for each of these.
   you leave the type out, it is added before merging.
 - Drawings use only the fonts bundled in `src/cysuml/fonts/`. Don't load fonts from the operating system's font
   folders: the same input would then draw differently on different machines.
-- The README ends with a Korean version. If you change the English part and can't update the Korean part, say so in
-  the pull request and we'll do it.
+- [README.ko.md](README.ko.md) is the Korean version of the README. If you change `README.md` and can't update
+  `README.ko.md`, say so in the pull request and we'll do it.
 - Run the tests before you open the pull request. How to set up, run the tests, and try your working copy in an MCP
   client is in the [Develop](README.md#develop) section of the README.
 
