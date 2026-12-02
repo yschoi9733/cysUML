@@ -28,7 +28,7 @@ from pathlib import Path
 
 from cysuml import boxdiagram as B
 from cysuml.parsing import InputError
-from cysuml.report import Report
+from cysuml.report import FAILED_HEAD, INPUT_ERROR, TOO_LARGE, Report
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "docs" / "images"
@@ -101,7 +101,8 @@ def prompt_for(pid: str, tool: str, spec: dict) -> str:
         "The elements and relations below have no positions — you choose every position "
         "(left/top, and bend points or sizes if they help).\n"
         "After each draw, read the check result. If it does not pass, fix the layout and draw again with the same "
-        f"file_name. Stop as soon as a draw passes the check (its result starts with 합격), or after {MAX_DRAWS} draws.\n\n"
+        f"file_name. Stop as soon as a draw passes the check (its result starts with {Report.PASSED}), or after {MAX_DRAWS} "
+        "draws.\n\n"
         + PROMPT_SPEC_MARK + json.dumps(spec, ensure_ascii=False, indent=1)
     )
 
@@ -135,16 +136,14 @@ def verdict_of(text: str) -> str:
     return next((v for v in map(verdict, text.splitlines()) if v != "other"), "other")
 
 
+# 결과 첫 줄의 앞머리 → 판정. 그림마다 다른 합격 문구는 모두 Report.PASSED로 시작한다. 0.4.0 전 cysUML은 결과를 한국어로
+# 돌려주었고 rescore.py가 그때 잰 기록을 다시 읽으므로, 그 앞머리(합격·불합격·입력 오류·그림이 너무 커서)도 받는다
+VERDICTS = (("pass", (Report.PASSED, "합격")), ("fail", (FAILED_HEAD, "불합격")), ("input_error", (INPUT_ERROR, "입력 오류")),
+            ("too_big", (TOO_LARGE, "그림이 너무 커서")))
+
+
 def verdict(line: str) -> str:
-    if line.startswith(Report.PASSED):  # 그림마다 다른 합격 문구가 모두 이것으로 시작한다
-        return "pass"
-    if line.startswith("불합격"):
-        return "fail"
-    if line.startswith("입력 오류"):
-        return "input_error"
-    if line.startswith("그림이 너무 커서"):
-        return "too_big"
-    return "other"
+    return next((v for v, heads in VERDICTS if line.startswith(heads)), "other")
 
 
 _PARSE_LOCK = threading.Lock()

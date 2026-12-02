@@ -118,17 +118,17 @@ def test_action_is_a_rounder_box_with_its_name_in_the_middle():
 
 @pytest.mark.parametrize("elements, relations, expected", [
     ([el("action", "A"), el("action", "B", left=20, top=60, **{"in": "A"})], [],
-     "안에 요소를 둘 수 없다 — 안에 요소를 두는 종류: 없음"),
-    ([el("state", "A")], [], "'initial' · 'final' · 'action' · 'decision' · 'merge' 가운데 하나"),
-    ([el("decision", "결정")], [], "elements[0].name: 모르는 필드다"),
-    ([el("merge")], [], "'id' 필드가 빠졌다"),
-    ([el("action", "A", actions=["do / x"])], [], "elements[0].actions: 모르는 필드다"),
-    ([el("action", "A"), el("action", "B", top=100)], [fl("A", "B", kind="transition")], "relations[0].kind: 'flow' 가운데"),
-    ([el("action", "A"), el("action", "B", top=100)], [fl("A", "B", navigable="none")], "relations[0].navigable: 모르는 필드다"),
+     "cannot hold elements — kinds that can: none"),
+    ([el("state", "A")], [], "must be one of 'initial' · 'final' · 'action' · 'decision' · 'merge'"),
+    ([el("decision", "결정")], [], "elements[0].name: unknown field"),
+    ([el("merge")], [], "missing field 'id'"),
+    ([el("action", "A", actions=["do / x"])], [], "elements[0].actions: unknown field"),
+    ([el("action", "A"), el("action", "B", top=100)], [fl("A", "B", kind="transition")], "relations[0].kind: must be one of 'flow'"),
+    ([el("action", "A"), el("action", "B", top=100)], [fl("A", "B", navigable="none")], "relations[0].navigable: unknown field"),
     ([el("final", id="f"), el("initial", id="s", left=100)], [fl("f", "s")],
-     "relations[0].to: 시작 점('s')으로 들어오는 흐름은 그릴 수 없다"),
+     "relations[0].to: cannot draw a flow into 's', which is an 'initial'"),
     ([el("final", id="f"), el("initial", id="s", left=100)], [fl("f", "s")],
-     "relations[0].from: 끝 점('f')에서 나가는 흐름은 그릴 수 없다"),
+     "relations[0].from: cannot draw a flow out of 'f', which is a 'final'"),
 ])
 def test_wrong_input(elements, relations, expected):
     with pytest.raises(InputError) as e:

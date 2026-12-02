@@ -110,7 +110,7 @@ R = TypeVar("R", Line, Rect, Ellipse, Polygon, Text, Mask)
 
 def _nums(*values) -> tuple[float, ...]:
     if not all(isinstance(v, numbers.Real) and not isinstance(v, bool) and math.isfinite(v) for v in values):
-        raise ValueError(f"좌표·크기는 유한한 수여야 한다: {values!r}")
+        raise ValueError(f"coordinates and sizes must be finite numbers: {values!r}")
     return tuple(float(v) for v in values)
 
 
@@ -118,7 +118,7 @@ def _point(p) -> Point:
     try:
         x, y = p
     except (TypeError, ValueError):
-        raise ValueError(f"점은 (x, y)여야 한다: {p!r}") from None
+        raise ValueError(f"a point must be (x, y): {p!r}") from None
     return _nums(x, y)
 
 
@@ -126,40 +126,40 @@ def _points(pts: Iterable[Point], least: int) -> tuple[Point, ...]:
     try:
         out = tuple(_point(p) for p in pts)
     except TypeError:
-        raise ValueError(f"점 목록이 아니다: {pts!r}") from None
+        raise ValueError(f"not a list of points: {pts!r}") from None
     if len(out) < least:
-        raise ValueError(f"점이 {least}개 이상 있어야 한다: {out}")
+        raise ValueError(f"needs at least {least} points: {out}")
     return out
 
 
 def _line(pts: Iterable[Point], dash, owner: Optional[str]) -> Line:
     pts = _points(pts, 2)
     if all(a == b for a, b in zip(pts, pts[1:])):
-        raise ValueError(f"길이가 0인 선이다: {pts}")
+        raise ValueError(f"the line has zero length: {pts}")
     if dash is not None:
         try:
             on, off = dash
         except (TypeError, ValueError):
-            raise ValueError(f"점선 무늬는 (칠할 길이, 비울 길이)여야 한다: {dash!r}") from None
+            raise ValueError(f"a dash pattern must be (dash length, gap length): {dash!r}") from None
         dash = _nums(on, off)
         if min(dash) < MIN_DASH:
-            raise ValueError(f"점선 무늬가 너무 짧다(최소 {MIN_DASH}): {dash}")
+            raise ValueError(f"the dash pattern is too short (minimum {MIN_DASH}): {dash}")
         if sum(math.dist(p, q) for p, q in zip(pts, pts[1:])) / sum(dash) > MAX_DASHES:
-            raise ValueError(f"점선 칸이 너무 많다(최대 {MAX_DASHES}): 무늬 {dash}")
+            raise ValueError(f"too many dashes (maximum {MAX_DASHES}): pattern {dash}")
     return Line(pts, dash, owner)
 
 
 def _box(left, top, width, height) -> tuple[float, float, float, float]:
     out = _nums(left, top, width, height)
     if out[2] < 0 or out[3] < 0:
-        raise ValueError(f"크기가 음수다: {out[2]}×{out[3]}")
+        raise ValueError(f"negative size: {out[2]}×{out[3]}")
     return out
 
 
 def _fill(fill: Optional[str]) -> Optional[str]:
     if fill is not None:
         if not isinstance(fill, str):
-            raise ValueError(f"색은 이름이나 #RRGGBB 문자열이어야 한다: {fill!r}")
+            raise ValueError(f"a color must be a name or a #RRGGBB string: {fill!r}")
         ImageColor.getcolor(fill, "L")
     return fill
 
@@ -169,11 +169,11 @@ def _head(tip: Point, frm: Point, *sizes) -> tuple[Point, float, float, tuple[fl
     tip, frm = _point(tip), _point(frm)
     sizes = _nums(*sizes)
     if min(sizes) <= 0:
-        raise ValueError(f"선 끝 장식의 크기는 0보다 커야 한다: {sizes}")
+        raise ValueError(f"end shape sizes must be greater than 0: {sizes}")
     dx, dy = frm[0] - tip[0], frm[1] - tip[1]
     n = math.hypot(dx, dy)
     if n == 0:
-        raise ValueError(f"선 끝 장식의 방향을 정할 수 없다(두 점이 같다): {tip}")
+        raise ValueError(f"cannot orient the end shape (the two points are the same): {tip}")
     return tip, dx / n, dy / n, sizes
 
 
@@ -203,7 +203,7 @@ class Canvas:
     def __init__(self, scale: float = SCALE):
         (scale,) = _nums(scale)
         if scale < MIN_SCALE:
-            raise ValueError(f"배율은 {MIN_SCALE} 이상이어야 한다: {scale}")
+            raise ValueError(f"scale must be at least {MIN_SCALE}: {scale}")
         self.scale = scale
         self.records: list[Record] = []
 
@@ -227,7 +227,7 @@ class Canvas:
     def poly(self, pts: Iterable[Point], fill: Optional[str] = "white", owner: Optional[str] = None) -> Polygon:
         pts = _points(pts, 3)
         if _collinear(pts):
-            raise ValueError(f"모든 점이 한 줄 위에 있어 넓이가 없는 다각형이다: {pts}")
+            raise ValueError(f"all points are on one line, so the polygon has no area: {pts}")
         return self._add(Polygon(pts, _fill(fill), owner))
 
     def text(self, x: float, y: float, s: str, bold: bool = False, anchor: str = "lm", bg: bool = False,
@@ -245,7 +245,7 @@ class Canvas:
     def erase(self, left: float, top: float, right: float, bottom: float, owner: Optional[str] = None) -> Mask:
         left, top, right, bottom = _nums(left, top, right, bottom)
         if right < left or bottom < top:
-            raise ValueError(f"지울 곳의 오른쪽·아래가 왼쪽·위보다 앞이다: {(left, top, right, bottom)}")
+            raise ValueError(f"the area to clear has its right or bottom before its left or top: {(left, top, right, bottom)}")
         return self._add(Mask(left, top, right, bottom, owner))
 
     def open_arrow(self, tip: Point, frm: Point, size: float = 10, spread: float = math.radians(28),
@@ -255,13 +255,13 @@ class Canvas:
         tip, c, s, (size,) = _head(tip, frm, size)
         (spread,) = _nums(spread)
         if not 0 < spread < math.pi / 2:
-            raise ValueError(f"화살촉 갈래 각은 0보다 크고 직각보다 작아야 한다: {spread}")
+            raise ValueError(f"the arrowhead spread must be greater than 0 and less than a right angle: {spread}")
         ends = []
         for turn in (-spread, spread):
             ct, st = math.cos(turn), math.sin(turn)
             ends.append((tip[0] + size * (c * ct - s * st), tip[1] + size * (s * ct + c * st)))
         if tip in ends:
-            raise ValueError(f"화살촉 갈래 길이가 0이다: {size}")
+            raise ValueError(f"the arrowhead length is 0: {size}")
         return self._add(_line([ends[0], tip, ends[1]], None, owner))
 
     def closed_arrow(self, tip: Point, frm: Point, filled: bool = True, size: float = 10, half: float = 4.5,
@@ -315,10 +315,10 @@ class Canvas:
     def _frame_px(self) -> tuple[float, float, int, int]:
         b = self.bounds()
         if b is None:
-            raise ValueError("그린 것이 없다")
+            raise ValueError("nothing has been drawn")
         fit = self._fit(b)
         if fit is None:
-            raise ValueError(f"그림이 너무 크다: 논리 {b[2] - b[0]:g}×{b[3] - b[1]:g}, 배율 {self.scale:g}")
+            raise ValueError(f"the diagram is too large: {b[2] - b[0]:g}×{b[3] - b[1]:g} in logical coordinates, scale {self.scale:g}")
         return fit
 
     def measure(self) -> Optional[Measure]:
@@ -411,7 +411,7 @@ class _Painter:
                 if box:
                     self.d.rectangle(box, fill="white")
             else:
-                raise TypeError(f"그릴 줄 모르는 기록이다: {r!r}")
+                raise TypeError(f"cannot draw this record: {r!r}")
 
     def line(self, r: Line) -> None:
         if r.dash is None:
@@ -421,7 +421,7 @@ class _Painter:
         on, off = r.dash
         period = on + off
         if not period > 0:  # Canvas.line을 거치지 않고 records에 넣은 기록 — 그대로 두면 아래 반복이 끝나지 않는다
-            raise ValueError(f"점선 무늬가 잘못된 기록이다: {r.dash}")
+            raise ValueError(f"the record has an invalid dash pattern: {r.dash}")
         done = [0.0]
         for p, q in zip(r.points, r.points[1:]):
             done.append(done[-1] + math.dist(p, q))

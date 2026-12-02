@@ -5,7 +5,7 @@
 - 예시는 검사에 합격해야 하고, 전후 그림은 BEFORE_AFTER대로 불합격·합격해야 한다. 어긋나면 docs/images/를 그대로 두고 실패로 끝낸다.
 - 첫 배치(first-try·first-try-ko)에서 상품 밑에 가려지는 고객→결제 선에는 곧은 선 위에 꺾는 점을 둔다. 관계 이름은 가장 긴
   토막의 가운데에 앉으므로, 상품 양 변과 안쪽에 점을 둬 고객–상품 사이 보이는 토막을 가장 길게 만든다. 지우면 이름이 상품 상자에
-  붙는다. 그래서 그 검사 결과의 고치는 법은 "꺾는 점(via)을 고쳐"로 나온다.
+  붙는다. 그래서 그 검사 결과의 고치는 법은 "fix the bend points (via)"로 나온다.
 
 README는 그림을 main의 절대 주소로 가리키고, 앞으로 낼 PyPI 판도 그 주소를 본다. 그림 파일 이름(전후 그림 이름과 README
 예시의 file_name)을 바꾸거나 지우면 이미 낸 판의 그림이 깨지므로 바꾸지 않는다.
@@ -21,6 +21,7 @@ import anyio
 from mcp import Client
 
 from cysuml import server
+from cysuml.report import Report
 
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
@@ -86,10 +87,11 @@ def main() -> None:
                     continue
                 verdict = result.content[0].text.splitlines()[0]
                 print(f"{name}: {verdict}")
-                if name not in BEFORE_AFTER and not verdict.startswith("합격"):
+                passed = verdict.startswith(Report.PASSED)  # 그림마다 다른 합격 문구가 모두 이것으로 시작한다
+                if name not in BEFORE_AFTER and not passed:
                     problems.append(f"{name}: README 예시가 검사에 불합격했다")
-                elif name in BEFORE_AFTER and verdict.startswith("합격") != BEFORE_AFTER[name]:
-                    problems.append(f"{name}: 전후 그림이 README 설명과 다르게 {'합격' if verdict.startswith('합격') else '불합격'}했다")
+                elif name in BEFORE_AFTER and passed != BEFORE_AFTER[name]:
+                    problems.append(f"{name}: 전후 그림이 README 설명과 다르게 {'합격' if passed else '불합격'}했다")
         return problems
 
     with tempfile.TemporaryDirectory() as tmp:

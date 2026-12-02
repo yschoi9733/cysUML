@@ -63,85 +63,87 @@ def test_frames_are_read_by_kind():
 
 
 @pytest.mark.parametrize("data, expected", [
-    ([], "입력: 객체여야 한다"),
-    ({}, "입력: 'participants' 필드가 빠졌다"),
-    ({"participants": []}, "participants: 참여자가 하나 이상"),
-    ({"participants": life("A", "A")}, "participants[1].name: participants[0]와 이름이 같다"),
-    ({"participants": [{"name": "A", "kind": "object"}]}, "participants[0].kind: 'lifeline' · 'actor'"),
-    ({"participants": life("A"), "lines": []}, "lines: 모르는 필드다"),
+    ([], "input: must be an object"),
+    ({}, "input: missing field 'participants'"),
+    ({"participants": []}, "participants: needs at least one participant"),
+    ({"participants": life("A", "A")}, "participants[1].name: same name as participants[0]"),
+    ({"participants": [{"name": "A", "kind": "object"}]}, "participants[0].kind: must be one of 'lifeline' · 'actor'"),
+    ({"participants": life("A"), "lines": []}, "lines: unknown field"),
     ({"participants": life("A", "B"), "messages": [call("A", "C")]},
-     "messages[0].to: 이름이 'C'인 참여자가 없다(있는 참여자: 'A', 'B')"),
-    ({"participants": life("A", "B"), "messages": [{"from": "A", "to": "B"}]}, "messages[0]: 호출 메시지는 'name'"),
+     "messages[0].to: no participant is named 'C' (existing participants: 'A', 'B')"),
+    ({"participants": life("A", "B"), "messages": [{"from": "A", "to": "B"}]}, "messages[0]: a call message needs a 'name'"),
     ({"participants": life("A", "B"), "messages": [{"from": "A", "to": "B", "name": "x", "kind": "async"}]},
-     "messages[0].kind: 'call' · 'reply' · 'create'"),
+     "messages[0].kind: must be one of 'call' · 'reply' · 'create'"),
     ({"participants": life("A", "U", actor=("U",)), "messages": [{"from": "A", "to": "U", "kind": "create"}]},
-     "messages[0].to: 액터는 만들 수 없다"),
+     "messages[0].to: an actor cannot be created"),
     ({"participants": life("A", "B"), "messages": [{"from": "A", "to": "B", "kind": "create"}] * 2},
-     "messages[1].to: 'B'는 messages[0]에서 이미 만들었다"),
+     "messages[1].to: 'B' was already created at messages[0]"),
     ({"participants": life("A", "B"), "messages": [call("B", "A"), {"from": "A", "to": "B", "kind": "create"}]},
-     "messages[1].to: 'B'는 messages[0]에서 이미 메시지를 주고받았다"),
+     "messages[1].to: 'B' already sends or receives messages at messages[0]"),
     # 다시 만드는 것은 같은 alt의 다른 칸에서만 — 한 칸 안, alt 밖에서 만든 뒤, 다른 alt의 칸은 입력 오류다
     ({"participants": life("A", "B"), "messages": [make("A", "B")] * 3,
       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 0, "last": 1}, {"condition": "y", "first": 2, "last": 2}]}]},
-     "messages[1].to: 'B'는 messages[0]에서 이미 만들었다 — 다시 만드는 것은 같은 alt의 다른 칸에서만 한다"),
+     "messages[1].to: 'B' was already created at messages[0] — create it again only in another branch of the same alt"),
     ({"participants": life("A", "B"), "messages": [make("A", "B"), call("A", "B"), make("A", "B")],
       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 1, "last": 1}, {"condition": "y", "first": 2, "last": 2}]}]},
-     "messages[2].to: 'B'는 messages[0]에서 이미 만들었다"),
+     "messages[2].to: 'B' was already created at messages[0]"),
     ({"participants": life("A", "B", "C"), "messages": [make("A", "B"), call("A", "C"), call("A", "C"), make("A", "B")],
       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 0, "last": 0}, {"condition": "y", "first": 1, "last": 1}]},
                  {"kind": "alt", "branches": [{"condition": "x", "first": 2, "last": 2}, {"condition": "y", "first": 3, "last": 3}]}]},
-     "messages[3].to: 'B'는 messages[0]에서 이미 만들었다"),
+     "messages[3].to: 'B' was already created at messages[0]"),
     # 앞 칸에서 만든 생명선은 그 칸과 함께 끝난다 — 다음 칸에서 다시 만들기 전에는 주고받지 않는다
     ({"participants": life("A", "B"), "messages": [make("A", "B"), call("B", "A"), make("A", "B")],
       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 0, "last": 0}, {"condition": "y", "first": 1, "last": 2}]}]},
-     "messages[1].from: 'B'의 생명선은 frames[0].branches[0]와 함께 끝나 messages[2]에서 다시 만들기 전에는 없다"),
+     "messages[1].from: the lifeline of 'B' ends with frames[0].branches[0] and does not exist until it is created again at "
+     "messages[2]"),
     ({"participants": life("A", "B"), "messages": [make("A", "B"), call("A", "B"), make("A", "B")],
       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 0, "last": 0}, {"condition": "y", "first": 1, "last": 1},
                                               {"condition": "z", "first": 2, "last": 2}]}]},
-     "messages[1].to: 'B'의 생명선은 frames[0].branches[0]와 함께 끝나 messages[2]에서"),
+     "messages[1].to: the lifeline of 'B' ends with frames[0].branches[0] and does not exist until it is created again at "
+     "messages[2]"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")], "frames": [{"first": 0, "last": 0}]},
-     "frames[0]: 'kind' 필드가 빠졌다"),
+     "frames[0]: missing field 'kind'"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")], "frames": [{"kind": "loop", "first": 0}]},
-     "frames[0]: 'last' 필드가 빠졌다"),
+     "frames[0]: missing field 'last'"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")] * 2,
-      "frames": [{"kind": "loop", "first": 1, "last": 0}]}, "frames[0].last: first(1)보다 앞이다"),
+      "frames": [{"kind": "loop", "first": 1, "last": 0}]}, "frames[0].last: comes before first (1)"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")], "frames": [{"kind": "opt", "first": 0, "last": 1}]},
-     "frames[0].last: 0~0 사이여야 한다(받은 값 1)"),
+     "frames[0].last: must be between 0 and 0 (got 1)"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")],
-      "frames": [{"kind": "opt", "first": True, "last": 0.0}]}, "frames[0].first: messages 안의 자리(0부터 센 정수)"),
+      "frames": [{"kind": "opt", "first": True, "last": 0.0}]}, "frames[0].first: must be a position in messages (an integer counted from 0)"),
     ({"participants": life("A"), "frames": [{"kind": "opt", "first": 0, "last": 0}]},
-     "frames[0].first: messages가 비어 있어"),
+     "frames[0].first: messages is empty"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")],
-      "frames": [{"kind": "opt", "first": 0, "last": 0, "condition": "[x > 0]"}]}, "frames[0].condition: 대괄호 없이"),
+      "frames": [{"kind": "opt", "first": 0, "last": 0, "condition": "[x > 0]"}]}, "frames[0].condition: write the condition only, without square brackets"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")],
-      "frames": [{"kind": "opt", "first": 0, "last": 0, "condition": " [x] "}]}, "frames[0].condition: 대괄호 없이"),
+      "frames": [{"kind": "opt", "first": 0, "last": 0, "condition": " [x] "}]}, "frames[0].condition: write the condition only, without square brackets"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")],
-      "frames": [{"kind": "loop", "first": 0, "last": 0, "name": "x"}]}, "frames[0].name: loop 프레임에는 쓰지 않는 필드다"),
+      "frames": [{"kind": "loop", "first": 0, "last": 0, "name": "x"}]}, "frames[0].name: not a field of a loop frame"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")],
       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 0, "last": 0}]}]},
-     "frames[0].branches: alt는 칸이 둘 이상"),
+     "frames[0].branches: an alt needs at least two branches"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")] * 3,
       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 0, "last": 0},
                                               {"condition": "y", "first": 2, "last": 2}]}]},
-     "frames[0].branches[1].first: 앞 칸이 messages[0]에서 끝나므로 1이어야 한다"),
+     "frames[0].branches[1].first: must be 1, since the previous branch ends at messages[0]"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")] * 2,
       "frames": [{"kind": "alt", "branches": [{"first": 0, "last": 0}, {"condition": "y", "first": 1, "last": 1}]}]},
-     "frames[0].branches[0]: 'condition' 필드가 빠졌다"),
+     "frames[0].branches[0]: missing field 'condition'"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")] * 3,
       "frames": [{"kind": "loop", "first": 0, "last": 1}, {"kind": "opt", "first": 1, "last": 2}]},
-     "frames[1]: frames[0]와 덮는 메시지가 겹친다"),
+     "frames[1]: covers some of the same messages as frames[0]"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")] * 3,
       "frames": [{"kind": "loop", "first": 0, "last": 1}, {"kind": "ref", "name": "R", "before": 1}]},
-     "frames[1].before: frames[0](messages[0]~[1]) 안이다"),
+     "frames[1].before: is inside frames[0] (messages[0]~[1])"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")], "frames": [{"kind": "ref", "name": "R", "before": 2}]},
-     "frames[0].before: 0~1 사이여야 한다"),
-    ({"participants": life("A"), "notes": ["ok", 3]}, "notes[1]: 문자열이어야 한다"),
-    ({"participants": life("A"), "notes": ["한 줄\n두 줄"]}, "notes[0]: 제어·서식 문자나 줄 나눔"),
-    ({"participants": life(*[f"P{i}" for i in range(S.MAX_PARTICIPANTS + 1)])}, "participants: 참여자가 41개다"),
-    ({"participants": life("A", "B"), "messages": [call("A", "B")] * (S.MAX_MESSAGES + 1)}, "messages: 메시지가 301개다"),
+     "frames[0].before: must be between 0 and 1"),
+    ({"participants": life("A"), "notes": ["ok", 3]}, "notes[1]: must be a string"),
+    ({"participants": life("A"), "notes": ["한 줄\n두 줄"]}, "notes[0]: control or format characters and line breaks"),
+    ({"participants": life(*[f"P{i}" for i in range(S.MAX_PARTICIPANTS + 1)])}, "participants: 41 participants — up to 40 are accepted"),
+    ({"participants": life("A", "B"), "messages": [call("A", "B")] * (S.MAX_MESSAGES + 1)}, "messages: 301 messages — up to 300 are accepted"),
     ({"participants": life("A"), "frames": [{"kind": "ref", "name": "R", "before": 0}] * (S.MAX_FRAMES + 1)},
-     "frames: 프레임이 101개다 — 100개까지 받는다. 그림을 나눈다"),
-    ({"participants": life("A"), "notes": ["n"] * (S.MAX_NOTES + 1)}, "notes: 노트가 51개다"),
+     "frames: 101 frames — up to 100 are accepted. Split the diagram"),
+    ({"participants": life("A"), "notes": ["n"] * (S.MAX_NOTES + 1)}, "notes: 51 notes — up to 50 are accepted"),
 ])
 def test_input_problems_point_at_the_field(data, expected):
     assert any(expected in p for p in problems(data)), problems(data)
@@ -153,10 +155,10 @@ def test_self_call_of_a_lifeline_is_read():
 
 
 @pytest.mark.parametrize("participants, message, expected", [
-    (life("U", actor=("U",)), call("U", "U"), "messages[0]: 액터('U')는 자기 자신을 부를 수 없다 — 그 일은 'notes'에 노트로 적는다"),
-    (life("A"), reply("A", "A"), "messages[0]: 자기 자신('A')에게 보내는 반환은 받지 않는다 — 자기 호출 막대는 짧게 끝나 반환으로 "
-                                 "닫을 막대가 없다. 이 반환을 뺀다"),
-    (life("A"), make("A", "A"), "messages[0]: 자기 자신('A')을 만드는 메시지는 받지 않는다 — 만드는 메시지는 다른 생명선에 보낸다"),
+    (life("U", actor=("U",)), call("U", "U"), "messages[0]: an actor ('U') cannot call itself — write that as a note in 'notes'"),
+    (life("A"), reply("A", "A"), "messages[0]: a reply to itself ('A') is not accepted — a self-call activation bar ends right "
+                                 "away, so there is no bar for a reply to close. Remove this reply"),
+    (life("A"), make("A", "A"), "messages[0]: a message that creates itself ('A') is not accepted — send a create message to another lifeline"),
 ])
 def test_self_message_that_is_not_drawn_is_an_input_error(participants, message, expected):
     assert list(problems({"participants": participants, "messages": [message]})) == [expected]
@@ -164,21 +166,21 @@ def test_self_message_that_is_not_drawn_is_an_input_error(participants, message,
 
 def test_actor_self_call_is_reported_beside_other_problems_of_the_message():
     found = problems({"participants": life("U", actor=("U",)), "messages": [{"from": "U", "to": "U"}]})
-    assert list(found) == ["messages[0]: 호출 메시지는 'name'(부르는 연산)이 있어야 한다",
-                           "messages[0]: 액터('U')는 자기 자신을 부를 수 없다 — 그 일은 'notes'에 노트로 적는다"]
+    assert list(found) == ["messages[0]: a call message needs a 'name' (the operation it calls)",
+                           "messages[0]: an actor ('U') cannot call itself — write that as a note in 'notes'"]
 
 
 def test_self_call_to_a_missing_participant_is_one_problem():
     assert list(problems({"participants": life("A"), "messages": [call("Z", "Z")]})) == [
-        "messages[0].from: 이름이 'Z'인 참여자가 없다(있는 참여자: 'A')"]
+        "messages[0].from: no participant is named 'Z' (existing participants: 'A')"]
 
 
 def test_self_call_where_a_recreated_lifeline_is_missing_is_one_problem():
     found = problems({"participants": life("A", "X"), "messages": [make("A", "X"), call("X", "X"), make("A", "X")],
                       "frames": [{"kind": "alt", "branches": [{"condition": "a", "first": 0, "last": 0},
                                                               {"condition": "b", "first": 1, "last": 2}]}]})
-    assert list(found) == ["messages[1].from: 'X'의 생명선은 frames[0].branches[0]와 함께 끝나 messages[2]에서 다시 만들기 전에는 "
-                           "없다"]
+    assert list(found) == ["messages[1].from: the lifeline of 'X' ends with frames[0].branches[0] and does not exist until it is "
+                           "created again at messages[2]"]
 
 
 def test_all_problems_are_reported_together():
@@ -202,10 +204,10 @@ def test_spacing_constants_keep_bar_ends_in_event_order():
 
 def test_alt_with_more_branches_than_messages_is_one_problem():
     found = problems({"participants": life("A"), "frames": [{"kind": "alt", "branches": [1] * 1000}]})
-    assert list(found) == ["frames[0].branches: 칸이 1000개인데 메시지는 0개다 — 칸마다 메시지가 하나 이상 있어야 한다"]
+    assert list(found) == ["frames[0].branches: there are 1000 branches but 0 messages — each branch needs at least one message"]
     found = problems({"participants": life("A", "B"), "messages": [call("A", "B")],
                       "frames": [{"kind": "alt", "branches": [{"condition": "a", "first": 0, "last": 0}] * 2}]})
-    assert list(found) == ["frames[0].branches: 칸이 2개인데 메시지는 1개다 — 칸마다 메시지가 하나 이상 있어야 한다"]
+    assert list(found) == ["frames[0].branches: there are 2 branches but 1 message — each branch needs at least one message"]
 
 
 def test_a_broken_message_does_not_count_as_using_a_participant():
@@ -218,29 +220,29 @@ def test_recreating_waits_until_the_frames_are_right():
     # 프레임이 틀리면 만드는 메시지가 어느 칸인지 가릴 수 없다 — 프레임 오류만 알리고, 다시 만들기는 그 오류를 고친 뒤에 본다
     found = problems({"participants": life("A", "B"), "messages": [make("A", "B")] * 2,
                       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 0, "last": 1}]}]})
-    assert list(found) == ["frames[0].branches: alt는 칸이 둘 이상이어야 한다 — 칸이 하나면 opt를 쓴다"]
+    assert list(found) == ["frames[0].branches: an alt needs at least two branches — for one branch, use opt"]
     found = problems({"participants": life("A", "B"), "messages": [make("A", "B"), call("A", "B"), make("A", "B")],
                       "frames": [{"kind": "alt", "branches": [{"condition": "x", "first": 0, "last": 0},
                                                               {"condition": "y", "first": 1, "last": 1}]},
                                  {"kind": "alt", "branches": [{"condition": "x", "first": 1, "last": 1},
                                                               {"condition": "y", "first": 2, "last": 2}]}]})
-    assert list(found) == ["frames[1]: frames[0]와 덮는 메시지가 겹친다 — 프레임 안에 프레임을 넣지 않는다"]
+    assert list(found) == ["frames[1]: covers some of the same messages as frames[0] — do not put a frame inside a frame"]
     # ref는 칸을 가르는 데 쓰지 않으므로, ref만 틀렸으면 다시 만들기도 함께 본다
     found = problems({"participants": life("A", "B"), "messages": [make("A", "B")] * 2, "frames": [{"kind": "ref", "name": "R"}]})
-    assert list(found) == ["frames[0]: 'before' 필드가 빠졌다", "messages[1].to: 'B'는 messages[0]에서 이미 만들었다 — 다시 만드는 "
-                           "것은 같은 alt의 다른 칸에서만 한다"]
+    assert list(found) == ["frames[0]: missing field 'before'", "messages[1].to: 'B' was already created at messages[0] — create it again "
+                           "only in another branch of the same alt"]
 
 
 def test_overlapping_frames_are_reported_once_each():
     found = problems({"participants": life("A", "B"), "messages": [call("A", "B")],
                       "frames": [{"kind": "loop", "first": 0, "last": 0}] * 5})
-    assert list(found) == [f"frames[{i}]: frames[0]와 덮는 메시지가 겹친다 — 프레임 안에 프레임을 넣지 않는다" for i in range(1, 5)]
+    assert list(found) == [f"frames[{i}]: covers some of the same messages as frames[0] — do not put a frame inside a frame" for i in range(1, 5)]
 
 
 def test_too_big_drawing_is_an_input_error_before_drawing():
     with pytest.raises(S.InputError) as e:
         S.render({"participants": life("A", "B"), "messages": [call("A", "B", "x" * 40_000), reply("B", "A", "y")]})
-    assert "그림이 너무 크다" in str(e.value)
+    assert "the diagram is too large" in str(e.value)
 
 
 def test_parse_does_not_change_input():
@@ -567,7 +569,7 @@ def test_loop_of_the_rightmost_participant_counts_toward_the_size_limit(monkeypa
     data = {"participants": life("A"), "messages": [call("A", "A", "x" * 60)]}
     label_right = S.layout(S.parse(data)).messages[0].labels[0].box[2]
     monkeypatch.setattr(S, "MAX_EXTENT", label_right)  # 참여자만 보면 그림 폭이 이보다 훨씬 좁다
-    with pytest.raises(S.InputError, match="그림이 너무 크다"):
+    with pytest.raises(S.InputError, match="the diagram is too large"):
         S.layout(S.parse(data))
 
 

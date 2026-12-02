@@ -281,7 +281,7 @@ def test_lines_stay_straight_when_odd_sizes_or_half_pixels_are_given():
 def test_places_list_the_actor_figure():
     d = draw([el("actor", "고객", 0, 0)])
     p = d.layout.boxes[0]
-    assert server._places(d) == [f"요소 자리(왼, 위, 폭×높이): 고객({B.fmt_rect(p.rect)}, 모양 {B.fmt_rect(p.shape_rect)})"]
+    assert server._places(d) == [f"Element positions (left, top, width×height): 고객 ({B.fmt_rect(p.rect)}, shape {B.fmt_rect(p.shape_rect)})"]
 
 
 # ---------------------------------------------------------------- 입력
@@ -304,7 +304,7 @@ def test_actor_takes_no_size_and_no_element_takes_a_stereotype():
                        el("system", "주문 시스템", 0, 200, stereotype="subsystem")])
     assert [p.split(":")[0] for p in problems] == ["elements[0].width", "elements[1].stereotype",
                                                     "elements[2].stereotype"]
-    assert all("모르는 필드" in p for p in problems), problems
+    assert all("unknown field" in p for p in problems), problems
 
 
 def test_name_side_is_only_for_actors_and_relation_names_take_two_lines():

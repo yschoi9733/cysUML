@@ -15,7 +15,7 @@ from .canvas import SCALE
 from .flowshapes import ACTION, DIAMOND, DIAMOND_SIZE, FINAL, FINAL_POINT, START, START_POINT, ends_errors, parse_flow
 from .guide import arrow_bend, box_args, box_tool, spacing_tips
 
-FLOW = RelationType("흐름", end=ARROW_HEAD)
+FLOW = RelationType("flow", end=ARROW_HEAD)
 SHAPES = {"initial": START_POINT, "final": FINAL_POINT, "action": ACTION, "decision": DIAMOND, "merge": DIAMOND}
 SPEC = Spec(SHAPES, {"flow": FLOW}, ELEMENT_WORDS, list_field="elements")
 KINDS = tuple(k for k in ALL_KINDS if k not in NESTED_KINDS)  # 이 도구에서 날 수 있는 불합격 종류

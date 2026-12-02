@@ -25,7 +25,7 @@ from typing import Iterable, Optional
 
 from .boxcheck import KINDS, bend_away
 from .boxdiagram import (AIM_EDGE, AIM_EPS, AIM_SPLIT, ARROW, ARROW_HEAD, ELEMENT_WORDS, LABEL_LINE, NAVIGABLE, NEST_PAD,
-                         SIDES, RelationType, Spec, Words, aims_off_center, josa, kind_aim, split_kinds, trunk_kinds)
+                         SIDES, RelationType, Spec, Words, aims_off_center, kind_aim, split_kinds, trunk_kinds)
 from .canvas import MIN_SCALE, SCALE
 from .report import fmt_num
 
@@ -70,11 +70,21 @@ PLACED_FLOW = """AI가 배치하는 그림(클래스도·패키지도 등)을 �
 엇갈림은 적을수록 읽기 좋다."""
 
 
+# 검사 글의 말(Words, 영어)을 한국어 도구 설명에 쓰는 말. 도구 설명을 영어로 옮길 때(#103) 걷어 낸다 — 그때까지 한국어 문장에
+# 영어 낱말을 끼우면 한 문장에 두 말이 섞이고 설명만 길어진다(컴포넌트도 설명이 상한 MAX_DESCRIPTION을 넘었다)
+KO_WORDS = {"element": "요소", "border": "테두리", "box": "상자", "side": "변"}
+
+
+def ko(word: str) -> str:
+    """한국어 도구 설명에 쓰는 말(KO_WORDS). 표에 없는 말은 그대로 쓴다. 요소를 부르는 말(요소·상자)은 받침이 없어 설명 문장의
+    조사(가·는·를·와·나)가 맞는다 — 테두리·변은 조사가 갈리므로 조사를 붙이는 자리에는 넣지 않는다(그 자리는 영어 그대로다)."""
+    return KO_WORDS.get(word, word)
+
+
 def kind_names(kinds: Iterable[str], words: Words = ELEMENT_WORDS) -> list[str]:
-    """불합격 종류를 도구 설명에 쓰는 말. "요소"·"테두리"를 그 도구의 말(words — 클래스도는 상자·변)로 바꿔, 도구 설명과 그 도구의
-    검사 글이 같은 말을 쓰게 한다. noun은 받침 없는 말이라(Words가 막는다) "요소" 뒤 조사는 그대로 맞고, 클래스도 종류에서 "테두리"
-    뒤 조사는 받침과 상관없는 "에"뿐이다(중첩 종류의 "테두리를"은 클래스도 도구에 나오지 않는다)."""
-    return [KIND_NAMES[k].replace("요소", words.noun).replace("테두리", words.edge) for k in kinds]
+    """불합격 종류를 도구 설명에 쓰는 말. "요소"·"테두리"를 그 도구의 말(words — 클래스도는 상자·변)로 바꿔 쓴다. 바꿔 넣는 요소의
+    말은 받침이 없어("요소"·"상자") 뒤 조사가 그대로 맞고, 클래스도 종류에서 "테두리" 뒤 조사는 받침과 상관없는 "에"뿐이다."""
+    return [KIND_NAMES[k].replace("요소", ko(words.noun)).replace("테두리", ko(words.edge)) for k in kinds]
 
 
 def flow(kinds: Optional[Iterable[str]] = None, words: Words = ELEMENT_WORDS) -> str:
@@ -83,7 +93,7 @@ def flow(kinds: Optional[Iterable[str]] = None, words: Words = ELEMENT_WORDS) ->
     if kinds is None:
         return PLACED_FLOW
     names = kind_names(tuple(kinds), words)
-    return (f"{PLACED_FLOW}\n\n불합격(선이 {words.noun}{josa(words.noun, '이나', '나')} 글자를 지나는 등 문서에 넣을 수 없는 그림) "
+    return (f"{PLACED_FLOW}\n\n불합격(선이 {ko(words.noun)}나 글자를 지나는 등 문서에 넣을 수 없는 그림) "
             f"{len(names)}가지: {', '.join(names)}.")
 
 
@@ -106,7 +116,7 @@ INPUT_RESULT = (f"- 입력 파일: 그림 옆 <file_name>{INPUT_SUFFIX}에 그�
 
 PLACES_RESULT = ("- 글: 검사 결과, 요소마다 그린 자리(열쇠와 왼, 위, 폭×높이), 저장한 그림·입력 파일 경로와 그림 픽셀 크기. 자리를 "
                  "그대로 다음 입력에 넣으면 요소가 움직이지 않는다.")
-OUTSIDE_PLACES = ("  모양 밖 이름이 있는 요소의 자리는 모양과 이름을 함께 덮고, 그 뒤에 모양 자리를 \"모양 왼, 위, 폭×높이\"로 "
+OUTSIDE_PLACES = ("  모양 밖 이름이 있는 요소의 자리는 모양과 이름을 함께 덮고, 그 뒤에 모양 자리를 \"shape 왼, 위, 폭×높이\"로 "
                   "덧붙인다(꺾는 점을 모양 둘레에 줄 때 쓴다).")  # places_result가 모양 밖 이름이 있는 모양을 받는 도구에만 붙인다
 
 
@@ -134,9 +144,9 @@ def trunk_aims(spec: Spec) -> str:
     types = _types(spec, split_kinds(spec))
     if not types:
         return ""
-    noun, labels = spec.words.noun, _joined(t.label for t in types)
+    noun, labels = ko(spec.words.noun), _joined(t.label for t in types)
     shown = ", ".join(kind_aim(t.label, "x", "y") for t in types)
-    return (f"  같은 부모로 {labels}{josa(labels, '이', '가')} 함께 오는 {noun}{josa(noun, '은', '는')} 그 {noun}의 자리 뒤에 종류마다 "
+    return (f"  같은 부모로 {labels}가 함께 오는 {noun}는 그 {noun}의 자리 뒤에 종류마다 "
             f"향하는 점을 \"{shown}\"로 덧붙인다(마지막 꺾는 점 — 꺾는 점이 없으면 자식 가운데 — 이 그 점 바로 아래인 그 종류의 선이 "
             f"그 점을 향한다. 공유 줄기를 종류마다 그 점으로 모을 때 쓴다. 모양이 좁아 두 종류의 삼각형이 나란히 들지 않으면 덧붙지 "
             f"않는다).")
@@ -148,7 +158,7 @@ def places_result(spec: Spec) -> str:
     lines = [PLACES_RESULT] + ([OUTSIDE_PLACES] if _outside(spec) else [])
     if kinds := _aiming(spec):
         named = "·".join(f'"{k}"' for k in kinds)
-        lines.append(f"  선이 모양 가운데에서 비켜난 점을 향하는 요소(kind {named})는 그 뒤에 그 점을 \"향하는 점 x, y\"로 "
+        lines.append(f"  선이 모양 가운데에서 비켜난 점을 향하는 요소(kind {named})는 그 뒤에 그 점을 \"aim point x, y\"로 "
                      "덧붙인다(꺾는 점을 그 점의 위아래나 옆에 줄 때 쓴다).")
     if aims := trunk_aims(spec):
         lines.append(aims)
@@ -232,19 +242,19 @@ def relation_fields(spec: Spec) -> str:
     ends = [t for t in types.values() if t.end is not None and t.role]
     if ends:
         who, heads = _joined(t.label for t in ends), _joined(t.end.name for t in ends if t.end is not None)
-        meaning.append(f"{who}{josa(who, '은', '는')} from이 {_joined(t.role for t in ends)}이고 "
-                       f"{heads}{josa(heads, '이', '가')} to 쪽에 붙는다.")
+        meaning.append(f"{who}는 from이 {_joined(t.role for t in ends)}이고 "
+                       f"{heads}가 to 쪽에 붙는다.")
     starts = [t for t in types.values() if t.start is not None]
     if starts:
         shapes = _joined(t.start.name for t in starts if t.start is not None)
-        meaning.append(f"{_joined(t.label for t in starts)}의 {shapes}{josa(shapes, '은', '는')} from 쪽에 붙는다.")
+        meaning.append(f"{_joined(t.label for t in starts)}의 {shapes}는 from 쪽에 붙는다.")
     lines.append(f"  - from·to(필수): {'상자 이름' if box else '요소 열쇠'}." + "".join(f" {m}" for m in meaning))
     lines.append("  - name: 관계 이름." + ("" if box else f' stereotype: {spec.list_field} 인자 설명의 "공용 입력(열쇠·이름)" 절.'))
     steered = [t for t in types.values() if t.navigable]
     counted = [t for t in types.values() if t.multiplicity]
     options = "·".join(f'"{n}"' + ("(기본)" if n == spec.navigable else "") for n in NAVIGABLE)
     fixed = [t for t in steered if t.start is not None]
-    tail = f"({_joined(t.label for t in fixed)}{josa(fixed[-1].label, '은', '는')} \"to\"·\"none\"만)" if fixed else ""
+    tail = f"({_joined(t.label for t in fixed)}는 \"to\"·\"none\"만)" if fixed else ""
     if steered and counted == steered:
         lines.append(f"  - from_multiplicity·to_multiplicity·navigable: {_joined(t.label for t in steered)}만 쓴다. navigable은 "
                      f"화살촉을 둘 쪽 {options}이다{tail}.")
@@ -253,14 +263,14 @@ def relation_fields(spec: Spec) -> str:
             lines.append(f"  - from_multiplicity·to_multiplicity: {_joined(t.label for t in counted)}만 쓴다.")
         if steered:
             lines.append(f"  - navigable: {_joined(t.label for t in steered)}만 쓴다. 화살촉을 둘 쪽 {options}이다{tail}.")
-    noun, edge = spec.words.noun, spec.words.edge
+    noun, edge = ko(spec.words.noun), spec.words.edge
     middle, other = ((f"{noun} 가운데", f"상대 {noun} 가운데") if box
                      else (f"{noun} 가운데(요소 종류에 따로 적은 모양은 그 점)", f"상대 {noun}의 그 점"))
     arrows = any(t.navigable or t.start is ARROW_HEAD or t.end is ARROW_HEAD for t in types.values())  # 화살촉을 그리는 관계가 있는지
     fixed_ends = _joined(t.label for t in types.values() if not t.reflexive)
-    never_self = f"({fixed_ends}{josa(fixed_ends, '은', '는')} 꺾는 점이 있어도 자기 자신으로 갈 수 없다)" if fixed_ends else ""
+    never_self = f"({fixed_ends}는 꺾는 점이 있어도 자기 자신으로 갈 수 없다)" if fixed_ends else ""
     lines.append(f"  - via: 꺾는 점 [[x, y], …]. 선은 {middle}에서 첫 꺾는 점(없으면 {other})으로 가는 선이 "
-                 f"{noun} {edge}{josa(edge, '과', '와')} 만나는 곳에서 시작한다. 자기 자신으로 가는 관계는 꺾는 점이 둘 이상 있어야 "
+                 f"{noun} {edge}와 만나는 곳에서 시작한다. 자기 자신으로 가는 관계는 꺾는 점이 둘 이상 있어야 "
                  f"한다{never_self}." + (f" {arrow_bend(spec.words)}" if arrows else ""))
     if trunks := _types(spec, trunk_kinds(spec)):
         lines.append(_trunk(trunks, spec))
@@ -275,39 +285,39 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
     pairs = ", ".join(f"{t.label}끼리" for t in types)
     head = _joined(t.end.name for t in types if t.end is not None)
     longest = max(t.end.length for t in types if t.end is not None)
-    noun, edge = spec.words.noun, spec.words.edge
-    ga = josa(head, "이", "가")
+    noun, edge = ko(spec.words.noun), spec.words.edge
+    ga = "가"
     outside = _outside(spec)
     shape = " — 모양 자리가 덧붙어 있으면 모양 자리로 셈한다(반 픽셀이면 정수로 내린다)" if outside else ""
-    aim = ". 관계 이름이 붙지 않은 \"향하는 점 x, y\"가 덧붙어 있으면 그 점을 쓴다" if _aiming(spec) else ""
-    middle = f"결과의 {noun} 자리에서 왼 + 폭/2, 위 + 높이/2{shape}{aim}"
+    aim = ". 관계 이름이 붙지 않은 \"aim point x, y\"가 덧붙어 있으면 그 점을 쓴다" if _aiming(spec) else ""
+    middle = f"결과의 \"{spec.words.places}\"에서 {noun} 자리의 왼 + 폭/2, 위 + 높이/2{shape}{aim}"
     edges = "(모양 자리가 덧붙어 있으면 모양 자리의 변)" if outside else ""
     sides = '(모양 밖 이름은 name_side "left"·"right"로 옆에 쓴다 — 위·아래면 줄기가 이름을 지난다)' if outside else ""
     lines = [f"  - 공유 줄기: 같은 부모(to)로 가는 {pairs}는 여러 선을 한 줄기로 모아 {head} 하나를 함께 쓰게 그려도 된다. "
              f"{head}{ga} 정확히 같은 자리에 그려지면 그 선들이 포개져도 불합격이 아니다(종류가 다른 선을 섞거나 {head}{ga} 조금이라도 "
              f"어긋나면 불합격이다). 부모를 위에, 자식들을 그 아래 한 줄에 두고{sides} 이렇게 준다:",
              f"    - 가운데 x·y: {middle}.",
-             f"    - 줄기 높이 y는 부모 {noun}의 아래 {edge}{josa(edge, '과', '와')} 자식 {noun}들의 위 {edge}{edges} 사이 가운데쯤에 "
+             f"    - 줄기 높이 y는 부모 {noun}의 아래 {edge}와 자식 {noun}들의 위 {edge}{edges} 사이 가운데쯤에 "
              f"정한다. 부모 아래 {edge}에서 {head} 길이 {fmt_num(longest)}px보다 가까우면 입력 오류다.",
              f"    - 자식(from)마다 via에 [자식 가운데 x, y]와 [부모 가운데 x, y] 두 점을 준다. 마지막 점이 모두 같아 {head}{ga} 한 자리에 "
              f"그려진다. 자식 가운데 x가 부모 가운데 x와 같으면 두 점이 같아지니 [부모 가운데 x, y] 하나만 준다."]
     if split := split_kinds(spec):  # 엔진이 나누는 도구 — 왼쪽·오른쪽 종류를 엔진과 같은 판정에서 받는다
         (first, second), half = (t.label for t in _types(spec, split)), fmt_num(AIM_SPLIT / 2)
         narrow = fmt_num(AIM_EDGE)
-        to = josa(edge, "으로", "로")
+        to = "로"
         within = ", 모양 자리가 덧붙어 있으면 모양 자리로" if outside else ""
         away = f"(부모의 모양 밖 이름이 오른쪽에 있으면 처음부터 다음 문장의 왼쪽 x2로 왼쪽 {edge}에 들인다)" if outside else ""
-        lines += [f"    - 같은 부모로 {first}·{second}{josa(second, '이', '가')} 함께 오면 종류마다 향하는 점이 정해진다 — "
-                  f"{first}{josa(first, '은', '는')} 가운데에서 왼쪽으로 {half}px, {second}{josa(second, '은', '는')} 오른쪽으로 "
-                  f"{half}px이고, 결과의 그 부모 자리 뒤에 \"{first} 향하는 점 x, y, {second} 향하는 점 x, y\"로 덧붙는다(덧붙은 값을 "
-                  f"그대로 쓴다). {first} 선은 {first} 향하는 점, {second} 선은 {second} 향하는 점 바로 아래(x가 같게 — "
+        lines += [f"    - 같은 부모로 {first}·{second}가 함께 오면 종류마다 향하는 점이 정해진다 — "
+                  f"{first}는 가운데에서 왼쪽으로 {half}px, {second}는 오른쪽으로 "
+                  f"{half}px이고, 결과의 그 부모 자리 뒤에 \"{first} aim point x, y, {second} aim point x, y\"로 덧붙는다(덧붙은 값을 "
+                  f"그대로 쓴다). {first} 선은 {first} aim point, {second} 선은 {second} aim point 바로 아래(x가 같게 — "
                   f"{fmt_num(AIM_EPS)}px 안이면 그 점에 맞춘다)에 마지막 꺾는 점을 두면 그 점을 향해 곧게 들어가 두 종류의 {head}{ga} "
                   f"나란히 놓인다. 꺾는 점 없이 곧게 잇는 선은 자식 가운데가 그 점 바로 아래면 그 점을 향하고, 그 밖의 선은 그대로 "
-                  f"가운데를 향한다. 그러니 위 두 점의 [부모 가운데 x, y] 대신 {first} 자식은 [{first} 향하는 점의 x, 줄기 높이 y]를, "
-                  f"{second} 자식은 [{second} 향하는 점의 x, 줄기 높이 y]를 주어 종류마다 줄기를 따로 모은다(자식 가운데 x가 그 점의 "
+                  f"가운데를 향한다. 그러니 위 두 점의 [부모 가운데 x, y] 대신 {first} 자식은 [{first} aim point의 x, 줄기 높이 y]를, "
+                  f"{second} 자식은 [{second} aim point의 x, 줄기 높이 y]를 주어 종류마다 줄기를 따로 모은다(자식 가운데 x가 그 점의 "
                   f"x와 같으면 그 점 하나만 주거나 꺾는 점 없이 곧게 잇는다).",
-                  f"    - {first} 자식의 가운데 x가 모두 {second} 향하는 점과 {second} 자식들보다 {TRUNK_CLEAR}px 이상 왼쪽에 있고, "
-                  f"{second} 자식의 가운데 x가 모두 {first} 향하는 점보다 {TRUNK_CLEAR}px 이상 오른쪽에 있으면 두 가로 줄기가 떨어지니 "
+                  f"    - {first} 자식의 가운데 x가 모두 {second} aim point과 {second} 자식들보다 {TRUNK_CLEAR}px 이상 왼쪽에 있고, "
+                  f"{second} 자식의 가운데 x가 모두 {first} aim point보다 {TRUNK_CLEAR}px 이상 오른쪽에 있으면 두 가로 줄기가 떨어지니 "
                   f"같은 높이 y에 둔다. 아니면 같은 높이에서 두 가로 줄기가 포개지거나 한 줄로 이어져 보이니, 한 종류의 줄기를 "
                   f"y + {TRUNK_SPLIT}(자식 쪽)에 둔다. 그때 위 줄기 종류의 자식 가운데 x가 다른 종류의 향하는 점 x에서 {TRUNK_NEAR}px "
                   f"안이면 세로 줄끼리 포개지니 그 자식을 옮긴다.",
@@ -316,25 +326,24 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
                   f"줄기를 y와 y + {TRUNK_SPLIT} 두 높이에 둘 때는(위 항목과 아래 좁은 부모 항목) 아래 줄기를 자식 {noun}들의 위 "
                   f"{edge}보다 {TRUNK_CLEAR}px 이상 위에 둔다 — 부모와 자식 사이를 {TRUNK_ROOM}px 이상 띄우고 y를 부모와 자식 사이 "
                   f"한가운데에 두면 다 맞는다.",
-                  f"    - 결과의 부모 자리 뒤에 종류마다 향하는 점이 덧붙지 않으면(부모 아래 {edge}{josa(edge, '이', '가')} "
+                  f"    - 결과의 부모 자리 뒤에 종류마다 향하는 점이 덧붙지 않으면(부모 아래 {edge}가 "
                   f"{narrow}px보다 좁아 {head} 둘이 나란히 들지 않을 때 등) 한 종류만 위대로 아래 {edge} 가운데에 모으고, 다른 종류는 "
                   f"옆 {edge}{to} 들인다. 세로 줄 x2 = 부모 오른쪽 {edge}의 x(왼 + 폭{within}) + {TRUNK_SIDE}로 정하고, 그 종류의 "
                   f"자식마다 via에 [자식 가운데 x, y + {TRUNK_SPLIT}], [x2, y + {TRUNK_SPLIT}], [x2, 부모 가운데 y] 세 점을 준다(자식 "
                   f"가운데 x가 x2와 같으면 [x2, 부모 가운데 y] 하나만){away}. x2 줄(y + {TRUNK_SPLIT}에서 부모 가운데 y까지)에 다른 "
-                  f"{noun}{josa(noun, '이', '가')} 걸리거나, 부모 오른쪽 {edge}에 다른 선이 닿거나, 아래 {edge}{to} 가는 자식의 가운데 "
+                  f"{noun}가 걸리거나, 부모 오른쪽 {edge}에 다른 선이 닿거나, 아래 {edge}{to} 가는 자식의 가운데 "
                   f"x가 x2에서 {TRUNK_NEAR}px 안이면 거울처럼 x2 = 부모 왼쪽 {edge}의 x(왼{within}) − {TRUNK_SIDE}로 두어 왼쪽 "
-                  f"{edge}{to} 들인다. 양쪽 다 막히면 걸린 {noun}{josa(noun, '을', '를')} 옮기거나 자식 순서를 바꾼다."]
+                  f"{edge}{to} 들인다. 양쪽 다 막히면 걸린 {noun}를 옮기거나 자식 순서를 바꾼다."]
     return "\n".join(lines)
 
 
 def spacing_tips(spec: Spec, label: str, size_note: str = "") -> str:
     """(아) 배치 요령 끝 두 항목. label은 선 글자 이름("관계 이름·스테레오타입"·"전이" 등), size_note는 크기 문장에 붙이는
-    괄호 말이다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다. noun(요소·상자)은 받침이 없어
-    조사가 그대로 맞는다(Words가 막는다)."""
-    noun = spec.words.noun
+    괄호 말이다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다."""
+    noun = ko(spec.words.noun)
     inner = f"와 안의 {noun}" if _holds(spec) else ""
     return (f"- {noun} 사이는 {label} 글자가 들어갈 만큼 띄운다. 가로 80px·세로 60px쯤에서 시작하고, 글자가 길면 더 띄운다.\n"
-            f"- {noun} 크기는 도구가 글자{inner}에 맞춰 늘린다{size_note}. 그린 크기는 결과의 \"{noun} 자리\"에서 보고 다음 입력에 쓴다.")
+            f"- {noun} 크기는 도구가 글자{inner}에 맞춰 늘린다{size_note}. 그린 크기는 결과의 \"{spec.words.places}\"에서 보고 다음 입력에 쓴다.")
 
 
 def box_tool(intro: str, spec: Spec, tips: str, kinds: Iterable[str] = KINDS, errors: str = "") -> str:

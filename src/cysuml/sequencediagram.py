@@ -30,6 +30,7 @@ from .geom import overlap
 from .parsing import InputError, Reader
 from .parsing import at as _at
 from .parsing import show as _show
+from .report import article, plural
 
 __all__ = ["InputError", "LayoutError", "parse", "layout", "draw", "render"]
 
@@ -55,7 +56,7 @@ FRAME_REQUIRED = {"loop": ("first", "last"), "opt": ("first", "last"), "alt": ("
 ALL_FRAME_FIELDS = tuple(dict.fromkeys(k for fields in FRAME_FIELDS.values() for k in fields))
 BRANCH_FIELDS = ("condition", "first", "last")
 
-LIMITS = (("participants", "참여자가", 40), ("messages", "메시지가", 300), ("frames", "프레임이", 100), ("notes", "노트가", 50))
+LIMITS = (("participants", "participant", 40), ("messages", "message", 300), ("frames", "frame", 100), ("notes", "note", 50))
 MAX_PARTICIPANTS, MAX_MESSAGES, MAX_FRAMES, MAX_NOTES = (n for _, _, n in LIMITS)
 MAX_EXTENT = 200_000  # 그림 한 변의 논리 길이 상한 — 그림판 점선 칸 수 상한(MAX_DASHES × 무늬)보다 넉넉히 작게
 
@@ -435,13 +436,13 @@ class _SeqReader(Reader):
     def position(self, v, path: str, upper: int) -> Optional[int]:
         """messages 안의 자리(0~upper의 정수)."""
         if not isinstance(v, int) or isinstance(v, bool):
-            self.fail(path, f"messages 안의 자리(0부터 센 정수)여야 한다(받은 값 {_show(v)})")
+            self.fail(path, f"must be a position in messages (an integer counted from 0) (got {_show(v)})")
             return None
         if upper < 0:
-            self.fail(path, "messages가 비어 있어 가리킬 메시지가 없다")
+            self.fail(path, "messages is empty, so there is no message to point to")
             return None
         if not 0 <= v <= upper:
-            self.fail(path, f"0~{upper} 사이여야 한다(받은 값 {_show(v)})")
+            self.fail(path, f"must be between 0 and {upper} (got {_show(v)})")
             return None
         return v
 
@@ -449,7 +450,7 @@ class _SeqReader(Reader):
         """조건 글자. 도구가 대괄호를 씌우므로, 전체를 감싼 대괄호는 받지 않는다(안쪽 대괄호 "[x] or [y]"는 받는다)."""
         s = self.text(v, path)
         if s is not None and _wrapped(s.strip()):
-            self.fail(path, f"대괄호 없이 조건만 쓴다(받은 값 {_show(s)})")
+            self.fail(path, f"write the condition only, without square brackets (got {_show(s)})")
             return None
         return s
 
@@ -476,13 +477,14 @@ class _SeqReader(Reader):
         target = self.text(o["to"], _at(path, "to"), bold=True, name=True) if "to" in o else None
         name = self.text(o["name"], _at(path, "name")) if "name" in o else None
         if kind == "call" and "name" not in o:
-            self.fail(path, "호출 메시지는 'name'(부르는 연산)이 있어야 한다")
+            self.fail(path, "a call message needs a 'name' (the operation it calls)")
         if source is not None and source == target:
             if kind == "reply":
-                self.fail(path, f"자기 자신({_show(source)})에게 보내는 반환은 받지 않는다 — 자기 호출 막대는 짧게 끝나 반환으로 닫을 "
-                                "막대가 없다. 이 반환을 뺀다")
+                self.fail(path, f"a reply to itself ({_show(source)}) is not accepted — a self-call activation bar ends right "
+                                "away, so there is no bar for a reply to close. Remove this reply")
             elif kind == "create":
-                self.fail(path, f"자기 자신({_show(source)})을 만드는 메시지는 받지 않는다 — 만드는 메시지는 다른 생명선에 보낸다")
+                self.fail(path, f"a message that creates itself ({_show(source)}) is not accepted — send a create message to "
+                                "another lifeline")
         if len(self.problems) > before:
             return source, target, kind, None
         return source, target, kind, Message(source, target, name, kind)
@@ -491,7 +493,7 @@ class _SeqReader(Reader):
         first = self.position(o["first"], _at(path, "first"), n - 1) if "first" in o else None
         last = self.position(o["last"], _at(path, "last"), n - 1) if "last" in o else None
         if first is not None and last is not None and last < first:
-            self.fail(_at(path, "last"), f"first({first})보다 앞이다")
+            self.fail(_at(path, "last"), f"comes before first ({first})")
             return None
         return None if first is None or last is None else Branch(condition, first, last)
 
@@ -506,10 +508,10 @@ class _SeqReader(Reader):
         allowed = FRAME_FIELDS[kind]
         for k in o:
             if k in ALL_FRAME_FIELDS and k not in allowed:
-                self.fail(_at(path, k), f"{kind} 프레임에는 쓰지 않는 필드다. 쓸 수 있는 필드: {', '.join(allowed)}")
+                self.fail(_at(path, k), f"not a field of {article(kind)} frame. Allowed fields: {', '.join(allowed)}")
         for k in FRAME_REQUIRED[kind]:
             if k not in o:
-                self.fail(path, f"'{k}' 필드가 빠졌다")
+                self.fail(path, f"missing field '{k}'")
         if kind == "ref":
             name = self.text(o["name"], _at(path, "name")) if "name" in o else None
             at = self.position(o["before"], _at(path, "before"), n) if "before" in o else None
@@ -519,9 +521,10 @@ class _SeqReader(Reader):
         if kind == "alt":
             raw = self.items(o["branches"], _at(path, "branches")) if "branches" in o else []
             if "branches" in o and isinstance(o["branches"], (list, tuple)) and len(raw) < 2:
-                self.fail(_at(path, "branches"), "alt는 칸이 둘 이상이어야 한다 — 칸이 하나면 opt를 쓴다")
+                self.fail(_at(path, "branches"), "an alt needs at least two branches — for one branch, use opt")
             elif len(raw) > n:
-                self.fail(_at(path, "branches"), f"칸이 {len(raw)}개인데 메시지는 {n}개다 — 칸마다 메시지가 하나 이상 있어야 한다")
+                self.fail(_at(path, "branches"), f"there are {plural(len(raw), 'branch')} but {plural(n, 'message')} — each "
+                                             "branch needs at least one message")
                 return None
             branches = []
             for j, b in enumerate(raw):
@@ -536,7 +539,8 @@ class _SeqReader(Reader):
                 a, b = branches[j - 1], branches[j]
                 if a is not None and b is not None and b.first != a.last + 1:
                     self.fail(_at(_at(_at(path, "branches"), j), "first"),
-                              f"앞 칸이 messages[{a.last}]에서 끝나므로 {a.last + 1}이어야 한다 — 칸은 빈틈없이 이어 붙인다")
+                              f"must be {a.last + 1}, since the previous branch ends at messages[{a.last}] — branches "
+                              "follow each other without gaps")
         else:
             cond = self.condition(o["condition"], _at(path, "condition")) if "condition" in o else None
             branches = [self.span(o, path, n, cond)]
@@ -552,14 +556,15 @@ class _SeqReader(Reader):
             a, b = _alt_branch(fragments, last), _alt_branch(fragments, k)
             if a is None or b is None or a[0] != b[0] or a[1] == b[1]:
                 self.fail(_at(_at("messages", k), "to"),
-                          f"{_show(name)}는 messages[{last}]에서 이미 만들었다 — 다시 만드는 것은 같은 alt의 다른 칸에서만 한다")
+                          f"{_show(name)} was already created at messages[{last}] — create it again only in another "
+                          "branch of the same alt")
                 continue
             f, j = fragments[a[0]], a[1]
             for i, key in talks:
                 if f.branches[j].last < i < k:
                     self.fail(_at(_at("messages", i), key),
-                              f"{_show(name)}의 생명선은 frames[{f.index}].branches[{j}]와 함께 끝나 messages[{k}]에서 다시 "
-                              "만들기 전에는 없다")
+                              f"the lifeline of {_show(name)} ends with frames[{f.index}].branches[{j}] and does not exist "
+                              f"until it is created again at messages[{k}]")
             last = k
 
     def diagram(self, data) -> Optional[Diagram]:
@@ -569,12 +574,12 @@ class _SeqReader(Reader):
         lists = {key: self.items(o[key], key) if key in o else [] for key in DIAGRAM_FIELDS}
         too_many = [(key, noun, limit) for key, noun, limit in LIMITS if len(lists[key]) > limit]
         for key, noun, limit in too_many:
-            self.fail(key, f"{noun} {len(lists[key])}개다 — {limit}개까지 받는다. 그림을 나눈다")
+            self.fail(key, f"{plural(len(lists[key]), noun)} — up to {limit} are accepted. Split the diagram")
         if too_many:
             return None
         raw_p = lists["participants"]
         if "participants" in o and isinstance(o["participants"], (list, tuple)) and not raw_p:
-            self.fail("participants", "참여자가 하나 이상 있어야 한다")
+            self.fail("participants", "needs at least one participant")
         read = [self.participant(v, _at("participants", i)) for i, v in enumerate(raw_p)]
         seen: dict[str, int] = {}
         kinds: dict[str, str] = {}
@@ -583,7 +588,8 @@ class _SeqReader(Reader):
                 continue
             if name in seen:
                 self.fail(_at(_at("participants", i), "name"),
-                          f"participants[{seen[name]}]와 이름이 같다 — 메시지가 이름으로 참여자를 가리키므로 이름은 달라야 한다")
+                          f"same name as participants[{seen[name]}] — messages refer to participants by name, so names "
+                          "must differ")
                 continue
             seen[name] = i
             if p is not None:
@@ -603,19 +609,20 @@ class _SeqReader(Reader):
             if source is not None and source == target:
                 missing = missing[:1]  # 한 이름을 from·to로 두 번 가리키므로, 없는 참여자는 한 번만 알린다
                 if not missing and kind == "call" and kinds.get(source) == "actor":
-                    self.fail(path, f"액터({_show(source)})는 자기 자신을 부를 수 없다 — 그 일은 'notes'에 노트로 적는다")
+                    self.fail(path, f"an actor ({_show(source)}) cannot call itself — write that as a note in 'notes'")
                     m = None
             for key, who in missing:
-                self.fail(_at(path, key), f"이름이 {_show(who)}인 참여자가 없다(있는 참여자: {known or '없음'})")
+                self.fail(_at(path, key), f"no participant is named {_show(who)} (existing participants: {known or 'none'})")
             if m is not None and not missing:
                 if m.kind == "create":
                     if kinds.get(target) == "actor":
-                        self.fail(_at(path, "to"), "액터는 만들 수 없다 — 만드는 메시지는 생명선(kind 'lifeline')에 보낸다")
+                        self.fail(_at(path, "to"), "an actor cannot be created — send a create message to a lifeline (kind "
+                                                   "'lifeline')")
                     elif target in created:
                         created[target].append(i)
                     elif target in used:
-                        self.fail(_at(path, "to"), f"{_show(target)}는 messages[{used[target]}]에서 이미 메시지를 주고받았다 — "
-                                                   "만드는 메시지를 그보다 앞에 둔다")
+                        self.fail(_at(path, "to"), f"{_show(target)} already sends or receives messages at "
+                                                   f"messages[{used[target]}] — put the create message before that")
                     else:
                         created[target] = [i]
                 messages.append(m)
@@ -634,7 +641,8 @@ class _SeqReader(Reader):
                      for f, v in zip(frames, lists["frames"]))
         for f in fragments:
             if reach is not None and f.first <= reach.last:
-                self.fail(_at("frames", f.index), f"frames[{reach.index}]와 덮는 메시지가 겹친다 — 프레임 안에 프레임을 넣지 않는다")
+                self.fail(_at("frames", f.index), f"covers some of the same messages as frames[{reach.index}] — do not put a "
+                                                  "frame inside a frame")
                 unsure = True
             if reach is None or f.last > reach.last:
                 reach = f
@@ -642,7 +650,7 @@ class _SeqReader(Reader):
             f = next((f for f in fragments if f.first < r.before <= f.last), None)
             if f is not None:
                 self.fail(_at(_at("frames", r.index), "before"),
-                          f"frames[{f.index}](messages[{f.first}]~[{f.last}]) 안이다 — 프레임 안에 ref를 넣지 않는다")
+                          f"is inside frames[{f.index}] (messages[{f.first}]~[{f.last}]) — do not put a ref inside a frame")
         if not unsure:
             for name, ks in created.items():
                 self.recreated(name, ks, fragments, talks[name])
@@ -1244,7 +1252,7 @@ class _Placer:
                     for b, bx in bars:
                         if b not in attached and overlap(box, bx, PAD):
                             if bx[3] == INF:
-                                raise LayoutError(f"배치 버그: 끝나지 않은 막대에 걸려 내릴 수 없다({box} / {bx})")
+                                raise LayoutError(f"layout bug: an unfinished activation bar blocks moving down ({box} / {bx})")
                             need = max(need, bx[3] + PAD - dy0 + EPS)
             for b, bx in bars:
                 if b in attached:
@@ -1268,7 +1276,7 @@ class _Placer:
             if need == -INF:
                 return y
             y = max(need, y + EPS)
-        raise LayoutError("배치 버그: 걸리지 않는 높이를 찾지 못했다")
+        raise LayoutError("layout bug: found no height that is clear")
 
     # -------- 일 놓기
 
@@ -1309,7 +1317,7 @@ class _Placer:
                         best = x
             if best is not None:
                 return best
-        raise LayoutError(f"배치 버그: messages[{k}] 글자가 들어갈 칸이 없다")
+        raise LayoutError(f"layout bug: there is no room for the text of messages[{k}]")
 
     def self_call(self, e: int, k: int) -> None:
         """자기 호출: 바깥 막대 오른쪽 변에서 LOOP_W만큼 나가 LOOP_H 내려온 뒤 자기 호출 막대 오른쪽 변으로 돌아오는 고리.
@@ -1477,8 +1485,8 @@ class _Placer:
         width = max([right] + [n.left + n.width for n in notes])
         height = notes[-1].top + NOTE_H if notes else life_end
         if max(width, height) > MAX_EXTENT:
-            raise InputError([f"그림이 너무 크다(논리 {width:.0f}×{height:.0f}, 한 변 {MAX_EXTENT}까지) — 글자를 줄이거나 "
-                              "그림을 나눈다"])
+            raise InputError([f"the diagram is too large ({width:.0f}×{height:.0f} in logical coordinates, up to "
+                              f"{MAX_EXTENT} per side) — shorten the text or split the diagram"])
         return Layout(tuple(participants), tuple(bars), tuple(self.messages), frames, tuple(refs), notes)
 
 

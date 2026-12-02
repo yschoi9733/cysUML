@@ -20,7 +20,7 @@ from .canvas import SCALE, Canvas
 from .parsing import InputError, Reader
 from .parsing import at as _at
 from .parsing import show as _show
-from .report import Notice
+from .report import Notice, article, sentence
 
 __all__ = ["ARROW", "CLASS_KINDS", "CLASS_SHAPE", "CLASS_SHAPES", "DIAMOND", "Diagram", "Drawing", "InputError", "LABEL_CLEAR",
            "Label", "Layout", "MIN_WIDTH", "MULT_DISTANCES", "MULT_ENOUGH", "NAME_GAP", "RELATIONS", "RULES", "SPEC", "TRIANGLE",
@@ -128,15 +128,15 @@ def _default(r: Reader, v, path: str) -> Optional[str]:
         return "true" if v else "false"
     if isinstance(v, (int, float)):
         if isinstance(v, float) and not math.isfinite(v):
-            r.fail(path, f"유한한 수여야 한다(받은 값 {_show(v)})")
+            r.fail(path, f"must be a finite number (got {_show(v)})")
             return None
         try:
             return json.dumps(v)
         except ValueError:
-            r.fail(path, f"수가 너무 크다(받은 값 {_show(v)})")
+            r.fail(path, f"the number is too large (got {_show(v)})")
             return None
     if not isinstance(v, str):
-        r.fail(path, f"문자열이나 수, true·false여야 한다(받은 값 {_show(v)})")
+        r.fail(path, f"must be a string, a number, true or false (got {_show(v)})")
         return None
     return r.text(v, path)
 
@@ -170,7 +170,7 @@ class ClassShape(Shape):
             found = [r.text(s, _at(_at(path, "literals"), i)) for i, s in enumerate(r.items(o["literals"], _at(path, "literals")))]
             literals = tuple(Row(s) for s in found if s is not None)
         elif "literals" in o and kind is not None:
-            r.fail(_at(path, "literals"), f"열거 값은 kind가 'enum'인 상자에만 쓴다(이 상자는 {kind!r})")
+            r.fail(_at(path, "literals"), f"literals are only for a box whose kind is 'enum' (this box is {kind!r})")
         return ClassParts(literals, _rows(r, o, "attributes", path, operation=False),
                           _rows(r, o, "operations", path, operation=True))
 
@@ -221,12 +221,12 @@ CLASS_SHAPE = ClassShape()
 CLASS_SHAPES = {kind: CLASS_SHAPE for kind in CLASS_KINDS}
 
 RELATIONS = {
-    "association": RelationType("연관", navigable=True, multiplicity=True),
-    "aggregation": RelationType("집합", start=OPEN_DIAMOND, navigable=True, multiplicity=True),
-    "composition": RelationType("합성", start=FILLED_DIAMOND, navigable=True, multiplicity=True),
-    "generalization": RelationType("상속", end=TRIANGLE_HEAD, trunk=True, role="자식", reflexive=False),
-    "realization": RelationType("실체화", dash=DASH, end=TRIANGLE_HEAD, trunk=True, role="구현하는 쪽", reflexive=False),
-    "dependency": RelationType("의존", dash=DASH, end=ARROW_HEAD, role="의존하는 쪽"),
+    "association": RelationType("association", navigable=True, multiplicity=True),
+    "aggregation": RelationType("aggregation", start=OPEN_DIAMOND, navigable=True, multiplicity=True),
+    "composition": RelationType("composition", start=FILLED_DIAMOND, navigable=True, multiplicity=True),
+    "generalization": RelationType("generalization", end=TRIANGLE_HEAD, trunk=True, role="자식", reflexive=False),
+    "realization": RelationType("realization", dash=DASH, end=TRIANGLE_HEAD, trunk=True, role="구현하는 쪽", reflexive=False),
+    "dependency": RelationType("dependency", dash=DASH, end=ARROW_HEAD, role="의존하는 쪽"),
 }
 
 # ---------------------------------------------------------------- 관계 규칙(이 관계를 받는 도구가 함께 쓴다)
@@ -235,8 +235,9 @@ GENERALIZATION, REALIZATION = "generalization", "realization"
 ICONS = {"component_icon": "component", "artifact_icon": "artifact"}  # 아이콘 표기 → 기본 표기(같은 요소를 다르게 그린 것)
 SAME_KIND = {"abstract": "class", **ICONS}  # 같은 종류로 치는 요소 종류 → 그 기본 종류. 규칙 표는 기본 종류로 찾는다(_base)
 NOT_INHERITED = {  # 상속의 끝이 될 수 없는 요소 종류 → (부르는 말, 고치는 법)
-    "package": ("패키지", "패키지가 끝인 관계는 dependency로 긋는다(패키지 사이 «import» 등은 stereotype으로 단다)"),
-    "lollipop": ("제공 인터페이스 원", "인터페이스 사이 상속은 kind 'interface' 상자끼리 긋는다"),
+    "package": ("package", "draw a relation that ends at a package as a dependency (put «import» and the like between "
+                "packages in stereotype)"),
+    "lollipop": ("lollipop", "to draw a generalization between interfaces, connect boxes of kind 'interface'"),
 }
 INTERFACES = ("interface", "lollipop")  # 실체화의 from이 되면 알리는 종류(인터페이스는 다른 것을 구현하지 않는다)
 
@@ -253,10 +254,11 @@ class Realized(NamedTuple):
 
 
 REALIZED = {
-    "interface": Realized(None, "인터페이스를 구현하는 것이면"),
-    "lollipop": Realized(None, "인터페이스를 구현하는 것이면"),
-    "component": Realized(("class", "abstract"), "클래스가 컴포넌트를 실현하는 것이면", "컴포넌트를 실현하는 것은 클래스·추상 클래스다",
-                          "아티팩트가 컴포넌트를 구현하는 것이면 dependency에 stereotype 'manifest'를 달고, "),
+    "interface": Realized(None, "if it implements an interface"),
+    "lollipop": Realized(None, "if it implements an interface"),
+    "component": Realized(("class", "abstract"), "if a class realizes a component",
+                          "Only a class or an abstract class realizes a component",
+                          "if an artifact implements the component, use a dependency with the stereotype 'manifest'; "),
 }
 
 
@@ -281,13 +283,13 @@ def _realizable(s: str, t: str) -> bool:
 def _elsewhere(spec: Spec, rel: B.Relation, s: str, t: str, realized: set[tuple[str, str]]) -> str:
     """실체화를 상속으로 고칠 수 없을 때의 고치는 법: 실체화를 긋는 자리와, 방향을 바꾸면 받아지면 바꾸라는 말(거꾸로 가는 실체화가
     이미 있으면 이 실체화를 지우라는 말, 바꿔도 걸리면 의존을 쓰라는 말). realized는 실체화의 (from, to)다."""
-    where = "실체화는 인터페이스를 구현하는 쪽에서 인터페이스로" + (", 클래스에서 그 클래스가 실현하는 컴포넌트로"
-                                                      if "component" in spec.shapes else "") + " 긋는다"
+    where = "A realization goes from what implements an interface to the interface" + (
+        ", or from a class to the component it realizes" if "component" in spec.shapes else "")
     if not _realizable(t, s):
-        return f"{where} — 다른 뜻이면 dependency를 쓴다."
+        return f"{where} — if you meant something else, use a dependency."
     if (rel.target, rel.source) in realized:
-        return f"{where} — 거꾸로 가는 실체화가 이미 있다. 이 실체화를 지운다."
-    return f"{where} — 방향이 거꾸로면 from과 to를 바꾼다."
+        return f"{where} — a realization in the opposite direction already exists. Delete this realization."
+    return f"{where} — if the direction is reversed, swap from and to."
 
 
 class ClassRules(Rules):
@@ -317,7 +319,7 @@ class ClassRules(Rules):
                     inherits.append((path, rel))
             elif rel.kind == REALIZATION:
                 realizations.append((path, rel, s, t))
-        fail_loops(r, inherits, parents, "상속", "조상을 다시 상속할 수 없다")
+        fail_loops(r, inherits, parents, "generalization", "an ancestor cannot inherit from its own descendant")
         found = (self._realization(spec, parents, realized, *x) for x in realizations)  # 고치는 법이 상속·실체화 전부를 보고 고른다
         return [n for n in found if n is not None]
 
@@ -327,24 +329,28 @@ class ClassRules(Rules):
         """상속의 두 끝 종류를 본다. 맞으면 True, 틀렸으면 알리고 False. 실체화를 뜻했을 수 있으면(그 실체화가 알림 없이 받아지면)
         실체화로 고치라고 하되, 그 실체화가 이미 있으면(realized — 실체화의 (from, to)) 선이 겹치니 이 상속을 지우라고 한다."""
         if _realizable(s, t):
-            fix = ("같은 from·to의 realization이 이미 있다. 이 상속을 지운다" if (rel.source, rel.target) in realized
-                   else f"{REALIZED[_base(t)].meant} kind를 'realization'으로 바꾼다")
+            fix = ("a realization with the same from and to already exists. Delete this generalization"
+                   if (rel.source, rel.target) in realized
+                   else f"{REALIZED[_base(t)].meant}, change kind to 'realization'")
         elif _realizable(t, s):  # 인터페이스 -> 클래스처럼 실체화를 거꾸로 적었을 수 있다
-            fix = ("거꾸로 가는 realization이 이미 있다. 이 상속을 지운다" if (rel.target, rel.source) in realized
-                   else "방향이 거꾸로인 실체화를 뜻했으면 from과 to를 바꾸고 kind를 'realization'으로 바꾼다")
+            fix = ("a realization in the opposite direction already exists. Delete this generalization"
+                   if (rel.target, rel.source) in realized
+                   else "if you meant a realization in the opposite direction, swap from and to and change kind to "
+                        "'realization'")
         else:
             fix = None
         for key, kind in ((rel.source, s), (rel.target, t)):
             if kind in NOT_INHERITED:
                 name, default = NOT_INHERITED[kind]
-                r.fail(path, f"{name}({_show(key)}){B.josa(name, '은', '는')} 상속의 끝이 될 수 없다 — {fix or default}")
+                r.fail(path, f"{article(name)} ({_show(key)}) cannot be an end of a generalization — {fix or default}")
                 return False
         if _same_kind(s, t):
             return True
-        icons = "·".join(k for k in ICONS if k in spec.shapes)
-        same = "class와 abstract는 같은 종류로 친다" + (f", 아이콘 표기({icons})도 기본 표기와 같은 종류로 친다" if icons else "")
-        r.fail(path, f"상속의 두 끝 종류가 다르다({ends_of(rel, s, t)}) — 상속은 같은 "
-                     f"종류끼리 긋는다({same}). {fix or 'from·to나 요소의 kind를 고친다'}")
+        icons = " and ".join(k for k in ICONS if k in spec.shapes)
+        same = "class and abstract count as the same kind" + (
+            f", and so do the icon notations ({icons}) and their default notations" if icons else "")
+        r.fail(path, f"the two ends of the generalization are of different kinds ({ends_of(rel, s, t)}) — a generalization "
+                     f"connects elements of the same kind ({same}). {sentence(fix or 'fix from, to or the kind of an element')}")
         return False
 
     @staticmethod
@@ -355,39 +361,43 @@ class ClassRules(Rules):
         def blocked() -> Optional[str]:
             """이 실체화를 상속으로 바꾸면 안 되는 까닭 — 같은 상속이 이미 있거나(겹쳐 그린다), to가 이미 from을 상속한다(고리)."""
             if rel.target in parents.get(rel.source, ()):
-                return "같은 from·to의 generalization이 이미 있다"
+                return "a generalization with the same from and to already exists"
             if parent_path(parents, rel.target, rel.source) is not None:
-                return (f"to({_show(rel.target)})가 이미 from({_show(rel.source)})을 상속해 generalization으로 바꾸면 고리가 "
-                        "된다")
+                return (f"the to end ({_show(rel.target)}) already inherits from the from end ({_show(rel.source)}), so a "
+                        "generalization would make a cycle")
             return None
 
         # 거꾸로 가는 실체화도 있으면 둘 다 상속으로 바꾸면 고리가 된다 — 하나만 바꾸라고 한다
-        mutual = "거꾸로 가는 실체화도 있다 — 둘 가운데 하나를 지우고 남은 것의 " if (rel.target, rel.source) in realized else ""
+        mutual = ("A realization in the opposite direction also exists — delete one of the two and change the kind of "
+                  "the other to 'generalization'" if (rel.target, rel.source) in realized else "")
         if s in INTERFACES:
-            problem = f"실체화를 하는 쪽이 인터페이스다({end_of('from', rel.source, s)})."
+            problem = f"The realization starts from an interface ({end_of('from', rel.source, s)})."
             if s == t == "interface":
                 why = blocked()
-                hint = (f"{why} — 이 실체화를 지운다." if why else
-                        f"{mutual or '인터페이스끼리는 '}kind를 'generalization'으로 바꾼다.")
+                hint = (f"{sentence(why)} — delete this realization." if why else
+                        f"{mutual or 'Between interfaces, change kind to ' + repr(GENERALIZATION)}.")
             else:
                 hint = _elsewhere(spec, rel, s, t, realized)
         elif s in NOT_INHERITED:
             name, fix = NOT_INHERITED[s]
-            problem, hint = f"{name}({_show(rel.source)}){B.josa(name, '은', '는')} 실체화하지 않는다.", f"{fix}."
+            problem, hint = f"{sentence(article(name))} ({_show(rel.source)}) does not realize anything.", f"{sentence(fix)}."
         elif (d := REALIZED.get(_base(t))) and d.others and not _realizable(s, t) and not _same_kind(s, t):
             # 대상은 실체화가 가는 종류인데 하는 쪽 종류가 아니다(아티팩트 -> 컴포넌트)
-            problem = f"실체화를 하는 쪽이 to를 실현하지 않는 종류다({ends_of(rel, s, t)})."
-            hint = f"{d.others} — {d.by_artifact if _base(s) == 'artifact' else ''}다른 뜻이면 dependency를 쓴다."
+            problem = f"The realization starts from a kind that does not realize its to end ({ends_of(rel, s, t)})."
+            hint = (f"{d.others} — {d.by_artifact if _base(s) == 'artifact' else ''}if you meant something else, use a "
+                    "dependency.")
         elif not _realizable(s, t):
-            problem = f"실체화가 가는 쪽이 인터페이스가 아니다({end_of('to', rel.target, t)})."
+            problem = f"The realization does not go to an interface ({end_of('to', rel.target, t)})."
             if not _same_kind(s, t):
                 hint = _elsewhere(spec, rel, s, t, realized)
             elif why := blocked():
-                hint = f"{why} — 인터페이스를 구현하는 것이면 to를 인터페이스로 고치고, 아니면 이 실체화를 지운다."
+                hint = (f"{sentence(why)} — if it implements an interface, change 'to' to the interface; otherwise delete this "
+                        "realization.")
             elif mutual:
-                hint = f"{mutual}kind를 'generalization'으로 바꾼다(상속을 뜻했을 때). 인터페이스를 구현하는 것이면 to를 인터페이스로 고친다."
+                hint = f"{mutual} (if you meant a generalization). If it implements an interface, change 'to' to the interface."
             else:
-                hint = "상속을 뜻했으면 kind를 'generalization'으로 바꾸고, 인터페이스를 구현하는 것이면 to를 인터페이스로 고친다."
+                hint = ("If you meant a generalization, change kind to 'generalization'; if it implements an interface, change "
+                        "'to' to the interface.")
         else:
             return None
         return Notice(path, (rel.source, rel.target), problem, hint)

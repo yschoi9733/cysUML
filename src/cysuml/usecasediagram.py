@@ -25,7 +25,7 @@ from .guide import NAME_SIDE, box_args, box_tool, relation_fields, spacing_tips
 from .parsing import Reader
 from .parsing import at as _at
 from .parsing import show as _show
-from .report import Notice
+from .report import Notice, article, either, sentence
 from .sequencediagram import ACTOR_FIGURE, draw_actor
 from .text import Box
 
@@ -149,13 +149,12 @@ SHAPES = {"actor": ACTOR, "use_case": USE_CASE, "system": SYSTEM}
 RELATIONS = {
     "association": replace(CLASS_RELATIONS["association"], reflexive=False),
     "dependency": CLASS_RELATIONS["dependency"],
-    "generalization": RelationType("일반화", end=TRIANGLE_HEAD, trunk=True, role="자식", reflexive=False),
+    "generalization": RelationType("generalization", end=TRIANGLE_HEAD, trunk=True, role="자식", reflexive=False),
 }
 
 # ---------------------------------------------------------------- 표기 규칙
 
 STEPS = ("include", "extend")  # 유즈케이스 사이의 의존에만 다는 스테레오타입(대소문자는 가리지 않는다)
-KIND_JOSA = {"association": "이", "generalization": "이", "dependency": "가"}  # 관계 종류 이름 뒤 주격 조사(읽는 소리대로)
 
 Edge = tuple[str, str, str, Optional[str]]  # (kind, from, to, 소문자로 맞춘 stereotype)
 
@@ -197,8 +196,9 @@ class UseCaseRules(Rules):
 
         for path, e in elements:
             if e.parent is not None and holds(e.parent) and not self.nests(kinds[e.parent], e.kind):
-                r.fail(_at(path, "in"), f"액터는 시스템 경계({_show(e.parent)}) 안에 둘 수 없다 — 액터는 시스템 밖의 사람이나 외부 "
-                                        "시스템이다. in을 빼고 시스템 경계 밖(왼쪽이나 오른쪽)에 둔다")
+                r.fail(_at(path, "in"), f"an actor cannot be inside a system boundary ({_show(e.parent)}) — an actor is a "
+                                        "person or external system outside the system. Remove in and place the actor outside "
+                                        "the system boundary (to its left or right)")
         parent_of = {e.key: e.parent for _, e in elements}
 
         def subject(key: str) -> tuple[bool, Optional[str]]:
@@ -231,9 +231,9 @@ class UseCaseRules(Rules):
                 steps[stereotype].append((path, rel))
         # 고리는 고치는 법을 계획에 더하기 전의 입력으로 본다 — 알린 순서는 _InOrder가 입력 순서로 다시 놓는다
         graphs = plan.graphs
-        fail_loops(r, inherits, graphs["generalization"], "일반화", "조상이 다시 자식이 될 수 없다")
-        fail_loops(r, steps["include"], graphs["include"], "«include»", "유즈케이스는 저를 포함하는 유즈케이스를 다시 포함할 수 없다")
-        fail_loops(r, steps["extend"], graphs["extend"], "«extend»", "유즈케이스는 저를 확장하는 유즈케이스를 다시 확장할 수 없다")
+        fail_loops(r, inherits, graphs["generalization"], "generalization", "an ancestor cannot become a child of its own descendant")
+        fail_loops(r, steps["include"], graphs["include"], "«include»", "a use case cannot include a use case that includes it")
+        fail_loops(r, steps["extend"], graphs["extend"], "«extend»", "a use case cannot extend a use case that extends it")
         for fault, path, rel, s, t in faults:  # 앞 오류의 고치는 법이 만들 관계까지 보고 고른다
             r.fail(*_explain(plan, fault, path, rel, s, t, subject))
         r.flush(out)
@@ -318,22 +318,25 @@ class _Plan:
         """edge를 더하면 생기는 문제의 글. 없으면 None."""
         kind, a, b, _ = edge
         if (key := _same(edge)) in self.edges:
-            what = "두 끝을 잇는" if kind == "association" else "같은 from·to의"
-            if kind == "dependency":  # 의존은 stereotype이 다르면 다른 관계다 — 밝히지 않으면 다른 stereotype의 의존도 막힌 것으로 읽힌다
-                what += f" {f'«{edge[3]}» ' if edge[3] else 'stereotype 없는 '}"
+            if kind == "association":
+                what = "an association between the two ends"
+            elif kind == "dependency":  # 의존은 stereotype이 다르면 다른 관계다 — 밝히지 않으면 다른 stereotype의 의존도 막힌 것으로 읽힌다
+                # 사용자가 준 stereotype 앞에는 관사를 짐작하지 않는다(«uses»는 모음 글자로 시작해도 a)
+                what = "a dependency " + (f"with stereotype «{edge[3]}» and" if edge[3] else "without a stereotype and")
+                what += " the same from and to"
             else:
-                what += " "
+                what = f"{article(kind)} with the same from and to"
             origin = self.edges[key]
-            return f"{what}{kind}{KIND_JOSA[kind]} {'이미 있다' if origin is None else f'생긴다({origin}의 고치는 법)'}"
+            return f"{what} {'already exists' if origin is None else f'would come from the fix for {origin}'}"
         graph = _graph(edge)
         if graph is not None and (back := parent_path(self.graphs[graph], b, a)) is not None:
-            label = "일반화" if graph == "generalization" else f"«{graph}»"
+            label = "generalization" if graph == "generalization" else f"«{graph}» dependency"
             keys = [("generalization", x, y) if graph == "generalization" else ("dependency", x, y, graph)
                     for x, y in zip(back, back[1:])]
             # 고리의 관계 가운데 다른 오류의 고치는 법이 만들 것이 있으면 밝힌다 — 입력에 있는 고리로 읽히지 않게
             origins = list(dict.fromkeys(o for key in keys if (o := self.edges.get(key)) is not None))
-            how = f" — {'·'.join(origins)}의 고치는 법을 따르면" if origins else ""
-            return f"{label}로 두면 고리가 된다({' → '.join(_show(k) for k in [a, *back])}{how})"
+            how = f" — once the fix for {either(origins, 'and')} is applied" if origins else ""
+            return f"as {article(label)}, it would form a cycle ({' → '.join(_show(k) for k in [a, *back])}{how})"
         return None
 
     def offer(self, path: str, what: str, options: list[tuple[str, str, Union[Edge, list[Edge]], str]], maybe: bool,
@@ -342,14 +345,14 @@ class _Plan:
         바꿈이다. 문제가 없는 것만 권하고 그 관계를 계획에 더한다. 막힌 바꿈은 까닭을 적는다 — 적지 않으면 그 바꿈도 된다고 읽힌다.
         maybe면 권하는 말이 뜻에 따른 것이라(…이면 바꾼다) 끝에 아니면 지우라는 말을 붙인다. what은 이 관계를 부르는
         말(관계·연관·일반화)이다. together는 모든 바꿈이 될 때 하나로 묶어 쓰는 말(뒤에 말이 이어지는 꼴)이다."""
-        drop = f"이 {what}{B.josa(what, '을', '를')} 지운다"
+        drop = f"delete this {what}"
         def edges(o) -> list[Edge]:
             return o[2] if isinstance(o[2], list) else [o[2]]
 
         def problem(o) -> Optional[str]:
             found = list(dict.fromkeys(p for p in map(self.clash, edges(o)) if p))
             # 두 방향(_either)이 다 막혔으면 거꾸로의 까닭도 적는다 — 하나만 적으면 뒤집으면 되는 것으로 읽힌다
-            return None if not found else found[0] if len(found) == 1 else f"{found[0]}. from·to를 바꿔도 {found[1]}"
+            return None if not found else found[0] if len(found) == 1 else f"{found[0]}; with from and to swapped, {found[1]}"
 
         problems = [problem(o) for o in options]
         good = [o for o, p in zip(options, problems) if p is None]
@@ -358,16 +361,16 @@ class _Plan:
                 self.add(edge, path)
         if not good:  # 바꿈이 여럿이면 저마다 막힌 까닭을 이름과 함께 적는다
             if len(options) == 1:
-                return f"{problems[0]}. {drop}"
-            return "".join(f"{o[3]}{B.josa(o[3], '은', '는')} 안 된다({p}). " for o, p in zip(options, problems)) + drop
+                return f"{sentence(problems[0])}. {sentence(drop)}"
+            return "".join(f"{sentence(o[3])} is not an option ({p}). " for o, p in zip(options, problems)) + sentence(drop)
         # 막힌 바꿈은 앞에 따로 적는다 — 권하는 말 뒤에 붙이면 그 말의 조건처럼 읽힌다
-        blocked = "".join(f"{o[3]}{B.josa(o[3], '은', '는')} 안 된다({p}). " for o, p in zip(options, problems) if p)
+        blocked = "".join(f"{sentence(o[3])} is not an option ({p}). " for o, p in zip(options, problems) if p)
         said = [together] if together and len(good) == len(options) else [o[0] for o in good]
         if maybe:
-            said[-1] += f", 아니면 {drop}"
+            said.append(f"otherwise {drop}")
         else:  # 뜻에 따르지 않는 바꿈은 끝맺는 꼴로 쓴다(together는 maybe일 때만 쓴다)
             said[-1] = good[-1][1]
-        return blocked + ", ".join(said)
+        return blocked + sentence("; ".join(said))
 
 
 class _InOrder(Reader):
@@ -390,10 +393,12 @@ class _InOrder(Reader):
             r.fail(path, message)
 
 
-PICK = "(자기 자신으로 가거나, 고리를 이루거나, 이미 있는 관계와 같아지지 않게 고른다)"  # 사람이 고르는 끝을 권할 때 — 고를 요소를 몰라 계획으로 볼 수 없다
-UNASSOCIATE = "(다중도·navigable이 있으면 뺀다)"  # 연관을 다른 종류로 바꾸라고 할 때 — 그 칸은 연관만 받는다
-FLIP = "뜻에 맞게 from·to를 바꿔도 된다"
-ACTOR_TO_USE_CASE = "액터와 유즈케이스는 stereotype 없는 연관으로 잇는다."
+# 사람이 고르는 끝을 권할 때 — 고를 요소를 몰라 계획으로 볼 수 없다
+PICK = " (pick one so that the relation does not go to itself, form a cycle, or duplicate an existing relation)"
+UNASSOCIATED = "remove multiplicity and navigable if present"  # 연관을 다른 종류로 바꾸라고 할 때 — 그 칸은 연관만 받는다
+UNASSOCIATE = f" ({UNASSOCIATED})"
+FLIP = "you may swap from and to to fit the meaning"
+ACTOR_TO_USE_CASE = "Connect an actor and a use case with an association without a stereotype."
 
 
 def _either(plan: _Plan, clause: str, edge: Edge, name: str, side: str, extra: str = "") -> tuple[str, str, list[Edge], str]:
@@ -404,11 +409,11 @@ def _either(plan: _Plan, clause: str, edge: Edge, name: str, side: str, extra: s
     back = (kind, b, a, stereotype)
     ahead, behind = plan.clash(edge), plan.clash(back)
     if ahead is None and behind is None:
-        return f"{clause}(from이 {side}{extra} — {FLIP})", "", [edge, back], name
+        return f"{clause} (from is the {side}{extra} — {FLIP})", "", [edge, back], name
     if ahead is None:
-        return f"{clause}(from이 {side}{extra} — from·to를 바꾸면 안 된다: {behind})", "", [edge], name
+        return f"{clause} (from is the {side}{extra} — do not swap from and to: {behind})", "", [edge], name
     if behind is None:
-        return f"{clause}(from이 {side}{extra} — 그대로는 안 되고 from·to를 바꿔야 한다: {ahead})", "", [back], name
+        return f"{clause} (from is the {side}{extra} — not as given; swap from and to: {ahead})", "", [back], name
     return clause, "", [edge, back], name  # offer가 두 방향의 막힌 까닭을 함께 적는다
 
 
@@ -417,57 +422,62 @@ def _explain(plan: _Plan, fault: str, path: str, rel: B.Relation, s: str, t: str
     """틀린 관계(fault — _fault가 낸 규칙 이름)의 (오류 자리, 오류 글). subject는 from 쪽 유즈케이스의 주체(시스템 경계)다."""
     a, b, ends = rel.source, rel.target, ends_of(rel, s, t)
     if fault == "self_step":
-        what = "포함" if _stereo(rel) == "include" else "확장"
-        return path, f"유즈케이스는 자기 자신을 {what}할 수 없다(«{_stereo(rel)}») — 이 관계를 지운다"
+        return path, f"a use case cannot {_stereo(rel)} itself («{_stereo(rel)}») — delete this relation"
     if fault == "step":
         # 고칠 곳: 경계가 끼면 경계 쪽 끝(관계 자리), 유즈케이스끼리면 kind, 그 밖에는 stereotype을 단 자리
         where = path if "system" in (s, t) else _at(path, "kind" if s == t == "use_case" else "stereotype")
-        return where, (f"«include»·«extend»는 유즈케이스 사이의 dependency에만 단다(이 관계는 {rel.kind!r}, "
-                                         f"{ends}) — {_step_fix(plan, path, rel, s, t, subject)}")
+        return where, (f"«include» and «extend» only go on a dependency between use cases (this relation is {rel.kind!r}, "
+                       f"{ends}). {_step_fix(plan, path, rel, s, t, subject)}")
     if fault == "system_generalization":
         keys = ", ".join(_show(k) for k, kind in ((a, s), (b, t)) if kind == "system")
         other = _other(s, t)
-        how = (f"시스템 경계 쪽 끝을 {'액터' if other == 'actor' else '유즈케이스'}로 고치고{PICK}" if other
-               else f"from·to를 둘 다 액터나 둘 다 유즈케이스로 고치고{PICK}")
-        return path, (f"시스템 경계({keys})는 일반화의 끝이 될 수 없다 — 일반화는 액터끼리, 유즈케이스끼리 긋는다. {how}, 아니면 "
-                      "이 일반화를 지운다")
+        how = (f"change the system boundary end to {'an actor' if other == 'actor' else 'a use case'}{PICK}" if other
+               else f"make from and to both actors or both use cases{PICK}")
+        return path, (f"a system boundary ({keys}) cannot be an end of a generalization — a generalization connects actors to "
+                      f"actors and use cases to use cases. {sentence(how)}; otherwise delete this generalization")
     if fault == "mixed_generalization":
-        how = plan.offer(path, "일반화", [("액터가 유즈케이스를 쓰는 것이면 kind를 'association'으로 바꾸고", "",
-                                         ("association", a, b, None), "연관")], maybe=True)
-        return path, f"일반화의 두 끝 종류가 다르다({ends}) — 일반화는 액터끼리, 유즈케이스끼리 긋는다. {how}"
+        how = plan.offer(path, "generalization", [("if the actor uses the use case, change kind to 'association'", "",
+                                                   ("association", a, b, None), "association")], maybe=True)
+        return path, (f"the two ends of the generalization are of different kinds ({ends}) — a generalization connects actors "
+                      f"to actors and use cases to use cases. {how}")
     systems = ", ".join(end_of(side, key, kind) for side, key, kind in (("from", a, s), ("to", b, t)) if kind == "system")
     if fault == "system_association":
-        other = {"actor": "그 액터가 쓰는 유즈케이스로", "use_case": "그 유즈케이스를 쓰는 액터로"}.get(_other(s, t) or "")
-        how = f"시스템 경계 쪽 끝을 {other} 고치고" if other else "from·to를 액터와 유즈케이스로 고치고"
-        return path, (f"연관이 시스템 경계에 닿는다({systems}) — 연관은 액터와 유즈케이스 사이에 긋는다. {how}{PICK}, 아니면 이 연관을 "
-                      "지운다")
+        other = {"actor": "a use case that the actor uses", "use_case": "an actor that uses the use case"}.get(_other(s, t) or "")
+        how = f"change the system boundary end to {other}" if other else "make from and to an actor and a use case"
+        return path, (f"an association touches a system boundary ({systems}) — an association connects an actor and a use "
+                      f"case. {sentence(how)}{PICK}; otherwise delete this association")
     if fault == "system_dependency":
         other = _other(s, t)
         if other == "actor":
-            how = ("액터가 유즈케이스를 쓰는 것이면 kind를 'association'으로 바꾸고 시스템 경계 쪽 끝을 그 유즈케이스로 고치고, 의존을 "
-                   "뜻했으면 시스템 경계 쪽 끝만 유즈케이스로 고치고")
+            how = ("if the actor uses a use case, change kind to 'association' and change the system boundary end to that "
+                   "use case; if you meant a dependency, change only the system boundary end to a use case")
         else:
-            how = "시스템 경계 쪽 끝을 액터나 유즈케이스로 고치고" if other else "from·to를 액터나 유즈케이스로 고치고"
-        return path, (f"의존이 시스템 경계에 닿는다({systems}) — 시스템 경계에는 관계를 잇지 않는다(경계는 시스템의 범위를 그린 "
-                      f"것이다). {how}{PICK}, 아니면 이 의존을 지운다")
+            how = ("change the system boundary end to an actor or a use case" if other
+                   else "make from and to actors or use cases")
+        return path, (f"a dependency touches a system boundary ({systems}) — do not connect any relation to a system boundary "
+                      f"(the boundary draws the scope of the system). {sentence(how)}{PICK}; otherwise delete this dependency")
     if fault == "actor_association":
-        return path, f"액터끼리 잇는 연관이다({ends}) — 액터는 유즈케이스와 연관으로 잇는다. {_actors_fix(plan, path, rel, '연관')}"
+        return path, (f"an association connects two actors ({ends}) — an actor connects to use cases with associations. "
+                      f"{_actors_fix(plan, path, rel, 'association')}")
     assert fault == "use_case_association", fault
     here = subject(a)[1]
-    where = f"같은 시스템 경계({_show(here)}) 안의" if here is not None else "시스템 경계 밖의"
-    problem = (f"{where} 유즈케이스끼리 잇는 연관이다({ends}) — 같은 시스템 경계 안이거나 둘 다 경계 밖인 유즈케이스는 연관으로 "
-               "잇지 않는다")
-    change = f"kind를 'dependency'로 바꾸고{UNASSOCIATE} stereotype을"
-    options = [_either(plan, f"포함이면 {change} 'include'로 하고", ("dependency", a, b, "include"), "«include»", "포함하는 쪽"),
-               _either(plan, f"확장이면 {change} 'extend'로 하고", ("dependency", a, b, "extend"), "«extend»", "확장하는 쪽")]
+    where = f"inside the same system boundary ({_show(here)})" if here is not None else "outside any system boundary"
+    problem = (f"an association connects use cases {where} ({ends}) — use cases inside the same system boundary, or both "
+               "outside any boundary, are not connected by an association")
+    change = f"change kind to 'dependency'{UNASSOCIATE} and set stereotype to"
+    options = [_either(plan, f"if it is an «include», {change} 'include'", ("dependency", a, b, "include"), "«include»",
+                       "including side"),
+               _either(plan, f"if it is an «extend», {change} 'extend'", ("dependency", a, b, "extend"), "«extend»",
+                       "extending side")]
     together = ""
     if all(len(o[2]) == 2 for o in options):
-        together = f"포함·확장이면 {change} 'include'나 'extend'로 하고(from이 포함·확장하는 쪽 — {FLIP})"
+        together = (f"if it is an «include» or an «extend», {change} 'include' or 'extend' (from is the including or extending "
+                    f"side — {FLIP})")
     if rel.stereotype is not None:  # «include»·«extend» 밖의 stereotype — 그 뜻대로 의존으로만 바꿔도 된다
-        options.append((f"{_show(rel.stereotype)} 의존을 뜻했으면 kind만 'dependency'로 바꾸고{UNASSOCIATE}", "",
-                        ("dependency", a, b, _stereo(rel)), "의존"))
+        options.append((f"if you meant a dependency with stereotype {_show(rel.stereotype)}, change only kind to 'dependency'{UNASSOCIATE}", "",
+                        ("dependency", a, b, _stereo(rel)), "dependency"))
         together = ""
-    how = plan.offer(path, "연관", options, maybe=True, together=together)
+    how = plan.offer(path, "association", options, maybe=True, together=together)
     return path, f"{problem}. {how}"
 
 
@@ -475,13 +485,13 @@ def _actors_fix(plan: _Plan, path: str, rel: B.Relation, what: str) -> str:
     """액터끼리 잇는 관계(what — 연관·관계)의 고치는 법. 액터끼리는 일반화만 긋는다. 자기 자신으로 가는 연관·일반화는 관계 종류가
     먼저 막는다(RELATIONS의 reflexive)."""
     if rel.kind == "generalization":  # «include»·«extend»를 단 일반화
-        options = [("액터 사이 일반화를 뜻했으면 stereotype을 빼고", "", ("generalization", rel.source, rel.target, None),
-                    "일반화")]
+        options = [("if you meant a generalization between actors, remove the stereotype", "",
+                    ("generalization", rel.source, rel.target, None), "generalization")]
     else:
-        drop = " stereotype을 빼고" if _step(rel) else ""
-        fields = f", {UNASSOCIATE[1:-1]}" if rel.kind == "association" else ""  # UNASSOCIATE를 from 괄호에 함께
-        clause = f"한 액터가 다른 액터의 한 종류면{drop} kind를 'generalization'으로 바꾸고"
-        options = [_either(plan, clause, ("generalization", rel.source, rel.target, None), "일반화", "자식", fields)]
+        drop = " remove the stereotype and" if _step(rel) else ""
+        fields = f", {UNASSOCIATED}" if rel.kind == "association" else ""  # UNASSOCIATE를 from 괄호에 함께
+        clause = f"if one actor is a kind of the other,{drop} change kind to 'generalization'"
+        options = [_either(plan, clause, ("generalization", rel.source, rel.target, None), "generalization", "child", fields)]
     return plan.offer(path, what, options, maybe=True)
 
 
@@ -492,45 +502,51 @@ def _step_fix(plan: _Plan, path: str, rel: B.Relation, s: str, t: str,
     a, b, stereotype = rel.source, rel.target, _stereo(rel)
     if a == b:  # 유즈케이스가 자기 자신을 포함·확장하는 의존은 _explain이 본다
         if rel.kind == "dependency" and s == "actor":  # 액터의 자기 의존은 받는다(시스템 경계에는 관계를 잇지 않는다)
-            return plan.offer(path, "관계", [("의존을 뜻했으면 stereotype을 빼고", "", ("dependency", a, a, None), "의존")],
-                              maybe=True)
-        return "자기 자신과 잇는 관계는 지운다"
+            return plan.offer(path, "relation", [("if you meant a dependency, remove the stereotype", "", ("dependency", a, a, None),
+                                                  "dependency")], maybe=True)
+        return "Delete this relation from an element to itself"
     if s == t == "use_case":  # 관계 종류만 틀렸다(연관·일반화)
         dependency = ("dependency", a, b, stereotype)
         if rel.kind == "generalization":
-            meant = "포함이면" if stereotype == "include" else "확장이면"
-            return plan.offer(path, "관계", [(f"{meant} kind를 'dependency'로 바꾸고", "", dependency, "의존"),
-                                            ("일반화를 뜻했으면 stereotype을 빼고", "", ("generalization", a, b, None), "일반화")],
-                              maybe=True)
-        side = "포함하는 쪽" if stereotype == "include" else "확장하는 쪽"
-        options = [_either(plan, "kind를 'dependency'로 바꾸고", dependency, "의존", side, f", {UNASSOCIATE[1:-1]}")]
+            meant = f"if it is an «{stereotype}»"
+            return plan.offer(path, "relation", [(f"{meant}, change kind to 'dependency'", "", dependency, "dependency"),
+                                                 ("if you meant a generalization, remove the stereotype", "",
+                                                  ("generalization", a, b, None), "generalization")], maybe=True)
+        side = "including side" if stereotype == "include" else "extending side"
+        options = [_either(plan, "change kind to 'dependency'", dependency, "dependency", side, f", {UNASSOCIATED}")]
         (known, here), (sure, there) = subject(a), subject(b)
         if known and sure and here != there:  # 주체가 다르면 연관은 받는다
-            options.append(("연관을 뜻했으면 stereotype을 빼고", "", ("association", a, b, None), "연관"))
-        return plan.offer(path, "관계", options, maybe=True)
+            options.append(("if you meant an association, remove the stereotype", "", ("association", a, b, None),
+                            "association"))
+        return plan.offer(path, "relation", options, maybe=True)
     if "system" in (s, t):
         other = _other(s, t)
         if other == "actor":
-            change = "" if rel.kind == "association" else " kind를 'association'으로 바꾸고"
-            return (f"{ACTOR_TO_USE_CASE} 시스템 경계 쪽 끝을 그 액터가 쓰는 유즈케이스로 "
-                    f"고치고{PICK}{change} stereotype을 빼고, 아니면 이 관계를 지운다")
-        where = "시스템 경계 쪽 끝을 유즈케이스로" if other == "use_case" else "from·to를 유즈케이스로"
-        change = ("" if rel.kind == "dependency" else
-                  f" kind를 'dependency'로 바꾸고{UNASSOCIATE if rel.kind == 'association' else ''}")
-        return f"{where} 고치고{PICK}{change}, 아니면 이 관계를 지운다"
+            todo = ([f"change the system boundary end to a use case that the actor uses{PICK}"]
+                    + ([] if rel.kind == "association" else ["change kind to 'association'"]) + ["remove the stereotype"])
+            return f"{ACTOR_TO_USE_CASE} {sentence(either(todo, 'and'))}; otherwise delete this relation"
+        where = "change the system boundary end to a use case" if other == "use_case" else "make from and to use cases"
+        todo = [f"{where}{PICK}"] + ([] if rel.kind == "dependency" else
+                                     [f"change kind to 'dependency'{UNASSOCIATE if rel.kind == 'association' else ''}"])
+        return f"{sentence(either(todo, 'and'))}; otherwise delete this relation"
     if s == t == "actor":
         if rel.kind == "dependency":  # 액터 사이 의존은 받는다 — stereotype만 빼도 된다
-            return plan.offer(path, "관계", [("의존을 뜻했으면 stereotype을 빼고", "", ("dependency", a, b, None), "의존"),
-                                            ("한 액터가 다른 액터의 한 종류면 stereotype을 빼고 kind를 'generalization'으로 "
-                                             "바꾸고(from이 자식)", "", ("generalization", a, b, None), "일반화")], maybe=True)
-        return _actors_fix(plan, path, rel, "관계")  # 일반화(stereotype만 틀렸다)나 연관(액터끼리 연관도 틀렸다)
+            return plan.offer(path, "relation", [("if you meant a dependency, remove the stereotype", "",
+                                                  ("dependency", a, b, None), "dependency"),
+                                                 ("if one actor is a kind of the other, remove the stereotype and change kind "
+                                                  "to 'generalization' (from is the child)", "", ("generalization", a, b, None),
+                                                  "generalization")], maybe=True)
+        return _actors_fix(plan, path, rel, "relation")  # 일반화(stereotype만 틀렸다)나 연관(액터끼리 연관도 틀렸다)
     association = ("association", a, b, None)
     if rel.kind == "dependency":  # 액터와 유즈케이스 사이 의존은 받는다 — stereotype만 빼도 된다
-        how = plan.offer(path, "관계", [("연관이면 kind를 'association'으로 바꾸고 stereotype을 빼고", "", association, "연관"),
-                                       ("의존을 뜻했으면 stereotype만 빼고", "", ("dependency", a, b, None), "의존")], maybe=True)
+        how = plan.offer(path, "relation", [("if it is an association, change kind to 'association' and remove the stereotype",
+                                             "", association, "association"),
+                                            ("if you meant a dependency, remove only the stereotype", "",
+                                             ("dependency", a, b, None), "dependency")], maybe=True)
         return f"{ACTOR_TO_USE_CASE} {how}"
-    change = "stereotype을 뺀다" if rel.kind == "association" else "kind를 'association'으로 바꾸고 stereotype을 뺀다"
-    how = plan.offer(path, "관계", [("", change, association, "연관")], maybe=False)
+    change = ("remove the stereotype" if rel.kind == "association"
+              else "change kind to 'association' and remove the stereotype")
+    how = plan.offer(path, "relation", [("", change, association, "association")], maybe=False)
     return f"{ACTOR_TO_USE_CASE} {how}"
 
 

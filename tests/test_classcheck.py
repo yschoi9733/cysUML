@@ -41,8 +41,8 @@ def test_line_through_a_third_box_fails_with_its_rect_and_a_hint():
     (f,) = r.failures
     assert f.kind == "line_through_box" and f.elements == ("A->B", "P")
     assert f.where == pytest.approx((196, 24, 294, 24))
-    assert "상자 P(200, 0, 90×48)" in f.problem and "relations[0]" in f.problem
-    assert "꺾는 점(via)을 주어" in f.hint
+    assert "box P (200, 0, 90×48)" in f.problem and "relations[0]" in f.problem
+    assert "add bend points (via) so the line goes around it" in f.hint
 
 
 def test_line_crossing_text_inside_a_third_box_is_one_box_finding():
@@ -55,13 +55,13 @@ def test_line_with_via_through_a_box_hints_to_fix_the_via():
     r = report([box("A", 0, 0), box("B", 400, 0), box("P", 200, 100)],
                [rel("association", "A", "B", via=[[45, 124], [445, 124]])])
     (f,) = r.failures
-    assert f.kind == "line_through_box" and "꺾는 점(via)을 고쳐" in f.hint
+    assert f.kind == "line_through_box" and "fix the bend points (via)" in f.hint
 
 
 @pytest.mark.parametrize("p_top, passed, phrase", [
-    (24 + K.BOX_CLEARANCE, False, "4px 안으로 붙어 지나간다"),
+    (24 + K.BOX_CLEARANCE, False, "passes within 4px of"),
     (24 + K.BOX_CLEARANCE + 0.5, True, None),
-    (24 - 48 - K.BOX_CLEARANCE, False, "4px 안으로 붙어 지나간다"),
+    (24 - 48 - K.BOX_CLEARANCE, False, "passes within 4px of"),
     (24 - 48 - K.BOX_CLEARANCE - 0.5, True, None),
 ])
 def test_line_closer_than_the_clearance_counts_as_passing_the_box(p_top, passed, phrase):
@@ -80,8 +80,8 @@ def test_line_running_along_its_own_end_box_fails(via_y, passed):
     if not passed:
         (f,) = r.failures
         assert f.kind == "line_along_own_box" and f.elements == ("A->B", "A")
-        assert "선이 끝 상자에 4px 안으로 붙어 간다" in f.problem and "상자 A(0, 0, 90×48)" in f.problem
-        assert "테두리가 두 겹" in f.hint
+        assert "A line runs within 4px of its end box" in f.problem and "box A (0, 0, 90×48)" in f.problem
+        assert "look doubled" in f.hint
 
 
 def test_end_segment_leaving_its_box_at_a_shallow_angle_passes():
@@ -99,8 +99,8 @@ def test_end_shape_reaching_the_other_end_box_hints_to_space_the_boxes(b_top, pa
     if not passed:
         (f,) = r.failures
         assert f.kind == "head_near_own_box" and f.elements == ("A->B", "A")
-        assert "선 끝 모양이 그 선의 다른 끝 상자 변에 4px 안으로 붙는다" in f.problem
-        assert f.hint.endswith("두 상자를 더 떼어 놓는다.") and "via" not in f.hint
+        assert "An end shape comes within 4px of the side of the box at the line's other end" in f.problem
+        assert f.hint.endswith("move the two boxes farther apart.") and "via" not in f.hint
 
 
 def test_bend_just_outside_its_own_box_that_leaves_at_once_passes():
@@ -120,7 +120,7 @@ def test_end_shape_hidden_under_its_own_box(width, b_left, b_top, passed):
     if not passed:
         (f,) = r.failures
         assert f.kind == "head_under_own_box" and f.elements == ("A->B", "A")
-        assert "선 끝 모양이 그 끝의 상자에 가려진다" in f.problem and "마름모" in f.problem
+        assert "An end shape is hidden by the box at its end" in f.problem and "diamond" in f.problem
 
 
 def test_self_relation_loop_hugging_its_box_fails():
@@ -139,7 +139,7 @@ def test_arrowhead_reaching_a_third_box_fails():
     classes = [box("A", 0, 0), box("B", 300, 0), box("Q", 200, -40, width=95, height=56.3)]
     r = report(classes, [rel("association", "A", "B")])
     (f,) = r.failures
-    assert f.kind == "line_through_box" and f.elements == ("A->B", "Q") and "붙어 지나간다" in f.problem
+    assert f.kind == "line_through_box" and f.elements == ("A->B", "Q") and "passes within" in f.problem
     assert report(classes, [rel("association", "A", "B", navigable="none")]).passed
 
 
@@ -156,14 +156,14 @@ def test_boxes_overlap_after_growing_to_fit_text():
     r = report([box("A", 0, 0, attributes=["-aVeryLongAttributeName: String"]), box("B", 150, 0)])
     (f,) = r.failures
     assert f.kind == "box_overlap" and f.elements == ("A", "B")
-    assert "상자끼리 겹친다" in f.problem and "상자 A(0, 0, 207×63)" in f.problem
+    assert "Boxes overlap" in f.problem and "box A (0, 0, 207×63)" in f.problem
     assert f.where == (150, 0, 207, 48)
 
 
 @pytest.mark.parametrize("b_left, passed, phrase", [
-    (90, False, "맞닿았다"),
-    (93, False, "3px밖에 떨어지지 않았다"),
-    (90 + K.BOX_CLEARANCE, False, "4px밖에"),
+    (90, False, "touch"),
+    (93, False, "are only 3px apart"),
+    (90 + K.BOX_CLEARANCE, False, "only 4px"),
     (90 + K.BOX_CLEARANCE + 0.5, True, None),
 ])
 def test_boxes_closer_than_the_clearance_fail(b_left, passed, phrase):
@@ -176,13 +176,13 @@ def test_boxes_closer_than_the_clearance_fail(b_left, passed, phrase):
 def test_boxes_touching_through_float_error_are_called_touching():
     # A의 오른쪽 -89.9 + 90은 실수로 0.09999999999999432라 B의 왼쪽 0.1과 6e-15 떨어진다
     (f,) = report([box("A", -89.9, 0), box("B", 0.1, 0)]).failures
-    assert "맞닿았다" in f.problem
+    assert "touch" in f.problem
 
 
 def test_boxes_a_hair_apart_are_called_touching():
     # 틈 0.02px는 소수 한 자리로 0이라 "0px밖에 떨어지지 않았다"가 아니라 맞닿았다고 적는다
     (f,) = report([box("A", 0, 0, width=90.03), box("B", 90.05, 0)]).failures
-    assert "맞닿았다" in f.problem
+    assert "touch" in f.problem
 
 
 def test_diagonal_boxes_count_the_farther_axis():
@@ -204,8 +204,8 @@ def test_multiplicity_crossed_by_another_line_fails():
     r = crossed_multiplicity(270)
     (f,) = r.failures
     assert f.kind == "line_through_text" and f.elements == ("C->D", "A->B")
-    assert "to 쪽 다중도 '0..* {ordered, unique}'" in f.problem and "relations[1]" in f.problem
-    assert f.hint.startswith("선 글자 자리는 도구가 그 글자가 붙은 선 위(관계 이름)와 선 둘레의 빈 곳에서 고른다 — ")
+    assert "to multiplicity '0..* {ordered, unique}'" in f.problem and "relations[1]" in f.problem
+    assert f.hint.startswith("The tool places a line label on its own line (relation names) or in free space around that line — ")
 
 
 def test_moving_the_other_line_away_from_the_multiplicity_passes():
@@ -228,7 +228,7 @@ def test_name_crossed_by_another_line_fails(monkeypatch):
     assert report(*scene).passed
     middle_only(monkeypatch)
     (f,) = report(*scene).failures
-    assert f.kind == "line_through_text" and f.elements == ("C->D", "A->B") and "이름 'places'" in f.problem
+    assert f.kind == "line_through_text" and f.elements == ("C->D", "A->B") and "name 'places'" in f.problem
 
 
 def test_line_through_its_own_label_names_one_element(monkeypatch):
@@ -272,7 +272,7 @@ def test_check_skips_only_the_segment_a_name_sits_on(monkeypatch, x, segment, pa
         assert r.passed, r.summary()
     else:
         (f,) = r.failures
-        assert f.kind == "line_through_text" and f.elements == passers and "이름 'x'" in f.problem
+        assert f.kind == "line_through_text" and f.elements == passers and "name 'x'" in f.problem
 
 
 def test_labels_placed_where_the_layout_found_room_pass():
@@ -308,7 +308,7 @@ def test_label_with_no_room_lands_on_a_box_and_fails():
     r = boxed_in_name(19)
     (f,) = r.failures
     assert f.kind == "text_on_box" and f.elements == ("A->B", "C")
-    assert "이름 'has'" in f.problem and "상자 C(95, -40, 190×59)" in f.problem and f.hint == K.LABEL_HINT
+    assert "name 'has'" in f.problem and "box C (95, -40, 190×59)" in f.problem and f.hint == K.LABEL_HINT
 
 
 def test_label_with_room_above_the_line_passes():
@@ -330,7 +330,7 @@ def test_labels_of_stacked_relations_overlap(monkeypatch):
     assert kinds(report(*scene)) == ["line_overlap"]
     middle_only(monkeypatch)
     (f,) = [f for f in report(*scene).failures if f.kind == "text_overlap"]
-    assert f.elements == ("A->B#2", "B->A") and "이름 'b'" in f.problem and "이름 'c'" in f.problem
+    assert f.elements == ("A->B#2", "B->A") and "name 'b'" in f.problem and "name 'c'" in f.problem
 
 
 # ---------------------------------------------------------------- 선끼리 포개진다
@@ -340,7 +340,7 @@ def test_two_relations_on_one_line_fail():
     r = report([box("A", 0, 0), box("B", 300, 0)], [rel("association", "A", "B"), rel("dependency", "B", "A")])
     (f,) = r.failures
     assert f.kind == "line_overlap" and f.elements == ("A->B", "B->A")
-    assert f.where == pytest.approx((90, 24, 300, 24)) and "한 선으로 보여" in f.hint
+    assert f.where == pytest.approx((90, 24, 300, 24)) and "look like one line" in f.hint
 
 
 def test_routing_one_relation_apart_passes():
@@ -364,7 +364,7 @@ def test_lines_run_side_by_side_within_the_gap_fail():
 def test_line_retracing_its_way_fails():
     r = report([box("A", 0, 0), box("B", 300, 0)], [rel("association", "A", "B", via=[[200, 24], [150, 24]])])
     (f,) = r.failures
-    assert f.kind == "line_overlap" and f.elements == ("A->B",) and "되짚는다" in f.problem
+    assert f.kind == "line_overlap" and f.elements == ("A->B",) and "doubles back" in f.problem
     assert f.where == pytest.approx((150, 24, 200, 24))
 
 
@@ -393,8 +393,9 @@ def test_shared_trunk_of_other_relations_fails(kind_a, kind_b):
     r = tree(kind_a, kind_b)
     assert kinds(r) == ["line_overlap"]
     # 고치는 법은 점을 따르지 않은 선이 걸렸을 때만 결과에 덧붙은 그 종류의 점을 알린다
-    aims = ('상속·실체화 선은 마지막 꺾는 점을 결과의 부모 자리 뒤에 덧붙은 같은 종류의 점("상속 향하는 점 180, 24", "실체화 향하는 점 210, 24")'
-            ' 바로 아래에 둔다')
+    aims = ("For generalization and realization lines, put the last bend point directly below the aim point of the same kind "
+            "listed after the parent's position in the result "
+            '("generalization aim point 180, 24", "realization aim point 210, 24")')
     assert (aims in r.failures[0].hint) == (kind_b == "realization"), r.failures[0].hint
     if kind_b == "realization":
         d = C.render({"classes": [box("P", 150, 0), box("C1", 0, 200), box("C2", 300, 200)],
@@ -430,7 +431,7 @@ def test_line_under_another_relations_triangle_fails():
     r = triangle_over(30)
     (f,) = r.failures
     assert f.kind == "line_through_head" and f.elements == ("A->B", "C->D")
-    assert "관계 C->D(relations[1])의 삼각형" in f.problem
+    assert "the triangle of relation C->D (relations[1])" in f.problem
     assert f.where == pytest.approx((236, 12, 254, 30))
 
 
@@ -447,7 +448,7 @@ def test_line_through_another_relations_arrowhead(navigable, passed):
     assert r.passed is passed
     if not passed:
         (f,) = r.failures
-        assert f.kind == "line_through_head" and f.elements == ("C->D", "A->B") and "화살촉" in f.problem
+        assert f.kind == "line_through_head" and f.elements == ("C->D", "A->B") and "arrowhead" in f.problem
 
 
 def test_line_under_its_own_diamond_fails():
@@ -455,8 +456,8 @@ def test_line_under_its_own_diamond_fails():
     via = [[150, 24], [150, 80], [100, 80], [100, 10], [200, 10], [200, 24]]
     r = report([box("A", 0, 0), box("B", 400, 0)], [rel("aggregation", "A", "B", navigable="none", via=via)])
     (f,) = r.failures
-    assert f.kind == "line_through_head" and f.elements == ("A->B",) and "끝에 단 모양" in f.problem
-    assert f.hint.startswith("꺾는 점(via)을 고쳐 선이 끝에 단 모양을 비켜 가게 한다")
+    assert f.kind == "line_through_head" and f.elements == ("A->B",) and "end shape on its own end" in f.problem
+    assert f.hint.startswith("Fix the bend points (via) so the line goes around its own end shape")
     assert report([box("A", 0, 0), box("B", 400, 0)], [rel("association", "A", "B", navigable="none", via=via)]).passed
 
 
@@ -483,7 +484,7 @@ def test_line_bent_beside_its_own_arrowhead_fails_within_the_overlap_gap(end, pa
     if not passed:
         (f,) = r.failures
         assert f.kind == "line_through_head" and f.elements == ("A->B",)
-        assert "선이 끝에 단 모양에 닿는다" in f.problem and "화살촉" in f.problem
+        assert "A line touches the end shape on its own end" in f.problem and "arrowhead" in f.problem
 
 
 def test_overlap_hides_only_the_end_shapes_it_reaches():
@@ -518,7 +519,7 @@ def test_arrowhead_inside_another_relations_triangle_fails(via_y, passed):
         assert kinds(r) == ["line_through_head", "head_overlap"]
         f = r.failures[1]
         assert f.elements == ("A->B", "Cc->B")
-        assert "관계 A->B(relations[0])의 삼각형" in f.problem and "관계 Cc->B(relations[1])의 화살촉" in f.problem
+        assert "the triangle of relation A->B (relations[0])" in f.problem and "the arrowhead of relation Cc->B (relations[1])" in f.problem
 
 
 def test_diagonal_overlap_hides_only_end_shapes_next_to_it():
@@ -528,14 +529,14 @@ def test_diagonal_overlap_hides_only_end_shapes_next_to_it():
                [rel("association", "A", "C", via=[[100, 100], [300, 300], [350, 120]]),
                 rel("association", "A", "D", via=[[100, 100], [300, 300], [306, 300]])])
     assert kinds(r) == ["line_overlap", "line_through_head"]
-    assert r.failures[1].elements == ("A->D", "A->C") and "화살촉" in r.failures[1].problem
+    assert r.failures[1].elements == ("A->D", "A->C") and "arrowhead" in r.failures[1].problem
 
 
 def test_two_end_shapes_of_one_self_relation_overlap():
     # 자기 관계의 두 끝이 A 위 변에서 4.5px 떨어져 마름모와 화살촉이 겹친다
     r = report([box("A", 0, 0)], [rel("aggregation", "A", "A", via=[[40, -40], [40, -60], [52, -60], [52, -40]])])
     (f,) = [f for f in r.failures if f.kind == "head_overlap"]
-    assert f.elements == ("A->A",) and "마름모" in f.problem and "화살촉" in f.problem
+    assert f.elements == ("A->A",) and "diamond" in f.problem and "arrowhead" in f.problem
 
 
 def test_orthogonal_bend_right_at_the_triangle_base_passes():
@@ -566,7 +567,7 @@ def test_shared_trunk_through_a_box_is_one_finding():
                 rel("generalization", "C2", "P", via=[[345, 120], [195, 120]])])
     (f,) = r.failures
     assert f.kind == "line_through_box" and f.elements == ("C1->P", "C2->P", "Q")
-    assert "선 C1->P(relations[0]), 선 C2->P(relations[1]), 상자 Q" in f.problem
+    assert "line C1->P (relations[0]), line C2->P (relations[1]), box Q" in f.problem
 
 
 def test_drawing_records_must_match_the_layout():
@@ -583,14 +584,14 @@ def test_line_running_just_beside_another_relations_triangle_fails(x, passed):
     assert r.passed is passed and len(r.crossings) == 1
     if not passed:
         (f,) = r.failures
-        assert f.kind == "line_through_head" and f.elements == ("X->Y", "A->B") and "삼각형" in f.problem
+        assert f.kind == "line_through_head" and f.elements == ("X->Y", "A->B") and "triangle" in f.problem
 
 
 def test_diamond_counts_as_an_end_shape():
     r = report([box("A", 0, 0), box("B", 300, 0), box("C", 50, -200), box("D", 50, 200)],
                [rel("composition", "A", "B", navigable="none"), rel("association", "C", "D", navigable="none")])
     (f,) = r.failures
-    assert f.kind == "line_through_head" and "마름모" in f.problem
+    assert f.kind == "line_through_head" and "diamond" in f.problem
 
 
 # ---------------------------------------------------------------- 알림
@@ -681,7 +682,7 @@ def test_line_crossing_itself_is_a_crossing():
     r = report([box("A", 0, 0), box("B", 400, 0)],
                [rel("association", "A", "B", via=[[200, 24], [200, 100], [150, 100], [150, -20], [250, -20]])])
     (f,) = r.crossings
-    assert f.elements == ("A->B",) and f.where == (150, 24, 150, 24) and "한 선이 자기 자신과 엇갈린다" in f.problem
+    assert f.elements == ("A->B",) and f.where == (150, 24, 150, 24) and "A line crosses itself" in f.problem
 
 
 @pytest.mark.parametrize("scale", [1.0, C.SCALE, 2.5])
@@ -698,11 +699,11 @@ def test_size_is_the_png_the_canvas_draws(scale):
 @pytest.mark.parametrize("classes, scale", [([box("A", 0, 0)], 1e308), ([box("A", 0, 0), box("B", 1800, 1800)], 2)])
 def test_picture_too_big_for_a_png_has_no_png_size(classes, scale):
     d = C.render({"classes": classes}, scale)
-    with pytest.raises(ValueError, match="너무 크다"):
+    with pytest.raises(ValueError, match="too large"):
         d.canvas.to_image()
     r = K.check(d)
     assert r.png_size is None and r.to_dict()["size"]["png_width"] is None
-    assert f"배율 {scale:g}로는 PNG로 그리기에 너무 크다" in r.summary()
+    assert f"too large to render as PNG at scale {scale:g}" in r.summary()
 
 
 # ---------------------------------------------------------------- 결과 형식
@@ -722,11 +723,11 @@ def test_report_turns_into_json():
 
 def test_summary_lists_failures_then_notices():
     lines = line_past(0).summary().splitlines()
-    assert lines[0] == "불합격 — 1건"
-    assert lines[1].startswith("1. 선이 상자를 지난다: 선 A->B(relations[0]), 상자 P(200, 0, 90×48).")
-    assert lines[2] == "알림 — 선끼리 엇갈린 곳 0곳"
-    assert lines[3] == "알림 — 그림 크기: 논리 좌표 514×72(둘레 여백 포함), PNG 823×116px(배율 1.6)"
-    assert line_past(200).summary().startswith("합격")
+    assert lines[0] == "Failed — 1 problem"
+    assert lines[1].startswith("1. A line passes through a box: line A->B (relations[0]), box P (200, 0, 90×48).")
+    assert lines[2] == "Notice — line crossings: 0"
+    assert lines[3] == "Notice — diagram size: 514×72 in logical coordinates (margin included), PNG 823×116px (scale 1.6)"
+    assert line_past(200).summary().startswith("Passed")
 
 
 def test_findings_come_boxes_first_then_lines_then_labels():

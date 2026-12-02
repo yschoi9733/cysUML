@@ -72,34 +72,36 @@ KINDS = (  # 불합격 종류(이 순서로 낸다)
 )
 ORDER = {kind: i for i, kind in enumerate(KINDS)}
 
-FRAME_HINT = "프레임이 덮는 메시지 범위(first·last·칸)나 ref 자리(before)를 바꾸거나, 프레임을 빼고 그림을 나눈다."
-TEXT_HINT = "그 글자를 줄이거나 참여자 순서를 바꾼다."
+FRAME_HINT = ("Change the message range a frame covers (first, last, branches) or where a ref goes (before), or take the "
+              "frame out and split the diagram.")
+TEXT_HINT = "Shorten that text or change the participant order."
 HINTS = {
-    "participant_overlap": "참여자 이름을 줄이거나 참여자 순서를 바꾼다. alt 칸마다 다시 만든 한 참여자의 머리·생명선끼리면 만드는 "
-                           "메시지의 순서나 칸 범위를 바꾼다.",
-    "bar_on_participant": "참여자 순서를 바꾸거나, 만드는 메시지(create)의 순서를 바꾼다.",
-    "bar_overlap": "그 생명선을 부르는 메시지의 순서를 바꾸거나 그림을 나눈다.",
-    "bar_off_lifeline": "그 생명선을 부르고 돌려주는 메시지의 순서를 바꾸거나 그림을 나눈다.",
-    "bar_off_message": "그 생명선을 부르고 돌려주는 메시지의 순서를 바꾸거나 그림을 나눈다.",
-    "message_off_bar": "메시지 순서를 바꾸거나 그림을 나눈다.",
-    "line_at_bar_end": "참여자 순서를 바꿔 이 메시지가 건너는 생명선을 줄이거나, 메시지 순서를 바꾼다.",
-    "line_overlap": "메시지 순서를 바꾸거나 그림을 나눈다.",
-    "line_through_participant": "참여자 순서를 바꿔 이 메시지가 건너는 생명선을 줄인다.",
-    "loop_on_lifeline": "자기 호출의 글자를 줄이거나 참여자 순서를 바꾼다.",
+    "participant_overlap": "Shorten the participant names or change the participant order. If the boxes or lifelines belong "
+                           "to one participant created again in each alt branch, change the order of the create messages "
+                           "or the branch ranges.",
+    "bar_on_participant": "Change the participant order, or change the order of the create messages.",
+    "bar_overlap": "Change the order of the messages that call that lifeline, or split the diagram.",
+    "bar_off_lifeline": "Change the order of the messages that call and return from that lifeline, or split the diagram.",
+    "bar_off_message": "Change the order of the messages that call and return from that lifeline, or split the diagram.",
+    "message_off_bar": "Change the message order or split the diagram.",
+    "line_at_bar_end": "Change the participant order so this message crosses fewer lifelines, or change the message order.",
+    "line_overlap": "Change the message order or split the diagram.",
+    "line_through_participant": "Change the participant order so this message crosses fewer lifelines.",
+    "loop_on_lifeline": "Shorten the self-call text or change the participant order.",
     "frame_cuts_bar": FRAME_HINT,
     "bar_outside_frame": FRAME_HINT,
     "frame_overlap": FRAME_HINT,
-    "message_in_ref": "ref 자리(before)를 바꾸거나 그림을 나눈다.",
+    "message_in_ref": "Change where the ref goes (before) or split the diagram.",
     "line_on_frame": FRAME_HINT,
-    "frame_on_participant": "만드는 메시지(create)를 프레임·ref 밖으로 옮기거나 프레임 범위를 바꾼다.",
-    "tag_on_lifeline": "프레임을 빼고 그림을 나눈다.",
+    "frame_on_participant": "Move the create message outside the frame or ref, or change the frame range.",
+    "tag_on_lifeline": "Take the frame out and split the diagram.",
     "line_through_text": TEXT_HINT,
     "text_on_bar": TEXT_HINT,
     "text_on_participant": TEXT_HINT,
     "text_on_lifeline": TEXT_HINT,
     "text_overlap": TEXT_HINT,
-    "note_covers": "노트를 빼거나 글자를 줄인다.",
-    "text_outside": "그 글자를 줄인다(노트는 둘로 나눠도 된다).",
+    "note_covers": "Remove the note or shorten its text.",
+    "text_outside": "Shorten that text (a note can also be split in two).",
 }
 
 
@@ -107,9 +109,10 @@ HINTS = {
 class Report(_Report):
     """report.Report 그대로다. 교류도에는 크기 밖의 알림이 없다."""
 
-    PASSED = "합격 — 선·글자·막대·프레임이 서로 가리거나 겹친 곳이 없다."
-    FAILED = (". 교류도는 cysUML이 배치하므로 cysUML의 배치 버그다 — 항목마다 끝의 힌트대로 입력을 바꾸면 비켜 갈 수 있다.")
-    SHRINK = "참여자 이름·메시지 글자를 줄이거나, 그림을 나누거나, 배율을 낮춘다"
+    PASSED = "Passed — no lines, text, activation bars or frames hide or overlap each other."
+    FAILED = (". cysUML lays out sequence diagrams itself, so this is a cysUML layout bug — changing the input as the hint at "
+              "the end of each item says can work around it.")
+    SHRINK = "shorten participant names and message text, split the diagram, or lower the scale"
 
 
 @dataclass(frozen=True)
@@ -130,7 +133,7 @@ class _Text:
 def check(drawing: Drawing) -> Report:
     measured = drawing.canvas.measure()
     if measured is None:
-        raise ValueError("그린 것이 없다")
+        raise ValueError("nothing has been drawn")
     return Report(find(drawing.layout), measured.size, measured.png, drawing.canvas.scale)
 
 
@@ -178,7 +181,7 @@ def _enters(row: Row, b: PlacedBar) -> bool:
 
 def _ends(m: PlacedMessage) -> tuple[tuple[str, float, float, Row, str], ...]:
     """선 끝마다 (이름, x, 높이, 그 끝의 가로 선분, 그 끝의 참여자 이름). 자기 호출은 시작이 나가는 선에, 끝이 돌아오는 선에 있다."""
-    return (("시작", m.start, m.y, m.rows[0], m.message.source), ("끝", m.end, m.tip_y, m.rows[-1], m.message.target))
+    return (("start", m.start, m.y, m.rows[0], m.message.source), ("end", m.end, m.tip_y, m.rows[-1], m.message.target))
 
 
 def _touches(m: PlacedMessage, b: PlacedBar) -> list[float]:
@@ -204,11 +207,11 @@ def _line_hit(m: PlacedMessage, box: Box) -> Optional[Box]:
 
 
 def _message(m: PlacedMessage) -> str:
-    return f"메시지 {m.owner}" + (f" '{m.message.name}'" if m.message.name else "")
+    return m.owner + (f" '{m.message.name}'" if m.message.name else "")
 
 
 def _frame(f: Framed) -> str:
-    return f"ref {f.owner}" if f.kind == "ref" else f"프레임 {f.owner}({f.kind})"
+    return f"{f.owner} ({f.kind})"
 
 
 def _label(element: str, what: str, lab: Label, over_bars: bool, message: int = -1) -> _Text:
@@ -217,12 +220,12 @@ def _label(element: str, what: str, lab: Label, over_bars: bool, message: int = 
     ink = p.ink or p.box
     wipe = background(p) if lab.bg else None
     area = span((p.box[:2], p.box[2:], wipe[:2], wipe[2:])) if wipe else p.box
-    return _Text(element, f"{what} '{lab.text}'(자리 {fmt_rect(p.box)})", p.box, ink, area, over_bars, message)
+    return _Text(element, f"{what} '{lab.text}' at ({fmt_rect(p.box)})", p.box, ink, area, over_bars, message)
 
 
 def _tag(f: Framed) -> _Text:
     """꼬리표. ref(covers)의 꼬리표는 흰 ref 상자가 그 밑을 덮으므로 막대·머리 위에 놓인 것으로 치지 않는다."""
-    return _Text(f.owner, f"{_frame(f)}의 꼬리표(자리 {fmt_rect(f.tag)})", f.tag, f.tag, f.tag, not f.covers)
+    return _Text(f.owner, f"the tag of {_frame(f)} at ({fmt_rect(f.tag)})", f.tag, f.tag, f.tag, not f.covers)
 
 
 class _Scene:
@@ -237,13 +240,13 @@ class _Scene:
         self.lines = [(f, self.edges(f), self.sides(f)) for f in self.framed]
         texts = []
         for k, m in enumerate(lay.messages):
-            texts += [_label(m.owner, f"{_message(m)}의 글자", lab, True, k) for lab in m.labels]
+            texts += [_label(m.owner, f"the text of {m.owner}", lab, True, k) for lab in m.labels]
         for f in lay.frames:
             texts.append(_tag(f))
-            texts += [_label(f.owner, f"{_frame(f)}의 조건", lab, True) for lab in f.conditions]
+            texts += [_label(f.owner, f"the condition of {_frame(f)}", lab, True) for lab in f.conditions]
         for r in lay.refs:
-            texts += [_tag(r), _label(r.owner, f"{_frame(r)}의 이름", r.name, False)]
-        texts += [_label(n.owner, f"노트 {n.owner}의 글자", n.label, True) for n in lay.notes]
+            texts += [_tag(r), _label(r.owner, f"the name of {_frame(r)}", r.name, False)]
+        texts += [_label(n.owner, f"the text of {n.owner}", n.label, True) for n in lay.notes]
         self.texts = texts
         self.over_texts = [t for t in texts if t.over_bars]
         by_owner: dict[str, list[PlacedBar]] = defaultdict(list)
@@ -275,7 +278,7 @@ class _Scene:
 
     @staticmethod
     def head(p: PlacedParticipant, box: Box) -> str:
-        return f"참여자 '{p.participant.name}'의 머리(자리 {fmt_rect(box)})"
+        return f"the participant box of '{p.participant.name}' at ({fmt_rect(box)})"
 
     @staticmethod
     def lifelines(p: PlacedParticipant) -> str:
@@ -283,7 +286,7 @@ class _Scene:
 
     @staticmethod
     def bar(b: PlacedBar) -> str:
-        return f"참여자 '{b.owner}'의 막대(자리 {fmt_rect(b.rect)})"
+        return f"an activation bar of '{b.owner}' at ({fmt_rect(b.rect)})"
 
     @staticmethod
     def found(kind: str, elements, where: Box, problem: str) -> Finding:
@@ -298,18 +301,18 @@ class _Scene:
             for j, _, b in heads[at + 1:]:
                 if _overlap(a, b):
                     yield self.found("participant_overlap", (f"participants[{i}]", f"participants[{j}]"), between(a, b),
-                                     f"머리끼리 겹친다: {self.head(self.parts[i], a)}, {self.head(self.parts[j], b)}.")
+                                     f"Participant boxes overlap: {self.head(self.parts[i], a)}, {self.head(self.parts[j], b)}.")
         for i, n, a in heads:  # 내려온 머리(만들어지는 참여자)는 흰 상자라 그 밑을 지나는 생명선을 가린다
             for j, p in enumerate(self.parts):
                 life = next((life for o, life in enumerate(p.lives) if (i, n) != (j, o)
                              and _crosses_v(p.x, life.dash_top, life.bottom, grow(a, PAD))), None)
                 if life is not None:
-                    whose = (f"다른 참여자의 생명선(x {fmt_num(p.x)})" if i != j
-                             else f"같은 참여자의 다른 생명선(y {fmt_num(life.dash_top)}~{fmt_num(life.bottom)})")
+                    whose = (f"the lifeline of another participant (x {fmt_num(p.x)})" if i != j
+                             else f"another lifeline of the same participant (y {fmt_num(life.dash_top)}~{fmt_num(life.bottom)})")
                     yield self.found("participant_overlap", (f"participants[{i}]", f"participants[{j}]"),
                                      (p.x, a[1], p.x, a[3]),
-                                     f"머리가 {whose}과 겹친다(머리가 가리거나 생명선이 머리를 지난다): "
-                                     f"{self.head(self.parts[i], a)}.")
+                                     f"A participant box overlaps {whose} (the box hides the lifeline or the lifeline "
+                                     f"passes through the box): {self.head(self.parts[i], a)}.")
 
     def bars_on_participants(self) -> Iterator[Finding]:
         """막대(흰 사각형)가 머리에 걸치거나, 다른 참여자의 생명선 점선을 덮거나 그 변이 PAD 안으로 붙는다."""
@@ -319,15 +322,15 @@ class _Scene:
                 on = [h for h in p.heads if _overlap(b.rect, h)]
                 for h in on:
                     yield self.found("bar_on_participant", elements, between(b.rect, h),
-                                     f"막대가 머리에 걸친다: {self.bar(b)}, {self.head(p, h)}.")
+                                     f"An activation bar overlaps a participant box: {self.bar(b)}, {self.head(p, h)}.")
                 if on or p.participant.name == b.owner:
                     continue
                 life = next((life for life in p.lives if _crosses_v(p.x, life.dash_top, life.bottom, grow(b.rect, PAD))), None)
                 if life is not None:
                     yield self.found("bar_on_participant", elements,
                                      (p.x, max(b.top, life.dash_top), p.x, min(b.bottom, life.bottom)),
-                                     f"막대가 다른 참여자 '{p.participant.name}'의 생명선(x {fmt_num(p.x)})을 덮거나 {PAD}px "
-                                     f"안으로 붙는다: {self.bar(b)}.")
+                                     f"An activation bar covers or comes within {PAD}px of the lifeline of another "
+                                     f"participant '{p.participant.name}' (x {fmt_num(p.x)}): {self.bar(b)}.")
 
     def bar_overlaps(self) -> Iterator[Finding]:
         for (owner, _), group in self.stacked.items():
@@ -336,17 +339,18 @@ class _Scene:
                 for b in bars[i + 1:]:
                     if b.top >= a.bottom + BAR_GAP - EPS:
                         break
-                    what = ("겹친다" if b.top < a.bottom - EPS else "맞닿았다" if b.top <= a.bottom + EPS
-                            else f"{fmt_num(b.top - a.bottom)}px밖에 떨어지지 않았다")
+                    what = ("overlap" if b.top < a.bottom - EPS else "touch" if b.top <= a.bottom + EPS
+                            else f"are only {fmt_num(b.top - a.bottom)}px apart")
                     yield self.found("bar_overlap", (self.who(owner),), between(a.rect, b.rect),
-                                     f"한 생명선의 막대끼리 {what}(같은 깊이는 {BAR_GAP}px 이상 떨어져야 한다): "
-                                     f"{self.bar(a)}, {self.bar(b)}.")
+                                     f"Activation bars on one lifeline {what} (bars at the same depth must be at least "
+                                     f"{BAR_GAP}px apart): {self.bar(a)}, {self.bar(b)}.")
         bars = self.lay.bars
         for i, a in enumerate(bars):
             for b in bars[i + 1:]:
                 if a.owner != b.owner and _overlap(a.rect, b.rect, BAR_GAP):
                     yield self.found("bar_overlap", (self.who(a.owner), self.who(b.owner)), between(a.rect, b.rect),
-                                     f"다른 생명선의 막대끼리 겹치거나 {BAR_GAP}px 안으로 붙는다: {self.bar(a)}, {self.bar(b)}.")
+                                     f"Activation bars on different lifelines overlap or come within {BAR_GAP}px of each "
+                                     f"other: {self.bar(a)}, {self.bar(b)}.")
 
     def continues(self, i: int, f: Optional[Framed] = None) -> bool:
         """막대 i가 alt 앞 칸에서 반환해 끝난 막대를 이어 가는 막대(PlacedBar.continued)이고, 그 윗변이 그 막대가 든 alt(f를 주면
@@ -362,15 +366,15 @@ class _Scene:
             p = self.parts[self.index[b.owner]]
             if not _on(b.x, p.x + NEST * b.depth):
                 yield self.found("bar_off_lifeline", (self.who(b.owner),), b.rect,
-                                 f"막대 가운데(x {fmt_num(b.x)})가 생명선(x {fmt_num(p.x)})에서 깊이 {b.depth} × {NEST}px 비킨 "
-                                 f"자리가 아니다: {self.bar(b)}.")
+                                 f"The activation bar center (x {fmt_num(b.x)}) is not offset from the lifeline "
+                                 f"(x {fmt_num(p.x)}) by depth {b.depth} × {NEST}px: {self.bar(b)}.")
             if not any(life.dash_top - EPS <= b.top and b.bottom <= life.bottom + EPS for life in p.lives):
                 yield self.found("bar_off_lifeline", (self.who(b.owner),), b.rect,
-                                 f"막대가 생명선(y {self.lifelines(p)}) 하나 안에 들지 않는다: {self.bar(b)}.")
+                                 f"The activation bar does not fit within one lifeline (y {self.lifelines(p)}): {self.bar(b)}.")
             if b.depth and not any(o.top - EPS <= b.top < o.bottom - EPS for o in self.stacked.get((b.owner, b.depth - 1), ())):
                 yield self.found("bar_off_lifeline", (self.who(b.owner),), b.rect,
-                                 f"옆으로 비킨 막대(깊이 {b.depth})가 시작할 때 바깥 막대(깊이 {b.depth - 1})가 열려 있지 않다: "
-                                 f"{self.bar(b)}.")
+                                 f"When the offset activation bar (depth {b.depth}) starts, no outer bar (depth "
+                                 f"{b.depth - 1}) is open: {self.bar(b)}.")
 
     def bar_ends(self) -> Iterator[Finding]:
         """막대 윗변은 그 막대를 여는 메시지 높이다(그 메시지 선 끝이 그 높이에서 막대 변에 닿는다 — 자기 호출 막대는 돌아오는
@@ -380,15 +384,16 @@ class _Scene:
             ys = self.touch_ys[i]
             if b.continued and not self.continues(i):
                 yield self.found("bar_off_message", (self.who(b.owner),), (b.rect[0], b.top, b.rect[2], b.top),
-                                 f"alt 칸에서 이어 가는 막대인데 윗변(y {fmt_num(b.top)})이 칸 나눔선 {EDGE_CLEAR}px 아래가 "
-                                 f"아니다: {self.bar(b)}.")
+                                 f"The activation bar continues in an alt branch, but its top edge (y {fmt_num(b.top)}) is "
+                                 f"not {EDGE_CLEAR}px below the branch divider: {self.bar(b)}.")
             elif not b.continued and not any(_on(y, b.top) for y in ys):
                 yield self.found("bar_off_message", (self.who(b.owner),), (b.rect[0], b.top, b.rect[2], b.top),
-                                 f"막대 윗변(y {fmt_num(b.top)})에 그 막대를 여는 메시지가 없다: {self.bar(b)}.")
+                                 f"No message opens the activation bar at its top edge (y {fmt_num(b.top)}): {self.bar(b)}.")
             if ys and EPS < b.bottom - max(ys) < CLEAR - EPS:
                 yield self.found("bar_off_message", (self.who(b.owner),), (b.rect[0], max(ys), b.rect[2], b.bottom),
-                                 f"막대가 마지막 메시지(y {fmt_num(max(ys))}) 밑으로 {fmt_num(b.bottom - max(ys))}px만 더 가 "
-                                 f"꼬리가 남는다(그 메시지에서 끝나거나 {CLEAR}px 이상 더 가야 한다): {self.bar(b)}.")
+                                 f"The activation bar goes only {fmt_num(b.bottom - max(ys))}px past the last message "
+                                 f"(y {fmt_num(max(ys))}), leaving a stub (it must end at that message or go at least "
+                                 f"{CLEAR}px further): {self.bar(b)}.")
 
     # -------- 메시지 선
 
@@ -400,19 +405,19 @@ class _Scene:
         for k, m in enumerate(self.lay.messages):
             for which, x, y, row, name in _ends(m):
                 p = self.parts[self.index[name]]
-                at = f"{_message(m)}의 선 {which}(x {fmt_num(x)}, y {fmt_num(y)})"
+                at = f"The {which} of the line of {_message(m)} (x {fmt_num(x)}, y {fmt_num(y)})"
                 elements = (m.owner, self.who(name))
                 where = (x, y, x, y)
-                if which == "끝" and m.message.kind == "create":
+                if which == "end" and m.message.kind == "create":
                     made = [h for life, h in zip(p.lives, p.heads) if life.made_by == k]
                     if not any(h[1] <= y <= h[3] and (_on(x, h[0]) or _on(x, h[2])) for h in made):
-                        what = ", ".join(self.head(p, h) for h in made) or f"참여자 '{name}'에 그런 머리가 없다"
-                        yield self.found("message_off_bar", elements, where, f"{at}이 이 메시지가 만든 머리 변에 닿지 않는다: "
-                                                                            f"{what}.")
+                        what = ", ".join(self.head(p, h) for h in made) or f"participant '{name}' has no such box"
+                        yield self.found("message_off_bar", elements, where, f"{at} does not touch a side of the "
+                                                                            f"participant box this message creates: {what}.")
                     continue
                 if not any(life.dash_top - EPS <= y <= life.bottom + EPS for life in p.lives):
                     yield self.found("message_off_bar", elements, where,
-                                     f"{at}이 참여자 '{name}'의 생명선 밖에 있다(생명선은 y {self.lifelines(p)}).")
+                                     f"{at} is outside the lifeline of participant '{name}' (lifelines: y {self.lifelines(p)}).")
                     continue
                 own = [b for b in self.bars_of.get(name, ()) if _holds(b, y)]
                 on = [b for b in own if _on(x, b.rect[0]) or _on(x, b.rect[2])]
@@ -420,27 +425,31 @@ class _Scene:
                       and not any(c.depth > b.depth and c.rect[0] + EPS < x < c.rect[2] - EPS for c in own)]
                 if own and not on:
                     yield self.found("message_off_bar", elements, where,
-                                     f"{at}이 그 높이의 막대 변에 닿지 않는다: {', '.join(self.bar(b) for b in own)}.")
+                                     f"{at} does not touch a side of the activation bar at that height: "
+                                     f"{', '.join(self.bar(b) for b in own)}.")
                 elif on and not ok:
                     b = on[0]
-                    why = ("선이 그 막대를 지나 맞은편 변에 닿는다" if _enters(row, b)
-                           else "더 옆으로 비킨 막대(위에 그려진다) 안에 있다")
-                    yield self.found("message_off_bar", elements, where, f"{at}이 막대 변에 닿지만 {why}: {self.bar(b)}.")
+                    why = ("the line passes through that bar to its far side" if _enters(row, b)
+                           else "it is inside a bar offset further to the side (drawn on top)")
+                    yield self.found("message_off_bar", elements, where, f"{at} touches a side of an activation bar, but "
+                                                                        f"{why}: {self.bar(b)}.")
                 elif not own and not _on(x, p.x):
                     yield self.found("message_off_bar", elements, where,
-                                     f"{at}이 생명선(x {fmt_num(p.x)})에서 떨어져 있다 — 그 높이에 막대가 없다.")
+                                     f"{at} is away from the lifeline (x {fmt_num(p.x)}) — there is no activation bar at "
+                                     f"that height.")
                 near = [b for b in self.lay.bars if b.owner != name and _holds(b, y)
                         and b.rect[0] - END_SNAP <= x <= b.rect[2] + END_SNAP]
                 if near:
                     yield self.found("message_off_bar", (*elements, *(self.who(b.owner) for b in near)), where,
-                                     f"{at}이 다른 생명선의 막대 안이나 변 바로 앞에서 멈춘다: "
+                                     f"{at} stops inside or just short of an activation bar on another lifeline: "
                                      f"{', '.join(self.bar(b) for b in near)}.")
-                if which == "끝":  # 화살촉은 끝에서 ARROW만큼 뒤로 뻗는다 — 받는 쪽이 아닌 생명선의 막대에 겹치면 안 된다
+                if which == "end":  # 화살촉은 끝에서 ARROW만큼 뒤로 뻗는다 — 받는 쪽이 아닌 생명선의 막대에 겹치면 안 된다
                     under = [b for b in self.lay.bars if b.owner != name and b not in near and _overlap(m.arrow, b.rect)]
                     if under:
                         yield self.found("message_off_bar", (*elements, *(self.who(b.owner) for b in under)),
                                          between(m.arrow, under[0].rect),
-                                         f"{_message(m)}의 화살촉이 받는 쪽이 아닌 생명선의 막대에 겹친다: "
+                                         f"The arrowhead of {_message(m)} overlaps an activation bar on a lifeline other "
+                                         f"than the receiver's: "
                                          f"{', '.join(self.bar(b) for b in under)}.")
 
     def lines_at_bar_ends(self) -> Iterator[Finding]:
@@ -450,12 +459,13 @@ class _Scene:
                     if not _enters(row, b):  # 막대에 바깥에서 닿기만 하는 선(_touches)도 여기 든다
                         continue
                     y = row[0]
-                    for end, edge in ((b.top, "윗변"), (b.bottom, "밑변")):
+                    for end, edge in ((b.top, "top edge"), (b.bottom, "bottom edge")):
                         if abs(y - end) < CLEAR - EPS:
                             yield self.found("line_at_bar_end", (m.owner, self.who(b.owner)),
                                              (b.rect[0], min(y, end), b.rect[2], max(y, end)),
-                                             f"{_message(m)}의 선(y {fmt_num(y)})이 건너는 막대의 {edge}에 "
-                                             f"{fmt_num(abs(y - end))}px로 붙는다({CLEAR}px 이상 떨어져야 한다): {self.bar(b)}.")
+                                             f"The line of {_message(m)} (y {fmt_num(y)}) is only {fmt_num(abs(y - end))}px "
+                                             f"from the {edge} of an activation bar it crosses (it must be at least {CLEAR}px "
+                                             f"away): {self.bar(b)}.")
 
     def line_overlaps(self) -> Iterator[Finding]:
         """MESSAGE_GAP보다 가까운 높이의 두 메시지 가로 선이 가로로 겹치거나, 한 생명선에서 끝과 끝이 만나면(사이에 막대 폭만큼
@@ -469,8 +479,9 @@ class _Scene:
                 if ka != kb and a0 < b1 + ACT_W + PAD and b0 < a1 + ACT_W + PAD:
                     a, b = ms[ka], ms[kb]
                     yield self.found("line_overlap", (a.owner, b.owner), between((a0, ay, a1, ay), (b0, by, b1, by)),
-                                     f"메시지 선끼리 {fmt_num(by - ay)}px로 붙어 한 선으로 보인다({MESSAGE_GAP}px 이상 떨어져야 "
-                                     f"한다): {_message(a)}(y {fmt_num(ay)}), {_message(b)}(y {fmt_num(by)}).")
+                                     f"Message lines are only {fmt_num(by - ay)}px apart and look like one line (they must "
+                                     f"be at least {MESSAGE_GAP}px apart): {_message(a)} (y {fmt_num(ay)}), {_message(b)} "
+                                     f"(y {fmt_num(by)}).")
         for k, m in enumerate(ms):
             if m.riser is None:
                 continue
@@ -478,8 +489,9 @@ class _Scene:
                 row = next((row for row in o.rows if _overlap(_row_box(row), m.riser, PAD)), None) if j != k else None
                 if row is not None:
                     yield self.found("line_overlap", (m.owner, o.owner), between(_row_box(row), m.riser),
-                                     f"{_message(o)}의 선(y {fmt_num(row[0])})이 {_message(m)}의 고리 세로 선"
-                                     f"(x {fmt_num(m.riser[0])})에 닿는다({PAD}px 이상 떨어져야 한다).")
+                                     f"The line of {_message(o)} (y {fmt_num(row[0])}) touches the vertical line of the "
+                                     f"self-call loop of {_message(m)} (x {fmt_num(m.riser[0])}) (it must be at least {PAD}px "
+                                     f"away).")
 
     def lines_through_participants(self) -> Iterator[Finding]:
         for m in self.lay.messages:
@@ -488,10 +500,10 @@ class _Scene:
                     hit = _line_hit(m, h)
                     if hit is not None:
                         yield self.found("line_through_participant", (m.owner, f"participants[{i}]"), hit,
-                                         f"{_message(m)}의 선이 머리를 지난다: {self.head(p, h)}.")
+                                         f"The line of {_message(m)} passes through a participant box: {self.head(p, h)}.")
                     elif _overlap(m.arrow, h):
                         yield self.found("line_through_participant", (m.owner, f"participants[{i}]"), between(m.arrow, h),
-                                         f"{_message(m)}의 화살촉이 머리에 닿는다: {self.head(p, h)}.")
+                                         f"The arrowhead of {_message(m)} touches a participant box: {self.head(p, h)}.")
 
     def loops_on_lifelines(self) -> Iterator[Finding]:
         """자기 호출 고리가 둘러싼 곳(나가는 선·세로 선·돌아오는 선과 그 안)이 생명선이나, 그 고리가 잇는 두 막대(바깥 막대·
@@ -505,25 +517,26 @@ class _Scene:
                 if life is not None:
                     yield self.found("loop_on_lifeline", (m.owner, f"participants[{i}]"),
                                      (p.x, max(box[1], life.dash_top), p.x, min(box[3], life.bottom)),
-                                     f"{_message(m)}의 고리(자리 {fmt_rect(box)})가 참여자 '{p.participant.name}'의 생명선"
-                                     f"(x {fmt_num(p.x)})에 닿는다({PAD}px 이상 떨어져야 한다).")
+                                     f"The self-call loop of {_message(m)} at ({fmt_rect(box)}) touches the lifeline of "
+                                     f"participant '{p.participant.name}' (x {fmt_num(p.x)}) (it must be at least {PAD}px "
+                                     f"away).")
             for i, b in enumerate(self.lay.bars):
                 if i not in self.touched[k] and _overlap(b.rect, box, PAD):
                     yield self.found("loop_on_lifeline", (m.owner, self.who(b.owner)), between(b.rect, box),
-                                     f"{_message(m)}의 고리(자리 {fmt_rect(box)})가 막대에 닿는다({PAD}px 이상 떨어져야 "
-                                     f"한다): {self.bar(b)}.")
+                                     f"The self-call loop of {_message(m)} at ({fmt_rect(box)}) touches an activation bar "
+                                     f"(it must be at least {PAD}px away): {self.bar(b)}.")
 
     # -------- 프레임·ref
 
     @staticmethod
     def edges(f: Framed) -> list[tuple[float, str]]:
         """가로 선(높이, 이름) — 모두 f.left~f.right에 걸친다."""
-        return [(f.top, "윗변"), (f.bottom, "밑변"), *((y, "칸 나눔선") for y in f.dividers)]
+        return [(f.top, "top edge"), (f.bottom, "bottom edge"), *((y, "branch divider") for y in f.dividers)]
 
     @staticmethod
     def sides(f: Framed) -> list[tuple[float, str]]:
         """옆 변(x, 이름) — 모두 f.top~f.bottom에 걸친다."""
-        return [(f.left, "왼쪽 변"), (f.right, "오른쪽 변")]
+        return [(f.left, "left side"), (f.right, "right side")]
 
     def returns_in(self, f: Framed, i: int) -> bool:
         """막대 i가 프레임 안 메시지에서 끝나는지: 밑변을 정한 메시지(PlacedBar.closer)가 프레임 안이고, 그 메시지가 이 막대에
@@ -547,44 +560,46 @@ class _Scene:
             for i, b in enumerate(self.lay.bars):
                 elements = (f.owner, self.who(b.owner))
                 for y, edge in edges:
-                    for end, side in ((b.top, "윗변"), (b.bottom, "밑변")):
+                    for end, side in ((b.top, "top edge"), (b.bottom, "bottom edge")):
                         if abs(y - end) < EDGE_CLEAR - EPS:
                             yield self.found("frame_cuts_bar", elements, (b.rect[0], min(y, end), b.rect[2], max(y, end)),
-                                             f"{_frame(f)}의 {edge}(y {fmt_num(y)})이 막대 {side}에 붙는다({EDGE_CLEAR}px 이상 "
-                                             f"떨어져야 한다): {self.bar(b)}.")
+                                             f"The {edge} of {_frame(f)} (y {fmt_num(y)}) is too close to the {side} of an "
+                                             f"activation bar (it must be at least {EDGE_CLEAR}px away): {self.bar(b)}.")
                 over_top = b.top + EPS < f.top < b.bottom - EPS
                 over_bottom = b.top + EPS < f.bottom < b.bottom - EPS
                 if over_top and not over_bottom and not self.returns_in(f, i):
                     yield self.found("frame_cuts_bar", elements, between(b.rect, f.rect),
-                                     f"막대가 {_frame(f)}의 윗변만 건너 그 안에서 메시지 없이 끝난다(잘린 것처럼 보인다): "
-                                     f"{self.bar(b)}.")
+                                     f"An activation bar crosses only the top edge of {_frame(f)} and ends inside it without "
+                                     f"a message (it looks cut off): {self.bar(b)}.")
                 if over_bottom and not over_top:
                     yield self.found("frame_cuts_bar", elements, between(b.rect, f.rect),
-                                     f"막대가 {_frame(f)} 안에서 시작해 밑변을 건넌다(잘린 것처럼 보인다): {self.bar(b)}.")
+                                     f"An activation bar starts inside {_frame(f)} and crosses its bottom edge (it looks cut "
+                                     f"off): {self.bar(b)}.")
                 if f.top + EPS < b.top and not self.continues(i, f):
                     for d in f.dividers:  # 이어 가는 막대는 이 alt의 칸 나눔선 아래에서 시작할 때만 봐준다
                         if b.top + EPS < d < b.bottom - EPS:
                             yield self.found("frame_cuts_bar", elements, (b.rect[0], d, b.rect[2], d),
-                                             f"막대가 {_frame(f)}의 한 칸에서 시작해 칸 나눔선(y {fmt_num(d)})을 건넌다(칸 안에서 "
-                                             f"연 막대는 그 칸에서 닫는다): {self.bar(b)}.")
+                                             f"An activation bar starts in one branch of {_frame(f)} and crosses a branch "
+                                             f"divider (y {fmt_num(d)}) (a bar opened in a branch closes in that branch): "
+                                             f"{self.bar(b)}.")
 
     def bars_outside_frames(self) -> Iterator[Finding]:
         for f in self.framed:
             for b in self.lay.bars:
                 if b.top < f.bottom and f.top < b.bottom and not (f.left < b.rect[0] and b.rect[2] < f.right):
                     yield self.found("bar_outside_frame", (f.owner, self.who(b.owner)), b.rect,
-                                     f"막대가 {_frame(f)}(x {fmt_num(f.left)}~{fmt_num(f.right)})의 옆 변 밖으로 나간다: "
-                                     f"{self.bar(b)}.")
+                                     f"An activation bar sticks out past a side of {_frame(f)} (x {fmt_num(f.left)}~"
+                                     f"{fmt_num(f.right)}): {self.bar(b)}.")
 
     def frame_overlaps(self) -> Iterator[Finding]:
         for i, a in enumerate(self.framed):
             for b in self.framed[i + 1:]:
                 if b.top >= a.bottom + FRAME_GAP - EPS:
                     break
-                what = "겹친다" if b.top < a.bottom - EPS else f"{fmt_num(b.top - a.bottom)}px로 붙는다"
+                what = "overlap" if b.top < a.bottom - EPS else f"are only {fmt_num(b.top - a.bottom)}px apart"
                 yield self.found("frame_overlap", (a.owner, b.owner), between(a.rect, b.rect),
-                                 f"프레임끼리 {what}({FRAME_GAP}px 이상 떨어져야 한다): {_frame(a)}(y {fmt_num(a.top)}~"
-                                 f"{fmt_num(a.bottom)}), {_frame(b)}(y {fmt_num(b.top)}~{fmt_num(b.bottom)}).")
+                                 f"Frames {what} (they must be at least {FRAME_GAP}px apart): {_frame(a)} (y {fmt_num(a.top)}~"
+                                 f"{fmt_num(a.bottom)}), {_frame(b)} (y {fmt_num(b.top)}~{fmt_num(b.bottom)}).")
 
     def messages_in_refs(self) -> Iterator[Finding]:
         for r in self.lay.refs:
@@ -592,8 +607,8 @@ class _Scene:
                 if r.top < m.tip_y and m.y < r.bottom:  # 자기 호출은 나가는 높이~돌아오는 높이 가운데 어디든
                     ys = fmt_num(m.y) if m.riser is None else f"{fmt_num(m.y)}~{fmt_num(m.tip_y)}"
                     yield self.found("message_in_ref", (m.owner, r.owner), m.extent,
-                                     f"{_message(m)}(y {ys})이 {_frame(r)}(y {fmt_num(r.top)}~{fmt_num(r.bottom)}) "
-                                     f"상자 안에 있다.")
+                                     f"{_message(m)} (y {ys}) is inside the box of {_frame(r)} (y {fmt_num(r.top)}~"
+                                     f"{fmt_num(r.bottom)}).")
 
     def lines_on_frames(self) -> Iterator[Finding]:
         """프레임·ref 가로 선은 메시지 선과 나란해 가까우면 한 선으로 보이거나 화살촉이 닿는다. 옆 변을 건너는 메시지 선·화살촉은
@@ -605,26 +620,28 @@ class _Scene:
                         if abs(ry - y) < FRAME_LINE_CLEAR - EPS and x0 < f.right and f.left < x1:
                             yield self.found("line_on_frame", (m.owner, f.owner), (max(x0, f.left), min(y, ry),
                                                                                   min(x1, f.right), max(y, ry)),
-                                             f"{_message(m)}의 선(y {fmt_num(ry)})이 {_frame(f)}의 {edge}(y {fmt_num(y)})에 "
-                                             f"{fmt_num(abs(ry - y))}px로 붙는다({FRAME_LINE_CLEAR}px 이상 떨어져야 한다).")
+                                             f"The line of {_message(m)} (y {fmt_num(ry)}) is only {fmt_num(abs(ry - y))}px "
+                                             f"from the {edge} of {_frame(f)} (y {fmt_num(y)}) (it must be at least "
+                                             f"{FRAME_LINE_CLEAR}px away).")
                 r = m.riser
                 if r is not None:
                     for y, edge in edges:
                         if f.left < r[0] < f.right and r[1] < y < r[3]:
                             yield self.found("line_on_frame", (m.owner, f.owner), (r[0], y, r[0], y),
-                                             f"{_message(m)}의 고리 세로 선(x {fmt_num(r[0])})이 {_frame(f)}의 {edge}"
-                                             f"(y {fmt_num(y)})을 건넌다.")
+                                             f"The vertical line of the self-call loop of {_message(m)} (x {fmt_num(r[0])}) "
+                                             f"crosses the {edge} of {_frame(f)} (y {fmt_num(y)}).")
                     for x, side in sides:
                         if _overlap((x, f.top, x, f.bottom), r, PAD):
                             yield self.found("line_on_frame", (m.owner, f.owner), (x, max(f.top, r[1]), x, min(f.bottom, r[3])),
-                                             f"{_message(m)}의 고리 세로 선(x {fmt_num(r[0])})이 {_frame(f)}의 {side}"
-                                             f"(x {fmt_num(x)})에 {PAD}px 안으로 붙는다.")
+                                             f"The vertical line of the self-call loop of {_message(m)} (x {fmt_num(r[0])}) "
+                                             f"comes within {PAD}px of the {side} of {_frame(f)} (x {fmt_num(x)}).")
                 for x, side in sides:
                     ys = [row[0] for row in m.rows if _crosses_v(x, f.top, f.bottom, _row_box(row))]
                     ys += [m.tip_y] if _crosses_v(x, f.top, f.bottom, m.arrow) else []
                     if ys:  # 자리는 건넌 선분(화살촉이면 돌아오는 높이)에 둔다
                         yield self.found("line_on_frame", (m.owner, f.owner), (x, ys[0], x, ys[0]),
-                                         f"{_message(m)}의 선이나 화살촉이 {_frame(f)}의 {side}(x {fmt_num(x)})을 건넌다.")
+                                         f"The line or arrowhead of {_message(m)} crosses the {side} of {_frame(f)} "
+                                         f"(x {fmt_num(x)}).")
 
     def frames_on_participants(self) -> Iterator[Finding]:
         for f, edges, sides in self.lines:
@@ -634,16 +651,18 @@ class _Scene:
                     if f.covers:  # 흰 ref 상자는 머리를 가리고, 프레임은 테두리 선만 머리를 지날 수 있다
                         if _overlap(f.rect, h):
                             yield self.found("frame_on_participant", elements, between(f.rect, h),
-                                             f"{_frame(f)} 상자가 머리를 가린다: {self.head(p, h)}.")
+                                             f"The box of {_frame(f)} hides a participant box: {self.head(p, h)}.")
                         continue
                     for y, edge in edges:
                         if _crosses(y, f.left, f.right, h):
                             yield self.found("frame_on_participant", elements, (h[0], y, h[2], y),
-                                             f"{_frame(f)}의 {edge}(y {fmt_num(y)})이 머리를 지난다: {self.head(p, h)}.")
+                                             f"The {edge} of {_frame(f)} (y {fmt_num(y)}) passes through a participant "
+                                             f"box: {self.head(p, h)}.")
                     for x, side in sides:
                         if _crosses_v(x, f.top, f.bottom, h):
                             yield self.found("frame_on_participant", elements, (x, h[1], x, h[3]),
-                                             f"{_frame(f)}의 {side}(x {fmt_num(x)})이 머리를 지난다: {self.head(p, h)}.")
+                                             f"The {side} of {_frame(f)} (x {fmt_num(x)}) passes through a participant "
+                                             f"box: {self.head(p, h)}.")
                 for x, side in sides:  # ref 상자 옆 변도 그 밖의 생명선과 한 선으로 보일 수 있다
                     if abs(x - p.x) >= PAD - EPS:
                         continue
@@ -651,8 +670,9 @@ class _Scene:
                     if life is not None:
                         yield self.found("frame_on_participant", elements,
                                          (x, max(f.top, life.dash_top), x, min(f.bottom, life.bottom)),
-                                         f"{_frame(f)}의 {side}(x {fmt_num(x)})이 참여자 '{p.participant.name}'의 생명선"
-                                         f"(x {fmt_num(p.x)})에 {PAD}px 안으로 붙어 한 선으로 보인다.")
+                                         f"The {side} of {_frame(f)} (x {fmt_num(x)}) comes within {PAD}px of the lifeline "
+                                         f"of participant '{p.participant.name}' (x {fmt_num(p.x)}) and looks like one line "
+                                         f"with it.")
 
     def tags_on_lifelines(self) -> Iterator[Finding]:
         """프레임 꼬리표가 생명선 점선을 덮거나 그 변이 PAD 안으로 붙는다(머리는 text_on_participant가 본다). 프레임 꼬리표만
@@ -662,8 +682,8 @@ class _Scene:
             for i, p in enumerate(self.parts):
                 if any(_crosses_v(p.x, life.dash_top, life.bottom, grow(tag, PAD)) for life in p.lives):
                     yield self.found("tag_on_lifeline", (f.owner, f"participants[{i}]"), (p.x, tag[1], p.x, tag[3]),
-                                     f"{_frame(f)}의 꼬리표(자리 {fmt_rect(tag)})가 참여자 '{p.participant.name}'의 "
-                                     f"생명선(x {fmt_num(p.x)})을 가린다.")
+                                     f"The tag of {_frame(f)} at ({fmt_rect(tag)}) hides the lifeline of participant "
+                                     f"'{p.participant.name}' (x {fmt_num(p.x)}).")
 
     # -------- 글자
 
@@ -675,28 +695,29 @@ class _Scene:
                 hit = _line_hit(m, a)
                 if hit is not None:
                     yield self.found("line_through_text", (m.owner, t.element), hit,
-                                     f"{_message(m)}의 선이 글자를 지난다: {t.title}.")
+                                     f"The line of {_message(m)} passes through text: {t.title}.")
                 elif _overlap(arrow, a):
                     yield self.found("line_through_text", (m.owner, t.element), between(arrow, a),
-                                     f"{_message(m)}의 화살촉이 글자에 닿는다: {t.title}.")
+                                     f"The arrowhead of {_message(m)} touches text: {t.title}.")
         for f, edges, sides in self.lines:
             for t in self.texts:
                 a = t.area
                 for y, edge in edges:
                     if _crosses(y, f.left, f.right, a):
                         yield self.found("line_through_text", (f.owner, t.element), (max(f.left, a[0]), y, min(f.right, a[2]), y),
-                                         f"{_frame(f)}의 {edge}(y {fmt_num(y)})이 글자를 지난다: {t.title}.")
+                                         f"The {edge} of {_frame(f)} (y {fmt_num(y)}) passes through text: {t.title}.")
                 for x, side in sides:
                     if _crosses_v(x, f.top, f.bottom, a):
                         yield self.found("line_through_text", (f.owner, t.element), (x, max(f.top, a[1]), x, min(f.bottom, a[3])),
-                                         f"{_frame(f)}의 {side}(x {fmt_num(x)})이 글자를 지난다: {t.title}.")
+                                         f"The {side} of {_frame(f)} (x {fmt_num(x)}) passes through text: {t.title}.")
 
     def texts_on_bars(self) -> Iterator[Finding]:
         for t in self.over_texts:
             for b in self.lay.bars:
                 if _overlap(t.area, b.rect, TEXT_BAR_GAP):
                     yield self.found("text_on_bar", (t.element, self.who(b.owner)), between(t.area, b.rect),
-                                     f"글자가 막대를 가린다(막대와 {TEXT_BAR_GAP}px 이상 떨어져야 한다): {t.title}, {self.bar(b)}.")
+                                     f"Text hides an activation bar (text must be at least {TEXT_BAR_GAP}px away from a "
+                                     f"bar): {t.title}, {self.bar(b)}.")
 
     def texts_on_participants(self) -> Iterator[Finding]:
         for t in self.over_texts:
@@ -704,7 +725,7 @@ class _Scene:
                 for h in p.heads:
                     if _overlap(t.area, h):
                         yield self.found("text_on_participant", (t.element, f"participants[{i}]"), between(t.area, h),
-                                         f"글자가 머리에 겹친다: {t.title}, {self.head(p, h)}.")
+                                         f"Text overlaps a participant box: {t.title}, {self.head(p, h)}.")
 
     def texts_on_lifelines(self) -> Iterator[Finding]:
         """메시지 글자가 그 메시지가 건너는 사이 생명선 밖의 생명선(보내고 받는 생명선 포함)을 가린다."""
@@ -719,16 +740,16 @@ class _Scene:
                     continue
                 if any(_crosses_v(p.x, life.dash_top, life.bottom, a) for life in p.lives):
                     yield self.found("text_on_lifeline", (t.element, f"participants[{i}]"), (p.x, a[1], p.x, a[3]),
-                                     f"글자가 그 메시지가 건너지 않는 생명선을 가린다: {t.title}, 참여자 "
-                                     f"'{p.participant.name}'의 생명선(x {fmt_num(p.x)}).")
+                                     f"Text hides a lifeline its message does not cross: {t.title}, the lifeline of "
+                                     f"participant '{p.participant.name}' (x {fmt_num(p.x)}).")
 
     def text_overlaps(self) -> Iterator[Finding]:
         for i, a in enumerate(self.texts):
             for b in self.texts[i + 1:]:
                 if _overlap(a.box, b.box):
-                    what, where = "글자끼리 겹친다", between(a.box, b.box)
+                    what, where = "Texts overlap", between(a.box, b.box)
                 elif _overlap(a.area, b.ink) or _overlap(b.area, a.ink):
-                    what, where = "한 글자 밑에 깐 흰 바탕이 다른 글자를 지운다", between(a.area, b.area)
+                    what, where = "The white background under one text erases another text", between(a.area, b.area)
                 else:
                     continue
                 yield self.found("text_overlap", (a.element, b.element), where, f"{what}: {a.title}, {b.title}.")
@@ -741,17 +762,17 @@ class _Scene:
             for i, p in enumerate(self.parts):
                 if (any(_overlap(box, h) for h in p.heads)
                         or any(_crosses_v(p.x, life.dash_top, life.bottom, box) for life in p.lives)):
-                    hits.append((f"participants[{i}]", f"참여자 '{p.participant.name}'의 머리·생명선"))
+                    hits.append((f"participants[{i}]", f"the participant box or lifeline of '{p.participant.name}'"))
             hits += [(self.who(b.owner), self.bar(b)) for b in self.lay.bars if _overlap(box, b.rect)]
             for m in self.lay.messages:
                 if _line_hit(m, box) is not None or _overlap(m.arrow, box):
                     hits.append((m.owner, _message(m)))
             hits += [(f.owner, _frame(f)) for f in self.framed if _overlap(box, f.rect)]
             hits += [(t.element, t.title) for t in self.texts if t.element != n.owner and _overlap(box, t.area)]
-            hits += [(o.owner, f"노트 {o.owner}") for o in self.lay.notes[:j] if _overlap(box, o.rect)]  # 나중 노트가 덮는다
+            hits += [(o.owner, o.owner) for o in self.lay.notes[:j] if _overlap(box, o.rect)]  # 나중 노트가 덮는다
             if hits:
                 yield self.found("note_covers", (n.owner, *(e for e, _ in hits)), box,
-                                 f"노트 {n.owner}(자리 {fmt_rect(box)})가 다른 것을 덮는다: {', '.join(t for _, t in hits)}.")
+                                 f"{n.owner} at ({fmt_rect(box)}) covers other parts: {', '.join(t for _, t in hits)}.")
 
     def texts_outside(self) -> Iterator[Finding]:
         for f in self.lay.frames:
@@ -759,20 +780,20 @@ class _Scene:
                 box = lab.box
                 if not (f.left < box[0] and box[2] < f.right and f.top < box[1] and box[3] < f.bottom):
                     yield self.found("text_outside", (f.owner,), box,
-                                     f"조건 글자가 {_frame(f)}(자리 {fmt_rect(f.rect)}) 밖으로 나간다: "
-                                     f"'{lab.text}'(자리 {fmt_rect(box)}).")
+                                     f"Condition text sticks out of {_frame(f)} at ({fmt_rect(f.rect)}): "
+                                     f"'{lab.text}' at ({fmt_rect(box)}).")
         for r in self.lay.refs:
             box = r.name.box
             if not (r.tag[2] < box[0] and box[2] < r.right and r.top < box[1] and box[3] < r.bottom):
                 yield self.found("text_outside", (r.owner,), box,
-                                 f"ref 이름이 {_frame(r)} 상자 밖으로 나가거나 꼬리표에 닿는다: '{r.name.text}'(자리 {fmt_rect(box)}), "
-                                 f"상자 {fmt_rect(r.rect)}.")
+                                 f"The ref name sticks out of the box of {_frame(r)} or touches its tag: '{r.name.text}' at "
+                                 f"({fmt_rect(box)}), box ({fmt_rect(r.rect)}).")
         for n in self.lay.notes:
             box = n.label.box
             if not (n.left < box[0] and box[2] < n.left + n.width - NOTE_FOLD and n.top < box[1] and box[3] < n.top + n.height):
                 yield self.found("text_outside", (n.owner,), box,
-                                 f"노트 글자가 노트 {n.owner}(자리 {fmt_rect(n.rect)}) "
-                                 f"밖으로 나가거나 접힌 귀에 닿는다: '{n.text}'(자리 {fmt_rect(box)}).")
+                                 f"Note text sticks out of {n.owner} at ({fmt_rect(n.rect)}) or touches its folded "
+                                 f"corner: '{n.text}' at ({fmt_rect(box)}).")
 
     RULES = (  # 검사 순서 — 결과 순서(KINDS)와 같고, 규칙 하나가 한 종류를 낸다
         participant_overlaps, bars_on_participants, bar_overlaps, bars_off_lifelines, bar_ends, message_ends,

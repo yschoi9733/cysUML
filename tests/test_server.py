@@ -20,7 +20,7 @@ from cysuml import (activitydiagram, boxcheck, boxdiagram, classcheck, classdiag
                     statediagram, usecasediagram)
 from cysuml.canvas import SCALE
 from cysuml.parsing import InputError
-from cysuml.report import Finding
+from cysuml.report import Finding, plural
 
 ORDER = [{"name": "Order", "left": 0, "top": 0}, {"name": "Customer", "left": 200, "top": 0}]
 PLACES = [{"kind": "association", "from": "Order", "to": "Customer", "name": "places"}]
@@ -238,10 +238,10 @@ def test_relation_fields_follow_the_relation_kinds_a_tool_takes():
     spec = boxdiagram.Spec(classdiagram.CLASS_SHAPES, {k: classdiagram.RELATIONS[k] for k in kinds}, navigable="none")
     text = guide.relation_fields(spec)
     assert '  - kind(필수): "association"·"dependency"·"generalization".' in text
-    assert "의존·상속은 from이 의존하는 쪽·자식이고 화살촉·삼각형이 to 쪽에 붙는다." in text and "마름모" not in text
-    assert '연관만 쓴다. navigable은 화살촉을 둘 쪽 "to"·"from"·"both"·"none"(기본)이다.' in text
+    assert "dependency·generalization는 from이 의존하는 쪽·자식이고 arrowhead·triangle가 to 쪽에 붙는다." in text and "diamond" not in text
+    assert 'association만 쓴다. navigable은 화살촉을 둘 쪽 "to"·"from"·"both"·"none"(기본)이다.' in text
     # 공유 줄기는 받는 관계 종류(상속)만 적고(종류가 하나면 두 줄기를 나누는 법은 없다), 받는 관계가 없는 도구에는 넣지 않는다
-    assert "  - 공유 줄기: 같은 부모(to)로 가는 상속끼리는 여러 선을" in text and "실체화" not in text
+    assert "  - 공유 줄기: 같은 부모(to)로 가는 generalization끼리는 여러 선을" in text and "realization" not in text
     assert "함께 오면" not in text
     plain = boxdiagram.Spec(classdiagram.CLASS_SHAPES, {k: classdiagram.RELATIONS[k] for k in kinds[:2]}, navigable="none")
     assert "공유 줄기" not in guide.relation_fields(plain)
@@ -273,7 +273,7 @@ def test_each_box_tool_draws_with_and_without_relations(tmp_path, name):
                       (name, {"file_name": "both", "elements": elements, "relations": [], "out_dir": str(tmp_path),
                               "scale": 1}))[2]
     for r in (alone, both):
-        assert not r.is_error and text(r).startswith("합격"), text(r)
+        assert not r.is_error and text(r).startswith("Passed"), text(r)
     assert image(both).size == Image.open(tmp_path / "both.png").size
     assert (tmp_path / "alone.png").exists()
 
@@ -300,8 +300,8 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
         assert ("배치도(deployment diagram) 표기:" in "\n".join([tool, *module.ARGS.values()])) == (module is deploymentdiagram)
         assert (f"\n- elements·relations·file_name이 틀리면 그리지 않고 틀린 곳을 elements[0].left 꼴 자리와 함께 모두 모아 오류로 "
                 f"돌려준다. {more}그림이 너무 커서") in tool
-    assert "시작 점으로 들어오거나 끝 점에서 나가는 전이는 " in statediagram.TOOL
-    assert "시작 점으로 들어오거나 끝 점에서 나가는 흐름은 " in activitydiagram.TOOL
+    assert "시작 점으로 들어오거나 끝 점에서 나가는 transition는 " in statediagram.TOOL
+    assert "시작 점으로 들어오거나 끝 점에서 나가는 flow는 " in activitydiagram.TOOL
 
 
 def test_closing_tips_of_every_placed_tool_say_the_next_input():
@@ -309,7 +309,7 @@ def test_closing_tips_of_every_placed_tool_say_the_next_input():
     instructions, tools, _ = run(server.mcp)
     for name, (tips, _, spec) in PLACED_TOOLS.items():
         noun = spec.words.noun
-        assert tips.endswith(f'그린 크기는 결과의 "{noun} 자리"에서 보고 다음 입력에 쓴다.'), name
+        assert tips.endswith(f'그린 크기는 결과의 "{spec.words.places}"에서 보고 다음 입력에 쓴다.'), name
     for text_ in (instructions, *(whole(t) for t in tools.values())):
         assert "다음 배치에" not in text_
     assert server.CLASS_TIPS.endswith("\n" + guide.spacing_tips(classdiagram.SPEC, "관계 이름·다중도",
@@ -329,17 +329,17 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
     trunks = [t for t in spec.relations.values() if t.trunk]
     assert trunks
     text = guide.relation_fields(spec)
-    noun, edge = spec.words.noun, spec.words.edge
+    noun, edge = guide.ko(spec.words.noun), spec.words.edge
     outside = any(s.outside_name for s in spec.shapes.values())
     edges = "(모양 자리가 덧붙어 있으면 모양 자리의 변)" if outside else ""
     pairs = ", ".join(f"{t.label}끼리" for t in trunks)  # 클래스도·패키지도는 "상속끼리, 실체화끼리", 유즈케이스도는 "일반화끼리"
-    for phrase in (f"  - 공유 줄기: 같은 부모(to)로 가는 {pairs}는 여러 선을 한 줄기로 모아 삼각형 하나를 함께 쓰게 "
-                   "그려도 된다. 삼각형이 정확히 같은 자리에 그려지면 그 선들이 포개져도 불합격이 아니다",
+    for phrase in (f"  - 공유 줄기: 같은 부모(to)로 가는 {pairs}는 여러 선을 한 줄기로 모아 triangle 하나를 함께 쓰게 "
+                   "그려도 된다. triangle가 정확히 같은 자리에 그려지면 그 선들이 포개져도 불합격이 아니다",
                    "부모를 위에, 자식들을 그 아래 한 줄에 두고", " 이렇게 준다:\n    - 가운데 x·y:",
-                   f"    - 가운데 x·y: 결과의 {noun} 자리에서 왼 + 폭/2, 위 + 높이/2",
+                   f'    - 가운데 x·y: 결과의 "{spec.words.places}"에서 {noun} 자리의 왼 + 폭/2, 위 + 높이/2',
                    f"    - 줄기 높이 y는 부모 {noun}의 아래 {edge}",
                    f"자식 {noun}들의 위 {edge}{edges} 사이 가운데쯤에 정한다",
-                   f"부모 아래 {edge}에서 삼각형 길이 {boxdiagram.TRIANGLE[0]}px보다 가까우면 입력 오류다",
+                   f"부모 아래 {edge}에서 triangle 길이 {boxdiagram.TRIANGLE[0]}px보다 가까우면 입력 오류다",
                    "    - 자식(from)마다 via에 [자식 가운데 x, y]와 [부모 가운데 x, y] 두 점을 준다",
                    "자식 가운데 x가 부모 가운데 x와 같으면 두 점이 같아지니 [부모 가운데 x, y] 하나만 준다"):
         assert phrase in text, phrase
@@ -348,29 +348,29 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
     within = ", 모양 자리가 덧붙어 있으면 모양 자리로" if outside else ""
     away = f"(부모의 모양 밖 이름이 오른쪽에 있으면 처음부터 다음 문장의 왼쪽 x2로 왼쪽 {edge}에 들인다)" if outside else ""
     split = guide.TRUNK_SPLIT
-    two = (f"    - 같은 부모로 상속·실체화가 함께 오면 종류마다 향하는 점이 정해진다 — 상속은 가운데에서 왼쪽으로 {half}px, 실체화는 "
-           f'오른쪽으로 {half}px이고, 결과의 그 부모 자리 뒤에 "상속 향하는 점 x, y, 실체화 향하는 점 x, y"로 덧붙는다(덧붙은 값을 '
+    two = (f"    - 같은 부모로 generalization·realization가 함께 오면 종류마다 향하는 점이 정해진다 — generalization는 가운데에서 왼쪽으로 {half}px, realization는 "
+           f'오른쪽으로 {half}px이고, 결과의 그 부모 자리 뒤에 "generalization aim point x, y, realization aim point x, y"로 덧붙는다(덧붙은 값을 '
            "그대로 쓴다).",
-           f"상속 선은 상속 향하는 점, 실체화 선은 실체화 향하는 점 바로 아래(x가 같게 — {boxdiagram.AIM_EPS}px 안이면 그 점에 "
-           "맞춘다)에 마지막 꺾는 점을 두면 그 점을 향해 곧게 들어가 두 종류의 삼각형이 나란히 놓인다.",
+           f"generalization 선은 generalization aim point, realization 선은 realization aim point 바로 아래(x가 같게 — {boxdiagram.AIM_EPS}px 안이면 그 점에 "
+           "맞춘다)에 마지막 꺾는 점을 두면 그 점을 향해 곧게 들어가 두 종류의 triangle가 나란히 놓인다.",
            "꺾는 점 없이 곧게 잇는 선은 자식 가운데가 그 점 바로 아래면 그 점을 향하고, 그 밖의 선은 그대로 가운데를 향한다.",
-           "그러니 위 두 점의 [부모 가운데 x, y] 대신 상속 자식은 [상속 향하는 점의 x, 줄기 높이 y]를, 실체화 자식은 [실체화 향하는 "
-           "점의 x, 줄기 높이 y]를 주어 종류마다 줄기를 따로 모은다(자식 가운데 x가 그 점의 x와 같으면 그 점 하나만 주거나 꺾는 점 "
+           "그러니 위 두 점의 [부모 가운데 x, y] 대신 generalization 자식은 [generalization aim point의 x, 줄기 높이 y]를, realization 자식은 [realization aim point"
+           "의 x, 줄기 높이 y]를 주어 종류마다 줄기를 따로 모은다(자식 가운데 x가 그 점의 x와 같으면 그 점 하나만 주거나 꺾는 점 "
            "없이 곧게 잇는다).",
-           f"    - 상속 자식의 가운데 x가 모두 실체화 향하는 점과 실체화 자식들보다 {guide.TRUNK_CLEAR}px 이상 왼쪽에 있고, 실체화 "
-           f"자식의 가운데 x가 모두 상속 향하는 점보다 {guide.TRUNK_CLEAR}px 이상 오른쪽에 있으면 두 가로 줄기가 떨어지니 같은 높이 "
+           f"    - generalization 자식의 가운데 x가 모두 realization aim point과 realization 자식들보다 {guide.TRUNK_CLEAR}px 이상 왼쪽에 있고, realization "
+           f"자식의 가운데 x가 모두 generalization aim point보다 {guide.TRUNK_CLEAR}px 이상 오른쪽에 있으면 두 가로 줄기가 떨어지니 같은 높이 "
            "y에 둔다.",
            f"아니면 같은 높이에서 두 가로 줄기가 포개지거나 한 줄로 이어져 보이니, 한 종류의 줄기를 y + {split}(자식 쪽)에 둔다. "
            f"그때 위 줄기 종류의 자식 가운데 x가 다른 종류의 향하는 점 x에서 {guide.TRUNK_NEAR}px 안이면 세로 줄끼리 포개지니 그 자식을 "
            "옮긴다.",
            f"    - 종류마다 향하는 점이 있으면 줄기 높이 y(두 높이면 위 줄기)를 부모 아래 {edge}에서 "
-           f"{boxdiagram.TRIANGLE[0] + guide.TRUNK_CLEAR}px(삼각형 길이 + {guide.TRUNK_CLEAR}) 이상 떼어 다른 종류의 삼각형 밑을 "
+           f"{boxdiagram.TRIANGLE[0] + guide.TRUNK_CLEAR}px(triangle 길이 + {guide.TRUNK_CLEAR}) 이상 떼어 다른 종류의 triangle 밑을 "
            "지나지 않게 한다.",
            f"줄기를 y와 y + {split} 두 높이에 둘 때는(위 항목과 아래 좁은 부모 항목) 아래 줄기를 자식 {noun}들의 위 {edge}보다 "
            f"{guide.TRUNK_CLEAR}px 이상 위에 둔다 — 부모와 자식 사이를 {guide.TRUNK_ROOM}px 이상 띄우고 y를 부모와 자식 사이 "
            "한가운데에 두면 다 맞는다.",
            f"    - 결과의 부모 자리 뒤에 종류마다 향하는 점이 덧붙지 않으면(부모 아래 {edge}" + ("이" if edge == "변" else "가")
-           + f" {narrow}px보다 좁아 삼각형 둘이 나란히 들지 않을 때 등) 한 종류만 위대로 아래 {edge} 가운데에 모으고, 다른 종류는 "
+           + f" {narrow}px보다 좁아 triangle 둘이 나란히 들지 않을 때 등) 한 종류만 위대로 아래 {edge} 가운데에 모으고, 다른 종류는 "
            f"옆 {edge}{to} 들인다.",
            f"세로 줄 x2 = 부모 오른쪽 {edge}의 x(왼 + 폭{within}) + {guide.TRUNK_SIDE}로 정하고, 그 종류의 자식마다 via에 [자식 "
            f"가운데 x, y + {split}], [x2, y + {split}], [x2, 부모 가운데 y] 세 점을 준다(자식 가운데 x가 x2와 같으면 [x2, 부모 "
@@ -384,7 +384,7 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
     # 가운데는 그 도구의 결과에 덧붙는 것으로 셈한다 — 패키지를 받는 도구는 향하는 점, 모양 밖 이름이 있는 도구(유즈케이스도의
     # 액터·컴포넌트도의 막대사탕)는 모양 자리
     aims = any(boxdiagram.aims_off_center(s) for s in spec.shapes.values())
-    assert ('관계 이름이 붙지 않은 "향하는 점 x, y"가 덧붙어 있으면 그 점을 쓴다' in text) == aims == ("package" in spec.shapes)
+    assert ('관계 이름이 붙지 않은 "aim point x, y"가 덧붙어 있으면 그 점을 쓴다' in text) == aims == ("package" in spec.shapes)
     assert ("모양 자리가 덧붙어 있으면 모양 자리로 셈한다" in text) == outside
     assert ('모양 밖 이름은 name_side "left"·"right"로 옆에 쓴다 — 위·아래면 줄기가 이름을 지난다' in text) == outside
 
@@ -409,9 +409,9 @@ def test_trunk_numbers_fit_together():
 
 
 NUM = r"(-?[\d.]+)"
-PLACE = re.compile(rf"([^\s(),:]+)\({NUM}, {NUM}, {NUM}×{NUM}(?:, 모양 {NUM}, {NUM}, {NUM}×{NUM})?(?:, 향하는 점 {NUM}, {NUM})?"
-                   rf"((?:, [^\s(),:]+ 향하는 점 {NUM}, {NUM})*)\)")
-KIND_AIM = re.compile(rf", ([^\s(),:]+) 향하는 점 {NUM}, {NUM}")
+PLACE = re.compile(rf"([^\s(),:]+) \({NUM}, {NUM}, {NUM}×{NUM}(?:, shape {NUM}, {NUM}, {NUM}×{NUM})?(?:, aim point {NUM}, {NUM})?"
+                   rf"((?:, [^\s(),:]+ aim point {NUM}, {NUM})*)\)")
+KIND_AIM = re.compile(rf", ([^\s(),:]+) aim point {NUM}, {NUM}")
 INNER = {"kind": "class", "name": "Inner", "in": "P", "left": 300, "top": 44}  # 부모 패키지를 오른쪽·아래로 넓힌다
 
 
@@ -427,7 +427,7 @@ def read_places(result):
     """결과 글의 자리에서 요소마다 (자리, 가운데 x, 가운데 y, 향하는 점이 붙었는지, {관계 이름: 종류마다 향하는 점})를 설명대로
     읽는다 — 모양 자리가 덧붙어 있으면 자리는 모양 자리이고, 향하는 점이 덧붙어 있으면 그 점이 가운데다."""
     out = {}
-    places = next(line for line in result.splitlines() if " 자리(왼, 위, 폭×높이): " in line)  # 검사 항목의 자리는 읽지 않는다
+    places = next(line for line in result.splitlines() if " positions (left, top, width×height): " in line)  # 검사 항목의 자리는 읽지 않는다
     for m in PLACE.finditer(places.split(": ", 1)[1]):
         key, nums = m.group(1), m.groups()[1:11]
         left, top, width, height = map(float, nums[4:8] if nums[4] else nums[:4])
@@ -467,7 +467,7 @@ def test_shared_trunk_given_as_the_description_says_passes(tmp_path, name, field
     assert [len(v) for v in via.values()] == points
     relations = [{"kind": kind, "from": k, "to": "P", "via": v} for k, v in via.items()]
     (r,) = run(server.mcp, (name, {**args, "relations": relations}))[2]
-    assert not r.is_error and text(r).startswith("합격"), text(r)
+    assert not r.is_error and text(r).startswith("Passed"), text(r)
 
 
 @pytest.mark.parametrize("kind, more, passes", [
@@ -491,11 +491,11 @@ def test_use_case_trunk_given_as_the_description_says(tmp_path, kind, more, pass
     via = {k: [[px, y]] if m[k][1] == px else [[m[k][1], y], [px, y]] for k in ("C0", "C1", "C2")}
     relations = [{"kind": "generalization", "from": k, "to": "P", "via": v} for k, v in via.items()]
     (r,) = run(server.mcp, ("draw_use_case_diagram", {**args, "relations": relations}))[2]
-    assert not r.is_error and text(r).startswith("합격" if passes else "불합격"), text(r)
+    assert not r.is_error and text(r).startswith("Passed" if passes else "Failed"), text(r)
 
 
 R, G = "realization", "generalization"
-LABEL = {R: "실체화", G: "상속"}
+LABEL = {R: "realization", G: "generalization"}
 CHILD = {R: "class", G: "interface"}  # 실체화는 클래스가, 상속은 인터페이스가 한다
 LEFTS = (0, 200, 400, 600)
 
@@ -536,9 +536,9 @@ def test_two_kinds_to_one_parent_given_as_the_description_says_pass(tmp_path, na
     AIM_SPLIT/2)으로 줄기를 따로 모은다. 상속 자식이 모두 왼쪽, 실체화 자식이 모두 오른쪽이면 같은 높이에, 아니면 한 종류를
     TRUNK_SPLIT 아래에. 간격은 설명이 말하는 가장 좁은 것(TRUNK_ROOM)과 넉넉한 것."""
     passed, aims = two_kinds(tmp_path, name, field, kinds, room=room, upper=upper)
-    assert passed.startswith("합격"), passed
+    assert passed.startswith("Passed"), passed
     half = boxdiagram.AIM_SPLIT / 2
-    assert [(k, x) for k, (x, _) in aims.items()] == [("상속", 270 - half), ("실체화", 270 + half)]
+    assert [(k, x) for k, (x, _) in aims.items()] == [("generalization", 270 - half), ("realization", 270 + half)]
 
 
 @pytest.mark.parametrize("kinds, lefts, passes", [
@@ -552,20 +552,20 @@ def test_two_kinds_at_one_height_overlap_unless_each_kind_keeps_to_its_side(tmp_
     # 두 가로 줄기가 포개진다
     same, _ = two_kinds(tmp_path, "draw_class_diagram", "classes", kinds, lefts=lefts)
     if passes:
-        assert same.startswith("합격"), same
+        assert same.startswith("Passed"), same
     else:
-        assert same.startswith("불합격") and "선끼리 포개진다" in same, same
+        assert same.startswith("Failed") and "Lines overlap" in same, same
 
 
 def test_two_kinds_gathered_to_the_parent_middle_fail(tmp_path):
     together, _ = two_kinds(tmp_path, "draw_class_diagram", "classes", (G, G, R, R), together=True)
-    assert together.startswith("불합격"), together
+    assert together.startswith("Failed"), together
 
 
 def test_child_right_under_its_kinds_aim_gets_one_point(tmp_path):
     # 상속 자식 C1의 가운데 x(255)가 상속 향하는 점과 같아 [255, y] 하나만 받는다 — 두 점을 주면 같은 점이 이어져 입력 오류
     passed, aims = two_kinds(tmp_path, "draw_class_diagram", "classes", (G, G, R), lefts=(-100, 185, 400))
-    assert aims["상속"][0] == 255 and passed.startswith("합격"), passed
+    assert aims["generalization"][0] == 255 and passed.startswith("Passed"), passed
 
 
 @pytest.mark.parametrize("shift, passes", [(0, False), (guide.TRUNK_NEAR + 1, True)])
@@ -573,7 +573,7 @@ def test_upper_kind_child_right_under_the_other_kinds_aim_overlaps(tmp_path, shi
     # 위 줄기(상속) 자식 C1의 가운데 x가 실체화 향하는 점(285)과 같으면 그 세로 줄이 아래 줄기(실체화)의 마지막 세로 줄과 포개진다 —
     # 설명대로 TRUNK_NEAR 밖으로 옮기면 합격
     result, _ = two_kinds(tmp_path, "draw_class_diagram", "classes", (R, G, R), lefts=(-100, 215 + shift, 500), upper=G)
-    assert result.startswith("합격" if passes else "불합격"), result
+    assert result.startswith("Passed" if passes else "Failed"), result
 
 
 @pytest.mark.parametrize("name_side, chosen, other", [("right", "left", "right"), ("left", "right", "left")])
@@ -607,15 +607,15 @@ def test_parent_too_narrow_for_two_triangles_takes_the_other_kind_on_a_side(tmp_
         (r,) = run(server.mcp, ("draw_package_diagram", {**args, "relations": relations}))[2]
         return text(r)
 
-    assert draw_to(chosen).startswith("합격"), draw_to(chosen)
+    assert draw_to(chosen).startswith("Passed"), draw_to(chosen)
     crossed = draw_to(other)
-    assert crossed.startswith("불합격") and "이름 칸" in crossed, crossed
+    assert crossed.startswith("Failed") and "name area" in crossed, crossed
 
 
 @pytest.mark.parametrize("more, others, blocked", [
-    ([{"name": "S", "left": 260, "top": 0}], [], "선이 상자를 지난다"),  # 오른쪽 세로 줄에 다른 상자
+    ([{"name": "S", "left": 260, "top": 0}], [], "A line passes through a box"),  # 오른쪽 세로 줄에 다른 상자
     ([{"name": "Q", "left": 400, "top": 0}], [{"kind": "association", "from": "P", "to": "Q", "navigable": "none"}],
-     "선끼리 포개진다"),  # 오른쪽 변 가운데에서 같은 높이의 Q로 나가는 선
+     "Lines overlap"),  # 오른쪽 변 가운데에서 같은 높이의 Q로 나가는 선
 ])
 def test_narrow_parent_takes_the_other_kind_on_the_left_when_the_right_is_taken(tmp_path, more, others, blocked):
     """폭 40 클래스 P는 아래 변이 AIM_EDGE보다 좁아 향하는 점이 정해지지 않는다 — 상속은 아래 변에, 실체화(클래스로 가니 표기 규칙
@@ -639,14 +639,14 @@ def test_narrow_parent_takes_the_other_kind_on_the_left_when_the_right_is_taken(
         return text(r)
 
     right = draw_to("right")
-    assert right.startswith("불합격") and blocked in right, right
-    assert draw_to("left").startswith("합격"), draw_to("left")
+    assert right.startswith("Failed") and blocked in right, right
+    assert draw_to("left").startswith("Passed"), draw_to("left")
 
 
 @pytest.mark.parametrize("name, parent, end", [
-    ("draw_package_diagram", {"kind": "package", "name": "P"}, "패키지('P')는"),
+    ("draw_package_diagram", {"kind": "package", "name": "P"}, "a package ('P')"),
     ("draw_component_diagram", {"kind": "lollipop", "id": "P", "name": "Payment API", "name_side": "right"},
-     "제공 인터페이스 원('P')은"),
+     "a lollipop ('P')"),
 ])
 def test_two_kinds_cannot_meet_at_a_package_or_ball_parent(tmp_path, name, parent, end):
     """패키지·제공 인터페이스 원은 상속의 끝이 될 수 없어(#37) 상속과 실체화 두 종류가 이 부모에 모이는 그림은 입력 오류다 — 종류마다
@@ -656,7 +656,7 @@ def test_two_kinds_cannot_meet_at_a_package_or_ball_parent(tmp_path, name, paren
     relations = [{"kind": R, "from": "C0", "to": "P"}, {"kind": G, "from": "C1", "to": "P"}]
     (r,) = run(server.mcp, (name, {"file_name": "trunk", "elements": boxes, "relations": relations,
                                    "out_dir": str(tmp_path)}))[2]
-    assert r.is_error and f"relations[1]: {end} 상속의 끝이 될 수 없다" in text(r), text(r)
+    assert r.is_error and f"relations[1]: {end} cannot be an end of a generalization" in text(r), text(r)
 
 
 def test_result_adds_the_point_each_kind_aims_at_after_the_place(tmp_path):
@@ -669,8 +669,8 @@ def test_result_adds_the_point_each_kind_aims_at_after_the_place(tmp_path):
     relations = [{"kind": R, "from": "A", "to": "P"}, {"kind": G, "from": "B", "to": "P"}, {"kind": R, "from": "D", "to": "B"}]
     (r,) = run(server.mcp, ("draw_component_diagram", {"file_name": "aims", "elements": boxes, "relations": relations,
                                                        "out_dir": str(tmp_path)}))[2]
-    assert ("요소 자리(왼, 위, 폭×높이): P(200, 0, 140×48, 향하는 점 274, 24, 상속 향하는 점 259, 24, 실체화 향하는 점 289, 24), "
-            "A(0, 150, 90×48), B(400, 150, 98×48, 향하는 점 453, 174), D(400, 300, 90×48)") in text(r), text(r)
+    assert ("Element positions (left, top, width×height): P (200, 0, 140×48, aim point 274, 24, generalization aim point 259, 24, "
+            "realization aim point 289, 24), A (0, 150, 90×48), B (400, 150, 98×48, aim point 453, 174), D (400, 300, 90×48)") in text(r), text(r)
     assert 274 - boxdiagram.AIM_SPLIT / 2 == 259
     m = middles("draw_component_diagram", "elements", {"file_name": "aims", "elements": boxes, "out_dir": str(tmp_path)})
     assert m["P"][4] == {}  # 관계가 없으면 나누지 않는다
@@ -678,7 +678,7 @@ def test_result_adds_the_point_each_kind_aims_at_after_the_place(tmp_path):
 
 def test_relation_fields_say_where_lines_start_for_each_tool():
     # 클래스도는 상자 가운데, 새 도구는 요소 종류에 따로 적은 점(패키지는 탭 오른쪽 몸통의 가운데)
-    assert "선은 상자 가운데에서 첫 꺾는 점(없으면 상대 상자 가운데)으로 가는 선이 상자 변과" in server.CLASS_ARGS["relations"]
+    assert "선은 상자 가운데에서 첫 꺾는 점(없으면 상대 상자 가운데)으로 가는 선이 상자 side와" in server.CLASS_ARGS["relations"]
     assert "선은 요소 가운데(요소 종류에 따로 적은 모양은 그 점)에서" in packagediagram.ARGS["relations"]
     elements = packagediagram.ARGS["elements"]
     assert "탭 오른쪽 몸통의 가운데를 향한다" in elements
@@ -696,14 +696,14 @@ def test_relation_fields_say_where_lines_start_for_each_tool():
 
 def test_new_tools_tell_what_the_result_adds_to_the_places_of_their_shapes():
     # 패키지도: 문서 아이콘 아티팩트의 모양 자리, 패키지와 UML 1 표기 컴포넌트가 향하는 점이 붙는다
-    aim = '  선이 모양 가운데에서 비켜난 점을 향하는 요소(kind "package"·"component_icon")는 그 뒤에 그 점을 "향하는 점 x, y"로 덧붙인다'
+    aim = '  선이 모양 가운데에서 비켜난 점을 향하는 요소(kind "package"·"component_icon")는 그 뒤에 그 점을 "aim point x, y"로 덧붙인다'
     _, tools, _ = run(server.mcp)
     for name, (_, _, spec) in PLACED_TOOLS.items():
         if spec.extended:
             assert guide.places_result(spec) in tools[name].description, name
     assert guide.places_result(packagediagram.SPEC).startswith(guide.PLACES_RESULT + "\n" + guide.OUTSIDE_PLACES + "\n" + aim)
     # 상속·실체화를 함께 받는 도구는 종류마다 향하는 점을 덧붙인다고 끝에 적는다 — 클래스도 결과 설명도 같은 글을 쓴다
-    kinds = ('  같은 부모로 상속·실체화가 함께 오는 {0}는 그 {0}의 자리 뒤에 종류마다 향하는 점을 "상속 향하는 점 x, y, 실체화 향하는 점 x, '
+    kinds = ('  같은 부모로 generalization·realization가 함께 오는 {0}는 그 {0}의 자리 뒤에 종류마다 향하는 점을 "generalization aim point x, y, realization aim point x, '
              'y"로 덧붙인다(마지막 꺾는 점 — 꺾는 점이 없으면 자식 가운데 — 이 그 점 바로 아래인 그 종류의 선이 그 점을 향한다. '
              "공유 줄기를 종류마다 그 점으로 모을 때 쓴다. 모양이 좁아 두 종류의 삼각형이 나란히 들지 않으면 덧붙지 않는다).")
     assert guide.places_result(packagediagram.SPEC).endswith("\n" + kinds.format("요소"))
@@ -713,7 +713,7 @@ def test_new_tools_tell_what_the_result_adds_to_the_places_of_their_shapes():
     # 일반화 하나뿐이라 종류마다 향하는 점도 없다
     assert guide.places_result(usecasediagram.SPEC) == guide.PLACES_RESULT + "\n" + guide.OUTSIDE_PLACES
     assert guide.trunk_aims(usecasediagram.SPEC) == "" and "향하는 점" not in whole(tools["draw_use_case_diagram"])
-    assert '"향하는 점 x, y"' not in whole(tools["draw_class_diagram"])  # 클래스도에는 비켜난 점을 향하는 모양이 없다
+    assert '"aim point x, y"' not in whole(tools["draw_class_diagram"])  # 클래스도에는 비켜난 점을 향하는 모양이 없다
     # 비켜난 점을 향하는 모양도 모양 밖 이름도 공유 줄기 종류 둘도 없는 도구는 PLACES_RESULT만
     plain = boxdiagram.Spec({k: s for k, s in packagediagram.SPEC.shapes.items()
                              if not boxdiagram.aims_off_center(s) and not s.outside_name},
@@ -753,8 +753,8 @@ def test_component_tool_returns_the_circle_place_of_a_lollipop(tmp_path):
     relations = [{"kind": "association", "from": "Order", "to": "OrderApi"}]
     (r,) = run(server.mcp, ("draw_component_diagram", {"file_name": "c", "elements": elements, "relations": relations,
                                                          "out_dir": str(tmp_path)}))[2]
-    assert not r.is_error and text(r).startswith("합격"), text(r)
-    assert "OrderApi(160, 14, " in text(r) and ", 모양 160, 14, 20×20)" in text(r)
+    assert not r.is_error and text(r).startswith("Passed"), text(r)
+    assert "OrderApi (160, 14, " in text(r) and ", shape 160, 14, 20×20)" in text(r)
 
 
 def test_deployment_diagram_always_carries_its_english_name():
@@ -771,10 +771,10 @@ def test_draws_saves_and_returns_the_check_the_boxes_and_the_image(tmp_path):
     assert not r.is_error
     saved = tmp_path / "order.png"
     t = text(r)
-    assert t.startswith("합격")
-    assert "상자 자리(왼, 위, 폭×높이): Order(0, 0, 90×48), Customer(200, 0, 90×48)" in t
+    assert t.startswith("Passed")
+    assert "Box positions (left, top, width×height): Order (0, 0, 90×48), Customer (200, 0, 90×48)" in t
     with Image.open(saved) as f:
-        assert t.splitlines()[-1] == f"저장한 파일: {saved} ({f.width}×{f.height}px), 입력 {tmp_path / 'order.cysuml.json'}"
+        assert t.splitlines()[-1] == f"Saved: {saved} ({f.width}×{f.height}px), input {tmp_path / 'order.cysuml.json'}"
         assert image(r).size == f.size
 
 
@@ -782,7 +782,7 @@ def test_failed_check_is_not_a_tool_error_and_still_saves(tmp_path):
     boxes = ORDER + [{"name": "Payment", "left": 100, "top": 0}]
     r = draw(file_name="order", classes=boxes, relations=PLACES, out_dir=str(tmp_path))
     assert not r.is_error
-    assert text(r).startswith("불합격")
+    assert text(r).startswith("Failed")
     assert (tmp_path / "order.png").exists()
 
 
@@ -814,16 +814,16 @@ def test_unwritable_folder_is_a_clear_error(tmp_path):
     blocker.write_text("")
     r = draw(file_name="order", classes=ORDER, out_dir=str(blocker / "sub"))
     assert r.is_error
-    assert text(r).startswith(f"그림을 저장하지 못했다 — out_dir {blocker / 'sub'}에")
-    assert "out_dir에 절대 경로로 준다" in text(r)
-    assert "상자 자리(왼, 위, 폭×높이): Order(0, 0, 90×48)" in text(r)
+    assert text(r).startswith(f"Could not save the diagram — cannot write order.png to out_dir {blocker / 'sub'} (")
+    assert "in out_dir as an absolute path" in text(r)
+    assert "Box positions (left, top, width×height): Order (0, 0, 90×48)" in text(r)
 
 
 def test_home_of_an_unknown_user_is_an_error_not_a_folder_named_tilde(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     r = draw(file_name="order", classes=ORDER, out_dir="~no-such-user-for-cysuml/img")
     assert r.is_error
-    assert text(r).startswith("out_dir '~no-such-user-for-cysuml/img'의 '~'를 홈 폴더로 풀 수 없다")
+    assert text(r).startswith("Cannot expand the '~' in out_dir '~no-such-user-for-cysuml/img' to a home folder")
     assert list(tmp_path.iterdir()) == []
 
 
@@ -832,13 +832,13 @@ def test_unwritable_default_folder_names_the_working_folder(tmp_path, monkeypatc
     monkeypatch.chdir(tmp_path)
     r = draw(file_name="order", classes=ORDER)
     assert r.is_error
-    assert f"기본 폴더 {tmp_path / 'diagrams'}(서버 작업 폴더 아래 diagrams/)" in text(r)
+    assert f"the default folder {tmp_path / 'diagrams'} (diagrams/ under the server's working folder)" in text(r)
 
 
 def test_null_character_in_out_dir_is_a_clear_error(tmp_path):
     r = draw(file_name="order", classes=ORDER, out_dir=str(tmp_path) + "/a\0b")
     assert r.is_error
-    assert text(r).startswith("그림을 저장하지 못했다 — out_dir ")
+    assert text(r).startswith("Could not save the diagram — cannot write order.png to out_dir ")
     assert list(tmp_path.iterdir()) == []
 
 
@@ -854,8 +854,8 @@ def test_a_folder_in_the_way_of_either_file_is_an_error_and_writes_nothing(tmp_p
     (tmp_path / in_the_way).mkdir()
     r = draw(file_name="order", classes=ORDER, out_dir=str(tmp_path))
     assert r.is_error
-    assert text(r).startswith(f"그림을 저장하지 못했다 — out_dir {tmp_path}의 {in_the_way} 자리에 폴더가 있다. 그 폴더를 옮기거나 "
-                              "다른 file_name을 준다.\n")
+    assert text(r).startswith(f"Could not save the diagram — there is a folder named {in_the_way} in out_dir {tmp_path}. Move "
+                              "that folder or give another file_name.\n")
     assert [p.name for p in tmp_path.iterdir()] == [in_the_way]
     assert list((tmp_path / in_the_way).iterdir()) == []
 
@@ -958,7 +958,7 @@ def test_a_folder_that_cannot_be_searched_is_a_write_error(tmp_path):
     finally:
         folder.chmod(0o755)
     assert r.is_error
-    assert text(r).startswith(f"그림을 저장하지 못했다 — out_dir {folder}에 order.png을(를) 쓸 수 없다(Permission denied). ")
+    assert text(r).startswith(f"Could not save the diagram — cannot write order.png to out_dir {folder} (Permission denied). ")
     assert list(folder.iterdir()) == []
 
 
@@ -978,16 +978,17 @@ def test_a_picture_that_cannot_be_put_in_place_leaves_both_files_as_they_were(tm
     failing_replace(monkeypatch, ".png")  # Windows에서 뷰어가 PNG를 잡고 있을 때
     r = draw(file_name="order", classes=ORDER, relations=PLACES, out_dir=str(tmp_path))
     assert r.is_error
-    assert text(r).startswith(f"그림을 저장하지 못했다 — out_dir {tmp_path}에 order.png을(를) 쓸 수 없다(Operation not "
+    assert text(r).startswith(f"Could not save the diagram — cannot write order.png to out_dir {tmp_path} (Operation not "
                               "permitted). ")
     assert [(tmp_path / n).read_bytes() for n in ("order.png", "order.cysuml.json")] == before
     assert sorted(p.name for p in tmp_path.iterdir()) == ["order.cysuml.json", "order.png"]  # 임시 파일도 남지 않는다
 
 
 @pytest.mark.parametrize("before, removable, left, names", [
-    (False, True, "order.cysuml.json은 없다", ["order.png"]),
-    (True, True, "앞서 저장한 order.cysuml.json은 이 그림과 맞지 않아 지웠다", ["order.png"]),
-    (True, False, "앞서 저장한 order.cysuml.json이 남아 이 그림과 맞지 않는다(지우지도 못했다)", ["order.cysuml.json", "order.png"]),
+    (False, True, "There is no order.cysuml.json", ["order.png"]),
+    (True, True, "The earlier order.cysuml.json did not match this diagram, so it was deleted", ["order.png"]),
+    (True, False, "The earlier order.cysuml.json is still there and does not match this diagram (it could not be deleted)",
+     ["order.cysuml.json", "order.png"]),
 ], ids=["no-input-before", "stale-removed", "stale-kept"])
 def test_when_only_the_picture_is_put_in_place_the_old_input_file_is_removed(tmp_path, monkeypatch, before, removable, left,
                                                                               names):
@@ -1005,8 +1006,9 @@ def test_when_only_the_picture_is_put_in_place_the_old_input_file_is_removed(tmp
         monkeypatch.setattr(Path, "unlink", unlink)
     r = draw(file_name="order", classes=ORDER, relations=PLACES, out_dir=str(tmp_path))
     assert r.is_error
-    assert text(r).startswith(f"입력 파일을 저장하지 못했다 — out_dir {tmp_path}에 그림 order.png은(는) 새로 썼지만 order.cysuml.json을(를) "
-                              f"쓸 수 없다(Operation not permitted). {left}. 막은 것을 풀고 같은 입력으로 다시 그린다.\n")
+    assert text(r).startswith(f"Could not save the input file — the diagram order.png was written to out_dir {tmp_path}, but "
+                              f"order.cysuml.json could not be written (Operation not permitted). {left}. Remove what blocks it "
+                              "and draw again with the same input.\n")
     assert sorted(p.name for p in tmp_path.iterdir()) == names  # 임시 파일도 남지 않는다
     assert (tmp_path / "order.png").read_bytes() != old_png
 
@@ -1057,19 +1059,19 @@ def test_every_tool_and_the_instructions_tell_about_the_input_file():
 
 
 @pytest.mark.parametrize("name, problem", [
-    ("", "비어 있다"),
-    (" .png ", "비어 있다"),
+    ("", "is empty"),
+    (" .png ", "is empty"),
     ("docs/order", "'/'"),
     ("a\\b", "'\\\\'"),
     ("tab\there", "'\\t'"),
-    (".hidden", "점(.)으로 시작할 수 없다"),
-    ("가" * 67, "너무 길다"),
+    (".hidden", "cannot start with a dot (.)"),
+    ("가" * 67, "is too long"),
 ])
 def test_bad_file_name_is_an_input_error_and_nothing_is_written(tmp_path, monkeypatch, name, problem):
     monkeypatch.chdir(tmp_path)
     r = draw(file_name=name, classes=ORDER)
     assert r.is_error
-    assert text(r).startswith("입력 오류 — 1건\n- ") and problem in text(r)
+    assert text(r).startswith("Input error — 1 problem\n- ") and problem in text(r)
     assert list(tmp_path.iterdir()) == []
 
 
@@ -1079,9 +1081,9 @@ def test_input_errors_come_back_with_their_place_and_nothing_is_written(tmp_path
              relations=[{"kind": "association", "from": "A", "to": "B"}])
     assert r.is_error
     assert text(r).splitlines() == [
-        "입력 오류 — 2건",
-        "- classes[0].left: 수여야 한다(받은 값 'x')",
-        "- relations[0].to: 이름이 'B'인 상자가 없다(있는 상자: 'A')",
+        "Input error — 2 problems",
+        "- classes[0].left: must be a number (got 'x')",
+        "- relations[0].to: no box has the name 'B' (existing boxes: 'A')",
     ]
     assert list(tmp_path.iterdir()) == []
 
@@ -1091,21 +1093,21 @@ def test_a_bad_file_name_comes_back_with_the_other_input_errors(tmp_path, monkey
     r = draw(file_name="docs/order", classes=[{"name": "A", "left": "x", "top": 0}])
     assert r.is_error
     lines = text(r).splitlines()
-    assert lines[0] == "입력 오류 — 2건"
-    assert lines[1].startswith("- file_name에 파일 이름으로 쓸 수 없는 글자가 있다: '/'")
-    assert lines[2] == "- classes[0].left: 수여야 한다(받은 값 'x')"
+    assert lines[0] == "Input error — 2 problems"
+    assert lines[1].startswith("- file_name has characters that cannot be used in a file name: '/'")
+    assert lines[2] == "- classes[0].left: must be a number (got 'x')"
     assert list(tmp_path.iterdir()) == []
 
 
 @pytest.mark.parametrize("args, problems", [
-    ({"classes": "nope"}, ["classes: 목록이어야 한다(받은 값 'nope')"]),
+    ({"classes": "nope"}, ["classes: must be a list (got 'nope')"]),
     ({"classes": ["A"], "relations": {"kind": "association"}},
-     ["classes[0]: 객체여야 한다(받은 값 'A')", "relations: 목록이어야 한다(받은 값 {'kind': 'association'})"]),
+     ["classes[0]: must be an object (got 'A')", "relations: must be a list (got {'kind': 'association'})"]),
 ])
 def test_classes_and_relations_of_the_wrong_shape_come_back_from_the_reader(tmp_path, args, problems):
     r = draw(**{"file_name": "order", "out_dir": str(tmp_path), **args})
     assert r.is_error
-    assert text(r).splitlines() == [f"입력 오류 — {len(problems)}건"] + [f"- {p}" for p in problems]
+    assert text(r).splitlines() == [f"Input error — {plural(len(problems), 'problem')}"] + [f"- {p}" for p in problems]
     assert list(tmp_path.iterdir()) == []
 
 
@@ -1126,9 +1128,9 @@ def test_too_big_to_draw_is_an_error_with_the_check_and_nothing_is_saved(tmp_pat
     r = draw(file_name="far", classes=far, out_dir=str(tmp_path))
     assert r.is_error
     t = text(r)
-    assert t.startswith("그림이 너무 커서 PNG를 그리지 않았다")
-    assert f"배율 {SCALE:g}로는 PNG로 그리기에 너무 크다" in t
-    assert "상자 자리" in t
+    assert t.startswith("Too large — no PNG was drawn")
+    assert f"too large to render as PNG at scale {SCALE:g}" in t
+    assert "Box positions" in t
     assert list(tmp_path.iterdir()) == []
 
 
@@ -1141,7 +1143,7 @@ def test_big_image_is_shrunk_for_the_answer_but_saved_at_full_size(tmp_path):
     assert full[0] > server.MAX_IMAGE_EDGE
     assert shown.width == server.MAX_IMAGE_EDGE
     assert shown.height == round(full[1] * server.MAX_IMAGE_EDGE / full[0])
-    assert f"긴 변을 {server.MAX_IMAGE_EDGE}px로 줄였다({shown.width}×{shown.height}px)" in text(r)
+    assert f"shrunk to {server.MAX_IMAGE_EDGE}px on its long side ({shown.width}×{shown.height}px)" in text(r)
 
 
 def test_scale_changes_the_saved_size(tmp_path):
@@ -1190,7 +1192,7 @@ def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_ima
     results = run(server.mcp, *[(tool, {**b, "out_dir": str(tmp_path)}) for tool, b in examples])[2]
     for (tool, b), r in zip(examples, results, strict=True):
         assert tool == EXAMPLES[b["file_name"]], b["file_name"]
-        assert not r.is_error and text(r).startswith("합격"), text(r)
+        assert not r.is_error and text(r).startswith("Passed"), text(r)
         saved = readme_images.IMAGES / f"{b['file_name']}.cysuml.json"
         expected = {"tool": tool, "scale": SCALE, **b}
         assert saved.is_file() and json.loads(saved.read_text(encoding="utf-8")) == expected, \
@@ -1198,20 +1200,20 @@ def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_ima
 
 
 def test_readme_before_after_pictures_fail_and_pass_as_the_readme_says(tmp_path, readme_images):
-    korean = README.read_text(encoding="utf-8").split("\n## 한국어\n", 1)[1]
+    english, korean = README.read_text(encoding="utf-8").split("\n## 한국어\n", 1)
     calls = [(tool, {**args, "out_dir": str(tmp_path)}) for tool, args in readme_images.before_after()]
     for (name, passes), (_, args), r in zip(readme_images.BEFORE_AFTER.items(), calls, run(server.mcp, *calls)[2], strict=True):
-        assert not r.is_error and text(r).startswith("합격") == passes, (name, text(r))
+        assert not r.is_error and text(r).startswith("Passed") == passes, (name, text(r))
         if not passes:
-            assert text(r).startswith("불합격 — 1건"), (name, text(r))  # README가 "이 한 건으로"·"on exactly this"라고 적었다
-            crossing = [re.sub(r"^\d+\. ", "", line) for line in text(r).splitlines() if "선이 상자를 지난다" in line]
+            assert text(r).startswith("Failed — 1 problem"), (name, text(r))  # README가 "이 한 건으로"·"on exactly this"라고 적었다
+            crossing = [re.sub(r"^\d+\. ", "", line) for line in text(r).splitlines() if "A line passes through a box" in line]
             assert crossing, (name, text(r))
             # 가려지는 선의 꺾는 점이 관계 이름 자리를 정한다(스크립트 머리말). README는 이름이 출발 상자와 가린 상자를 잇는 것처럼
             # 보인다고 설명하므로, 그린 결과에서 이름이 선이 가린 상자에 들어가기 전 토막에 앉았는지(그 토막과 앞 토막들이 모두 가린
             # 상자 밖), 그리고 그 토막의 가운데쯤(가운데 3분의 1)에 있는지 본다
             index = int(re.search(r"relations\[(\d+)\]", crossing[0]).group(1))
             drawing = classdiagram.render({k: args[k] for k in ("classes", "relations")}, args.get("scale", SCALE))
-            x0, y0, x1, y1 = drawing.layout.by_key[re.search(r"상자 (\S+)\(", crossing[0]).group(1)].rect
+            x0, y0, x1, y1 = drawing.layout.by_key[re.search(r"box (\S+) \(", crossing[0]).group(1)].rect
             placed = drawing.layout.relations[index]
             (label,) = [x for x in placed.labels if x.role == "name"]
             assert label.segment is not None, f"{name}: 관계 이름이 선 위에 얹히지 않았다"
@@ -1225,8 +1227,9 @@ def test_readme_before_after_pictures_fail_and_pass_as_the_readme_says(tmp_path,
             (px, py), (qx, qy) = placed.points[label.segment], placed.points[label.segment + 1]
             t = ((label.x - px) * (qx - px) + (label.y - py) * (qy - py)) / ((qx - px) ** 2 + (qy - py) ** 2)
             assert 1 / 3 <= t <= 2 / 3, f"{name}: 관계 이름이 앉은 토막의 가운데에서 벗어났다(토막 위 자리 {t:.2f})"
-            if name.endswith("-ko"):  # 한국어 절은 이 항목을 그대로 옮겨 보여 준다
-                assert f"> {crossing[0]}" in korean, f"README 한국어 절이 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
+            # 두 절 모두 첫 배치 그림 앞에 이 항목을 그대로 옮겨 보여 준다(한국어 절도 결과는 영어 그대로)
+            section, which = (korean, "한국어") if name.endswith("-ko") else (english, "영어")
+            assert f"> {crossing[0]}" in section, f"README {which} 절이 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
 
 
 def test_readme_before_after_english_and_korean_pictures_share_one_layout(readme_images):
@@ -1283,10 +1286,10 @@ def test_draws_a_sequence_diagram_and_returns_the_check_and_the_image_without_bo
     assert not r.is_error
     lines = text(r).splitlines()
     assert lines[0] == sequencecheck.Report.PASSED
-    assert lines[1].startswith("알림 — 그림 크기: 논리 좌표 ")
+    assert lines[1].startswith("Notice — diagram size: ")
     saved = tmp_path / "checkout.png"
     with Image.open(saved) as f:
-        assert lines[2:] == [f"저장한 파일: {saved} ({f.width}×{f.height}px), 입력 {tmp_path / 'checkout.cysuml.json'}"]
+        assert lines[2:] == [f"Saved: {saved} ({f.width}×{f.height}px), input {tmp_path / 'checkout.cysuml.json'}"]
         assert image(r).size == f.size
 
 
@@ -1310,24 +1313,24 @@ def test_sequence_input_errors_come_back_with_their_place_and_nothing_is_written
                  frames=[{"kind": "opt", "first": 0, "last": 5}], notes=[""])
     assert r.is_error
     lines = text(r).splitlines()
-    assert lines[0] == "입력 오류 — 5건"
-    assert lines[1].startswith("- file_name에 파일 이름으로 쓸 수 없는 글자가 있다: '/'")
-    assert lines[2] == "- messages[0].to: 이름이 'Bank'인 참여자가 없다(있는 참여자: 'Customer', 'Shop', 'Payment')"
-    assert lines[3].startswith("- messages[1]: 자기 자신('Shop')에게 보내는 반환은 받지 않는다")
-    assert lines[4] == "- frames[0].last: 0~1 사이여야 한다(받은 값 5)"
-    assert lines[5] == "- notes[0]: 비어 있다"
+    assert lines[0] == "Input error — 5 problems"
+    assert lines[1].startswith("- file_name has characters that cannot be used in a file name: '/'")
+    assert lines[2] == "- messages[0].to: no participant is named 'Bank' (existing participants: 'Customer', 'Shop', 'Payment')"
+    assert lines[3].startswith("- messages[1]: a reply to itself ('Shop') is not accepted")
+    assert lines[4] == "- frames[0].last: must be between 0 and 1 (got 5)"
+    assert lines[5] == "- notes[0]: is empty"
     assert list(tmp_path.iterdir()) == []
 
 
 @pytest.mark.parametrize("args, problem", [
-    ({"participants": "nope"}, "participants: 목록이어야 한다(받은 값 'nope')"),
-    ({"participants": None}, "participants: 목록이어야 한다(받은 값 None)"),
-    ({"participants": PEOPLE, "notes": "메모"}, "notes: 목록이어야 한다(받은 값 '메모')"),
+    ({"participants": "nope"}, "participants: must be a list (got 'nope')"),
+    ({"participants": None}, "participants: must be a list (got None)"),
+    ({"participants": PEOPLE, "notes": "메모"}, "notes: must be a list (got '메모')"),
 ])
 def test_sequence_lists_of_the_wrong_shape_come_back_from_the_reader(tmp_path, args, problem):
     r = draw_seq(**{"file_name": "checkout", "out_dir": str(tmp_path), **args})
     assert r.is_error
-    assert text(r).splitlines() == ["입력 오류 — 1건", f"- {problem}"]
+    assert text(r).splitlines() == ["Input error — 1 problem", f"- {problem}"]
     assert list(tmp_path.iterdir()) == []
 
 
@@ -1339,37 +1342,37 @@ def test_sequence_lists_sent_as_json_strings_still_draw(tmp_path):
 
 
 def test_a_failed_sequence_check_says_it_is_a_cysuml_bug_and_still_saves(tmp_path, monkeypatch):
-    finding = Finding("text_on_bar", ("messages[1]",), (0, 0, 10, 10), "글자가 막대를 가린다.", sequencecheck.TEXT_HINT)
+    finding = Finding("text_on_bar", ("messages[1]",), (0, 0, 10, 10), "Text hides an activation bar.", sequencecheck.TEXT_HINT)
     monkeypatch.setattr(sequencecheck, "find", lambda layout: (finding,))
     r = draw_seq(file_name="checkout", participants=PEOPLE, messages=TALKS, out_dir=str(tmp_path))
     assert not r.is_error
     lines = text(r).splitlines()
-    assert lines[0] == "불합격 — 1건" + sequencecheck.Report.FAILED
-    assert lines[1] == f"1. 글자가 막대를 가린다. {sequencecheck.TEXT_HINT}"
+    assert lines[0] == "Failed — 1 problem" + sequencecheck.Report.FAILED
+    assert lines[1] == f"1. Text hides an activation bar. {sequencecheck.TEXT_HINT}"
     assert (tmp_path / "checkout.png").exists()
 
 
 def _layout_bug(diagram):
-    raise sequencediagram.LayoutError("배치 버그: 시험")
+    raise sequencediagram.LayoutError("layout bug: test")
 
 
 def test_a_layout_bug_is_an_error_with_a_way_around_and_nothing_is_written(tmp_path, monkeypatch):
     monkeypatch.setattr(sequencediagram, "layout", _layout_bug)
     r = draw_seq(file_name="checkout", participants=PEOPLE, messages=TALKS, out_dir=str(tmp_path))
     assert r.is_error
-    assert text(r) == ("교류도를 배치하지 못했다 — 배치 버그: 시험. 파일은 저장하지 않았다. 입력은 맞는데 cysUML이 자리를 "
-                       f"찾지 못한 것이라, 비켜 가려면 {server.SEQUENCE_WAY_AROUND}.")
+    assert text(r) == ("Could not lay out the sequence diagram — layout bug: test. No files were saved. The input is valid, but "
+                       f"cysUML could not find a layout; to work around it, {server.SEQUENCE_WAY_AROUND}.")
     assert server.SEQUENCE_WAY_AROUND in server.SEQUENCE_FLOW
     assert list(tmp_path.iterdir()) == []
 
 
 def test_another_runtime_error_is_not_told_as_a_layout_bug(tmp_path, monkeypatch):
     def broken(diagram):
-        raise RuntimeError("코드 실수")
+        raise RuntimeError("a mistake in the code")
     monkeypatch.setattr(sequencediagram, "layout", broken)
     r = draw_seq(file_name="checkout", participants=PEOPLE, messages=TALKS, out_dir=str(tmp_path))
     assert r.is_error
-    assert "배치하지 못했다" not in text(r)
+    assert "Could not lay out" not in text(r)
     assert list(tmp_path.iterdir()) == []
 
 
@@ -1377,16 +1380,16 @@ def test_a_bad_file_name_is_told_before_a_layout_bug(tmp_path, monkeypatch):
     monkeypatch.setattr(sequencediagram, "layout", _layout_bug)
     r = draw_seq(file_name="", participants=PEOPLE, out_dir=str(tmp_path))
     assert r.is_error
-    assert text(r).splitlines() == ["입력 오류 — 1건", "- file_name이 비어 있다"]
+    assert text(r).splitlines() == ["Input error — 1 problem", "- file_name is empty"]
 
 
 def test_a_sequence_too_big_to_draw_is_an_error_with_the_check_and_nothing_is_saved(tmp_path):
     r = draw_seq(file_name="huge", participants=PEOPLE, messages=TALKS, out_dir=str(tmp_path), scale=40)
     assert r.is_error
     lines = text(r).splitlines()
-    assert lines[0] == "그림이 너무 커서 PNG를 그리지 않았다(파일도 저장하지 않았다)."
+    assert lines[0] == "Too large — no PNG was drawn and no files were saved."
     assert lines[1] == sequencecheck.Report.PASSED
-    assert lines[2].endswith(f"배율 40로는 PNG로 그리기에 너무 크다 — {sequencecheck.Report.SHRINK}")
+    assert lines[2].endswith(f"too large to render as PNG at scale 40 — {sequencecheck.Report.SHRINK}")
     assert len(lines) == 3
     assert list(tmp_path.iterdir()) == []
 
@@ -1397,7 +1400,7 @@ def test_a_sequence_that_cannot_be_saved_is_an_error_with_the_check(tmp_path):
     r = draw_seq(file_name="checkout", participants=PEOPLE, messages=TALKS, out_dir=str(blocker / "sub"))
     assert r.is_error
     lines = text(r).splitlines()
-    assert lines[0].startswith(f"그림을 저장하지 못했다 — out_dir {blocker / 'sub'}에")
+    assert lines[0].startswith(f"Could not save the diagram — cannot write checkout.png to out_dir {blocker / 'sub'} (")
     assert lines[1:3] == ["", sequencecheck.Report.PASSED]
     assert len(lines) == 4
 
@@ -1410,7 +1413,7 @@ def test_a_long_sequence_is_shrunk_for_the_answer_but_saved_at_full_size(tmp_pat
         full = f.size
     assert full[1] > server.MAX_IMAGE_EDGE
     assert image(r).height == server.MAX_IMAGE_EDGE
-    assert f"긴 변을 {server.MAX_IMAGE_EDGE}px로 줄였다" in text(r)
+    assert f"shrunk to {server.MAX_IMAGE_EDGE}px on its long side" in text(r)
 
 
 def test_class_and_sequence_calls_at_the_same_time_all_draw(tmp_path):
