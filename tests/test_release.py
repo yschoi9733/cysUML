@@ -52,7 +52,8 @@ def workflow_uv_commands(name):
     text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
     commands = sorted(re.findall(r"^[ \t]*(?:(?:-[ \t]+)?run:[ \t]+)?(uv (?:build|run)\b.*?)(?:[ \t]+#.*)?[ \t]*$", text, re.M))
     code = re.sub(r"(?m)^[ \t]*#.*$|[ \t]+#.*$|^[ \t]*(?:-[ \t]+)?name:.*$", "", text)
-    uv = r"\buvx?[ \t]+(?!(?:version --short|lock --check)(?![\w-]))"
+    code = re.sub(r"(?m)\buv (?:version --short|lock --check)(?=\)|[ \t]*$)", "", code)
+    uv = r"\buvx?[ \t]+"
     joined = re.search(rf"\\[ \t]*\n[^\n]*{uv}", code) or any(c.endswith("\\") for c in commands)
     assert len(re.findall(uv, code)) == len(commands) and not joined, \
         f"{name}에 이 테스트가 모으지 못한 uv 명령이 있다 — 견줄 명령이면 읽는 법을, 견주지 않을 명령이면 빼는 목록(uv version --short·uv lock --check)을 고친다"
