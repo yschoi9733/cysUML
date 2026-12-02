@@ -46,6 +46,8 @@ The "Bug report" issue form asks for each of these.
   the pull request and we'll do it.
 - Run the tests before you open the pull request. How to set up, run the tests, and try your working copy in an MCP
   client is in the [Develop](README.md#develop) section of the README.
+- If you change dependencies in `pyproject.toml`, run `uv lock` and commit the updated `uv.lock` too. CI fails if the
+  two don't match.
 
 ## License
 
