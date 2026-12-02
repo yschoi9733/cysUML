@@ -1,0 +1,57 @@
+# publish 워크플로 build job과 같은 빌드·테스트 명령을 돌린다(그 job의 다른 검사 단계는 돌리지 않는다).
+# 두 파일의 uv 명령이 같은지는 tests/test_release.py가 본다.
+# job 이름(wheel (ubuntu-latest)·lowest)을 main 보호 규칙셋의 필수 검사로 건다 — 이름을 바꾸거나 matrix에 운영체제를 더하면 규칙셋도 고친다
+name: test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+# 같은 PR에 새 커밋이 오면 앞 실행을 멈춘다. main push는 실행마다 group을 따로 둔다 — 한 group에 묶으면
+# 머지가 잇달아 들어와 대기 중인 실행이 둘이 될 때 앞의 것이 취소되어 그 머지의 결과가 남지 않는다
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]  # windows-latest는 #106(Windows에서 없는 사용자의 '~이름' out_dir)을 고친 뒤 다시 넣는다
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash  # Windows를 다시 넣을 때 필요하다 — Windows 기본 셸(PowerShell)은 dist/*.whl을 파일 이름으로 펼치지 않는다
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+      - run: uv build
+      - name: 빌드한 휠을 설치한 환경에서 테스트
+        run: uv run --isolated --no-project --with dist/*.whl --with pytest pytest
+
+  lowest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+      - name: 지원하는 가장 낮은 파이썬 3.10과 pyproject.toml 의존성 하한에서 테스트
+        run: uv run --isolated --python 3.10 --resolution lowest-direct --no-editable pytest

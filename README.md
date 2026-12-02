@@ -1,6 +1,7 @@
 # cysUML
 
 [![yschoi9733/cysUML MCP server](https://glama.ai/mcp/servers/yschoi9733/cysUML/badges/score.svg)](https://glama.ai/mcp/servers/yschoi9733/cysUML)
+[![test](https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push)](https://github.com/yschoi9733/cysUML/actions/workflows/test.yml?query=branch%3Amain+event%3Apush)
 
 <!-- mcp-name: io.github.yschoi9733/cysuml -->
 
