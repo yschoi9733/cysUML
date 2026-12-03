@@ -18,11 +18,17 @@ from cysuml import server, statediagram, usecasediagram
 from cysuml.parsing import InputError
 
 HANGUL = re.compile(r"[ᄀ-ᇿ㄰-㆏가-힣]")
+RANGE_TILDE = re.compile(r"\d~-?\d")
 
 
 def no_hangul(text):
     found = HANGUL.findall(text)
     assert not found, text
+
+
+def no_range_tilde(text):
+    """영어에서 ~는 '약'이라는 뜻이라 범위는 en dash로 쓴다. 저장 경로가 든 글은 보지 않는다 — Windows의 짧은 경로 이름(ABC12~1)이 걸린다."""
+    assert not RANGE_TILDE.search(text), text
 
 
 def box(name, left, top, **more):
@@ -99,6 +105,7 @@ def test_each_box_kind_says_its_failure_in_english(monkeypatch, kind):
     assert kind in [f.kind for f in r.failures], r.summary()
     assert r.summary().startswith(f"Failed — ")
     no_hangul(r.summary())
+    no_range_tilde(r.summary())
 
 
 def test_box_notices_and_the_pass_line_are_english():
@@ -131,6 +138,7 @@ def test_each_sequence_kind_says_its_failure_in_english(english_base, looped, ki
     assert kind in [f.kind for f in found], [f.problem for f in found]
     for f in found:
         no_hangul(f"{f.problem} {f.hint}")
+        no_range_tilde(f"{f.problem} {f.hint}")
 
 
 def test_sequence_report_lines_are_english(english_base):
@@ -202,3 +210,4 @@ def test_instructions_tool_descriptions_and_argument_descriptions_are_english():
     assert tools
     for text in (instructions, *(t.model_dump_json() for t in tools)):  # 이름·도구 설명·입력 스키마(인자 설명)를 통째로 본다
         no_hangul(text)
+        no_range_tilde(text)
