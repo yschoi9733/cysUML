@@ -43,7 +43,7 @@ node (or to a node that holds that node) — a line between an element and one t
 - «manifest»: from an artifact to the component it contains, kind "dependency" with stereotype "manifest". Proper UML 2 deploys the \
 artifact to the node (inside it, or with «deploy») and connects the artifact to the component with «manifest»; putting the component \
 straight inside the node is a common shorthand. Keep to one of them within a document.
-- Kind of node: a stereotype of a node ("device", "executionEnvironment" and so on) is drawn on the line above the name. The shape is the \
+- Kind of node: a stereotype of a node ("device", "executionEnvironment" and so on) is drawn in the text row above the name. The shape is the \
 same 3D box.
 - A line into a node from above: if a line from outside ends at a node directly inside the outermost node, the element it comes from (the \
 sending element) can be above the outermost node. Do not put it directly above the name area of the outermost node, and give one bend point (via) about 40px outside that name area on \

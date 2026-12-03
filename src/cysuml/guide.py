@@ -84,7 +84,7 @@ def flow(spec: Optional[Spec] = None, kinds: Iterable[str] = KINDS) -> str:
         return PLACED_FLOW.format(steps="Steps for a diagram you lay out", nouns="elements (boxes in a class diagram)",
                                   notices=told.format(", in tools that have them"))
     names = kind_names(tuple(kinds), spec.words)
-    steps = PLACED_FLOW.format(steps="Steps", nouns=spec.words.nouns, notices=told.format("") if spec.rules.gives_notices else "")
+    steps = PLACED_FLOW.format(steps="Steps", nouns=spec.words.nouns, notices=told.format("") if spec.rules.notice_guide(spec) else "")
     return f"{steps}\n\n{len(names)} kinds of failure (not fit for a document): {'; '.join(names)}."
 
 
@@ -180,7 +180,7 @@ key. Give an id to an element with a multi-line name, no name or the same name a
 - name: a string for one line, or a list with a string per line (["Order", "management"]). The tool does not wrap lines, so split \
 a long name into a list. A line cannot contain a newline character. The name of a relation takes a list too.
 - stereotype of a relation: the name without «» (include, extend, deploy, manifest, use and so on). It does not make a new kind of \
-relation; any relation can have one («deploy» goes on a dependency). It is drawn on the line above the relation name."""
+relation; any relation can have one («deploy» goes on a dependency). It is drawn in the text row above the relation name."""
 
 NAME_SIDE = f"""- name_side: for an element whose name is drawn outside its shape, the side the name goes on: \
 {either([f'"{s}"' for s in SIDES])} (the first is the default). The position of the element covers both shape and name, and left, \
@@ -196,7 +196,7 @@ the top of the front face, elements go inside).
   - name (required), id: see "Common input (keys and names)".
   - left, top (required): top-left corner of the position (which covers the tab of a package, the depth bands of a node, the small \
 rectangles of a UML 1 component and the name of a document-icon artifact).
-  - stereotype: the name without «», drawn on the line above the name (component, subsystem, device, executionEnvironment and so \
+  - stereotype: the name without «», drawn in the text row above the name (component, subsystem, device, executionEnvironment and so \
 on). Not for a document-icon artifact.
   - in: key of the element (package or node) that holds this one. See "Elements inside elements (nesting)".
   - width, height: minimum size of the position; it grows to fit the text and inner elements. Not for a document-icon artifact, \
@@ -343,7 +343,7 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
                   f"at the point of its kind if the center of the child is directly below it; any other line still aims at the center. So "
                   f"instead of [parent center x, trunk height y] above, give {first} children [{first} aim point x, trunk height y] and {second} "
                   f"children [{second} aim point x, trunk height y], which gathers a trunk per kind (if the child center x equals that x, "
-                  f"give only that point or draw straight without bend points).",
+                  f"give only [that x, trunk height y] or draw straight without bend points).",
                   f"    - If the center x of every {first} child is at least {TRUNK_CLEAR}px left of the {second} aim point and of every "
                   f"{second} child, and the center x of every {second} child is at least {TRUNK_CLEAR}px right of the {first} aim point, "
                   f"the two horizontal trunks stay apart, so put both at the same height y. Otherwise they would overlap or look like one "
@@ -372,7 +372,7 @@ def spacing_tips(spec: Spec, label: str, size_note: str = "", across: str = "") 
     테두리("a node border")다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다."""
     inner = f" and inner {spec.words.nouns}" if _holds(spec) else ""
     return (f"- Leave room for {label} between {spec.words.nouns}: start at about 80px sideways and 60px down, more for long "
-            f"text{f' and for lines across {across} (see Room for labels in {spec.list_field})' if across else ''}.\n"
+            f"text{f'; for lines across {across}, see Room for labels in {spec.list_field}' if across else ''}.\n"
             f"- The tool grows {spec.words.nouns} to fit their text{inner}{size_note}. Read the drawn sizes from \"{spec.words.places}\" in "
             f"the result and use them in the next input.")
 

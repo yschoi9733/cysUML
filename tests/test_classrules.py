@@ -437,13 +437,13 @@ def test_tool_descriptions_state_the_rules_of_the_kinds_the_tool_takes():
     # 규칙·알림 줄은 relations 인자 설명에 있다(관계 필드)
     rel = {m: m.ARGS["relations"] for m in (P, CD, D, usecasediagram)}
     class_rel = server.CLASS_ARGS["relations"]
-    assert ('  - Rule: a generalization connects boxes of the same kind (counting as the same kind: "class" and "abstract"; "interface"; '
-            '"enum"). A class implementing an interface is a realization.') in class_rel
+    assert ('  - Rule: a generalization connects boxes of the same kind ("class" and "abstract" count as one kind). '
+            'A class implementing an interface is a realization.') in class_rel
     assert ('  - Notice: these realizations are drawn, with a notice in the check result (not a failure) — those whose from is "interface", '
             'and those whose to is any other kind than "interface". ') in class_rel
     # 아이콘 표기는 기본 표기와 같은 종류로 묶어 적는다
-    assert ('"interface"; "enum"; "component" and "component_icon"; "artifact" and "artifact_icon"; "node"). Kinds that cannot be an end of a '
-            'generalization: "package".') in rel[P]
+    assert ('("class" and "abstract" count as one kind, "component" and "component_icon" as one kind, "artifact" and "artifact_icon" as one '
+            'kind). Kinds that cannot be an end of a generalization: "package".') in rel[P]
     assert 'Kinds that cannot be an end of a generalization: "package" and "lollipop".' in rel[CD]
     assert ('those whose from is "interface", "lollipop" or "package", and those whose to is any other kind than "interface" or "lollipop" '
             '(except to "component" or "component_icon" from "class" or "abstract").') in rel[CD]

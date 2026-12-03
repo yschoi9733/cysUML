@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass
-from typing import Any, NamedTuple, Optional
+from typing import Any, Iterable, NamedTuple, Optional
 
 from . import boxdiagram as B
 from . import text as T
@@ -292,6 +292,12 @@ def _elsewhere(spec: Spec, rel: B.Relation, s: str, t: str, realized: set[tuple[
     return f"{where} — if the direction is reversed, swap from and to."
 
 
+def _quoted(spec: Spec, kinds: Iterable[str], last: str) -> str:
+    """도구가 받는 요소 종류만 골라 따옴표를 붙여 잇는다. 하나도 없으면 빈 글."""
+    names = [f'"{k}"' for k in dict.fromkeys(kinds) if k in spec.shapes]
+    return either(names, last) if names else ""
+
+
 class ClassRules(Rules):
     """클래스도 관계 여섯 가지(RELATIONS)의 표기 규칙. 이 관계를 받는 패키지도·컴포넌트도·배치도(deployment diagram)도 함께
     쓴다.
@@ -301,8 +307,6 @@ class ClassRules(Rules):
     제공 인터페이스 원·패키지가 하는 실체화와, 인터페이스·제공 인터페이스 원이 아닌 요소로 가는 실체화(클래스·추상 클래스가
     컴포넌트를 실현하는 것은 빼고) — 그 컴포넌트 실현처럼 인터페이스가 아닌 것으로 가는 맞는 쓰임이 있어 막지 않는다. 오류·알림의
     고치는 법은 그대로 따랐을 때 다시 걸리지 않게 두 끝 종류와 이미 있는 상속에 맞춘다."""
-
-    gives_notices = True
 
     def check(self, r: Reader, spec: Spec, elements: list[tuple[str, Element]],
               relations: list[tuple[str, B.Relation]]) -> list[Notice]:
@@ -405,32 +409,32 @@ class ClassRules(Rules):
         return Notice(path, (rel.source, rel.target), problem, hint)
 
     def guide(self, spec: Spec) -> str:
-        def quoted(kinds, last: str) -> str:
-            names = [f'"{k}"' for k in dict.fromkeys(kinds) if k in spec.shapes]
-            return either(names, last) if names else ""
-
         families: dict[str, list[str]] = {}  # 같은 종류로 치는 것끼리 — 기본 종류 → 그 종류들(도구가 받는 순서)
         for k in spec.shapes:
             if k not in NOT_INHERITED:
                 families.setdefault(_base(k), []).append(k)
-        groups = "; ".join(quoted(ks, "and") for ks in families.values())
+        pairs = [_quoted(spec, ks, "and") for ks in families.values() if len(ks) > 1]
+        one_kind = ", ".join(f"{p} {'count ' if i == 0 else ''}as one kind" for i, p in enumerate(pairs))
         never = [k for k in NOT_INHERITED if k in spec.shapes]
-        quiet = quoted((k for k in spec.shapes if (d := REALIZED.get(_base(k))) and d.doers is None), "or")
+        return "\n".join([
+            f"  - Rule: a generalization connects {spec.words.nouns} of the same kind{f' ({one_kind})' if pairs else ''}."
+            + (f" Kinds that cannot be an end of a generalization: {_quoted(spec, never, 'and')}." if never else "")
+            + " A class implementing an interface is a realization. A generalization between different kinds, or one that forms a "
+            "cycle (A inherits from B and B from A, also over several steps), is an input error.",
+            self.notice_guide(spec)])
+
+    def notice_guide(self, spec: Spec) -> str:
+        quiet = _quoted(spec, (k for k in spec.shapes if (d := REALIZED.get(_base(k))) and d.doers is None), "or")
         limited: dict[tuple[str, ...], list[str]] = {}  # 하는 쪽이 정해진 대상들 — 하는 쪽 종류 → 대상 종류들
         for k in spec.shapes:
             if (d := REALIZED.get(_base(k))) and d.doers is not None:
                 limited.setdefault(d.doers, []).append(k)
-        but = "".join(f" (except to {quoted(ks, 'or')} from {who})" for by, ks in limited.items() if (who := quoted(by, "or")))
-        doers = quoted((*INTERFACES, *NOT_INHERITED), "or")
+        but = "".join(f" (except to {_quoted(spec, ks, 'or')} from {who})" for by, ks in limited.items() if (who := _quoted(spec, by, "or")))
+        doers = _quoted(spec, (*INTERFACES, *NOT_INHERITED), "or")
         told = ([f"those whose from is {doers}"] if doers else []) + [
             f"those whose to is any {f'other kind than {quiet}' if quiet else 'kind'}{but}"]
-        return "\n".join([
-            f"  - Rule: a generalization connects {spec.words.nouns} of the same kind (counting as the same kind: {groups})."
-            + (f" Kinds that cannot be an end of a generalization: {quoted(never, 'and')}." if never else "")
-            + " A class implementing an interface is a realization. A generalization between different kinds, or one that forms a "
-            "cycle (A inherits from B and B from A, also over several steps), is an input error.",
-            f"  - Notice: these realizations are drawn, with a notice in the check result (not a failure) — {', and '.join(told)}. Check "
-            "whether you meant another relation, such as a generalization, and leave them if they are what you meant."])
+        return (f"  - Notice: these realizations are drawn, with a notice in the check result (not a failure) — {', and '.join(told)}. Check "
+                "whether you meant another relation, such as a generalization, and leave them if they are what you meant.")
 
 
 RULES = ClassRules()

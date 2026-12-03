@@ -193,7 +193,7 @@ def test_each_tool_carries_its_flow_and_tips_and_the_instructions_carry_the_flow
         boxes = [{"name": n, "kind": "class", "left": 0, "top": 200 * i} for i, n in enumerate("AB")]
         data = {spec.list_field: boxes, "relations": [{"kind": "realization", "from": "A", "to": "B"}]}
         gives = "realization" in spec.relations and bool(boxdiagram.parse(spec, data).notices)
-        assert spec.rules.gives_notices == gives and ("(notation rules)" in tool) == gives, name
+        assert bool(spec.rules.notice_guide(spec)) == gives and ("(notation rules)" in tool) == gives, name
         if name in TRUNK_TOOLS:  # 공유 줄기 안내가 든 관계 필드가 그 도구의 relations 인자 설명에 그대로 들어간다
             assert guide.relation_fields(spec) in arg(tools[name], "relations")
         assert server.SEQUENCE_FLOW not in tool and "repeat until the check passes" not in seq_tool
@@ -306,7 +306,7 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
         assert module.TIPS.endswith("\n" + guide.spacing_tips(spec, label, across=ACROSS.get(name, "")))
         assert ("to fit their text and inner elements" in module.TIPS) == holds
         # 안팎을 잇는 선의 글자 간격은 표기 절에 적고, 요령은 그 절을 가리킨다
-        assert (guide.LABEL_ROOM in elements) == ("(see Room for labels in elements)" in module.TIPS) == (name in ACROSS), name
+        assert (guide.LABEL_ROOM in elements) == ("see Room for labels in elements" in module.TIPS) == (name in ACROSS), name
         assert ("\n- Room for labels: " in elements) == (name in ACROSS), name
         # 따로 모아 알리는 오류는 시작·끝 점이 있는 그림(상태도·액티비티도)만 넣는다
         more = flowshapes.ends_errors(spec) + " " if module in (statediagram, activitydiagram) else ""
@@ -368,7 +368,7 @@ def test_tools_taking_inheritance_tell_how_to_share_one_trunk(name):
            "aims at the center.",
            "So instead of [parent center x, trunk height y] above, give generalization children [generalization aim point x, trunk height y] "
            "and realization children [realization aim point x, trunk height y], which gathers a trunk per kind (if the child center x equals "
-           "that x, give only that point or draw straight without bend points).",
+           "that x, give only [that x, trunk height y] or draw straight without bend points).",
            f"    - If the center x of every generalization child is at least {clear}px left of the realization aim point and of every "
            f"realization child, and the center x of every realization child is at least {clear}px right of the generalization aim point, the "
            "two horizontal trunks stay apart, so put both at the same height y.",

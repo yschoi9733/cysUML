@@ -249,8 +249,6 @@ class Rules:
     r.fail로 다른 입력 오류와 함께 모아 그리지 않고, 그리되 뜻을 확인해 볼 짜임은 알림(Notice)으로 돌려 검사 결과에 싣는다. 그림
     모듈은 이것을 이어받아 그 그림의 규칙을 정한다. 자기 자신으로 가는 관계를 막는 것은 관계 종류(RelationType.reflexive)가 정한다."""
 
-    gives_notices = False  # 알림(Notice)을 낼 수 있는 규칙인지 — 도구 설명의 흐름(guide.flow)이 알림을 말할지 정한다
-
     def check(self, r: Reader, spec: Spec, elements: list[tuple[str, Element]],
               relations: list[tuple[str, Relation]]) -> list[Notice]:
         """읽힌 요소와 관계를 (입력 안의 자리, 값)으로 받아 짜임을 본다. 다른 곳이 틀려 읽히지 않은 요소는 elements에 없으니, 끝 요소를
@@ -259,6 +257,11 @@ class Rules:
 
     def guide(self, spec: Spec) -> str:
         """relations 인자 설명의 관계 항목(guide.relation_fields)에 붙이는 규칙 글. 줄마다 들여 쓴 "  - " 항목이다. 없으면 빈 글."""
+        return ""
+
+    def notice_guide(self, spec: Spec) -> str:
+        """알림(Notice)이 나오는 짜임을 적은 규칙 글의 한 줄. 알림을 내지 않는 규칙은 빈 글이고, 그 도구의 흐름(guide.flow)에는 알림을
+        적지 않는다."""
         return ""
 
     def nests(self, outer: str, inner: str) -> bool:
