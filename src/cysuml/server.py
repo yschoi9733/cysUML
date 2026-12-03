@@ -67,7 +67,7 @@ coordinates it is given.
 - draw_class_diagram: class diagram.
 - draw_package_diagram: package diagram. Put classes and packages inside packages; components, artifacts and nodes can be drawn too.
 - draw_component_diagram: component diagram. Draws components, provided interface balls, artifacts that implement components and \
-classes that realize components. The side that uses an interface connects to its ball with a dependency arrow or a socket (a half \
+classes that realize components. The element that uses an interface connects to its ball with a dependency arrow or a socket (a half \
 circle around the ball).
 - draw_deployment_diagram: deployment diagram. Put components, artifacts and nodes inside nodes, connect nodes with communication \
 paths, and draw «deploy» from an element outside a node to the node.

@@ -77,7 +77,7 @@ def _socket(c: Canvas, tip: Point, frm: Point, at_: Point, o: str) -> Line:
 SOCKET_HEAD = EndShape("socket", SOCKET_GAP, _socket, gap=SOCKET_GAP)
 REQUIRES = "requires"
 # 소켓은 원이 아닌 쪽에서 원으로 긋는 선이라 자기 자신으로는 바르게 이을 수 없다
-RELATIONS = {**CLASS_RELATIONS, REQUIRES: RelationType(REQUIRES, end=SOCKET_HEAD, role="side that uses the interface", reflexive=False)}
+RELATIONS = {**CLASS_RELATIONS, REQUIRES: RelationType(REQUIRES, end=SOCKET_HEAD, role="element that uses the interface", reflexive=False)}
 
 
 class ComponentRules(ClassRules):
@@ -92,7 +92,7 @@ class ComponentRules(ClassRules):
             if rel.kind != REQUIRES:
                 continue
             if kinds.get(rel.source) == "lollipop":
-                r.fail(at(path, "from"), f"the from of a socket ({REQUIRES}) is the side that uses the interface — the from "
+                r.fail(at(path, "from"), f"the from of a socket ({REQUIRES}) is the element that uses the interface — the from "
                                          f"element {show(rel.source)} is a 'lollipop'")
             if (t := kinds.get(rel.target)) is not None and t != "lollipop":
                 r.fail(at(path, "to"), f"a socket ({REQUIRES}) goes to a provided interface ball (kind \"lollipop\") — the "
@@ -117,20 +117,20 @@ It is another kind than an interface drawn as a class (the «interface» box of 
 id, left, top, in and name_side, but not stereotype, width or height. Lines aim at the center of the ball and end at its edge. The name \
 is {BALL_NAME_GAP:g}px away from the ball."""
 
-SOCKET_INPUT = f"""  - This tool also takes relation kind "{REQUIRES}" (socket): a solid line from the side that uses the interface (from) to a \
+SOCKET_INPUT = f"""  - This tool also takes relation kind "{REQUIRES}" (socket): a solid line from the element that uses the interface (from) to a \
 provided interface ball (to, kind "lollipop"). It stops {SOCKET_GAP}px short of the ball, and a half circle around the ball (radius \
-{SOCKET:g}px, with the center of the ball as its center) is at its end. The half circle covers the half of the ball on the using side and \
-is open on the opposite side. It is an input error if to is not a ball or from is a ball. It takes name, stereotype and via, but not \
+{SOCKET:g}px, with the center of the ball as its center) is at its end. The half circle covers the half of the ball facing that element \
+and is open on the other side. It is an input error if to is not a ball or from is a ball. It takes name, stereotype and via, but not \
 from_multiplicity, to_multiplicity or navigable. With bend points, the end segment at the ball aims at the center of the ball and the \
-half circle is on that side. That end segment must be longer than {SOCKET_GAP + SOCKET_HEAD.length:g}px from the edge of the ball (the \
+half circle faces that segment. That end segment must be longer than {SOCKET_GAP + SOCKET_HEAD.length:g}px from the edge of the ball (the \
 bend point more than {SOCKET_HEAD.length:g}px from the half circle). One ball takes one socket — two half circles overlap and fail. Draw \
-the other sides that use that ball as dependency arrows, or draw another ball of the same interface. The bar of the ball and arrows come \
+the lines of other elements that use that ball as dependency arrows, or draw another ball of the same interface. The bar of the ball and arrows come \
 in from the open side of the socket."""
 
 NOTATION = f"""Component diagram notation:
 - Provided interface: draw it as a ball (lollipop). Draw an association from the component that provides it to the ball (associations \
 default to navigable "none" in this tool, so it becomes a bar without an arrowhead), and a dependency (dashed arrow) or {REQUIRES} \
-(socket) to the ball from each side that uses the interface. Several sides can use one ball. If the component is inside a package, put \
+(socket) to the ball from each element that uses the interface. Several elements can use one ball. If the component is inside a package, put \
 the ball inside that package too (in).
 - Artifact that implements a component: draw a dependency with stereotype "manifest" from the artifact to the component. It is the same \
 for components and artifacts drawn as icons (component_icon, artifact_icon).
@@ -142,13 +142,13 @@ on) along the line, clear of the borders of the packages and nodes around the in
 outermost of them for the label — {LABEL_ROOM}."""
 
 TIPS = f"""Component diagram layout tips:
-- Put a ball close beside the component that provides it, on the side facing the sides that use it.
-- Spread what comes into a ball around it. Seen from the center of the ball, the directions to the using sides (or to their last \
+- Put a ball close beside the component that provides it, facing the elements that use it.
+- Spread what comes into a ball around it. Seen from the center of the ball, the directions to the using elements (or to their last \
 bend points) must be more than about 40° apart from each other and from the bar (to the providing component) — closer, arrowheads overlap \
 or touch the bar and fail. Keep a socket more than 100° from the bar and more than 110° from arrows; a straight line of bar, ball and \
 socket has the most room.
 - Put the name of a ball on a side without its bar, arrows and socket (name_side, "bottom" by default) — "left" or "right" if the \
-using sides are below the ball, "top" or "bottom" if bar, ball and socket form a horizontal line. Likewise, put the name of a \
+using elements are below the ball, "top" or "bottom" if bar, ball and socket form a horizontal line. Likewise, put the name of a \
 document-icon artifact away from its line.
 - Only one line, a horizontal one, fits on the left of a UML 1 component, so put its other neighbors above, below or on the right.
 - Keep the components of each package together, artifacts near the component they implement, and the classes that realize a \

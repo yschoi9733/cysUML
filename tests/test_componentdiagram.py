@@ -450,13 +450,13 @@ def test_socket_input_errors():
         draw([*users, around("V", 0, c, 300)], [rel("requires", "Api", "V"), rel("requires", "U", "V"),
                                                 rel("requires", "Other", "Api")])
     assert e.value.problems == (
-        "relations[0].from: the from of a socket (requires) is the side that uses the interface — the from element 'Api' is a "
+        "relations[0].from: the from of a socket (requires) is the element that uses the interface — the from element 'Api' is a "
         "'lollipop'",
         "relations[0].to: a socket (requires) goes to a provided interface ball (kind \"lollipop\") — the to element 'V' is "
         "'component'",
         "relations[1].to: a socket (requires) goes to a provided interface ball (kind \"lollipop\") — the to element 'V' is "
         "'component'",
-        "relations[2].from: the from of a socket (requires) is the side that uses the interface — the from element 'Other' is a "
+        "relations[2].from: the from of a socket (requires) is the element that uses the interface — the from element 'Other' is a "
         "'lollipop'")
     with pytest.raises(InputError) as e:
         draw(users, [rel("requires", "U", "Api", to_multiplicity="1", navigable="to")])

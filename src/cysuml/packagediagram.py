@@ -26,7 +26,7 @@ def render(data: Any, scale: float = SCALE) -> Drawing:
 
 
 TIPS = f"""Package diagram layout tips:
-- Put the packages in layers so that dependencies flow from top to bottom (the using side on top, the used side below).
+- Put the packages in layers so that dependencies flow from top to bottom (the using package on top, the used package below).
 - For the classes inside a package, follow the tips for class diagrams — the most connected class in the middle, the parent of a \
 generalization on top and the children in one row below it.
 - Let a dependency line from above meet the top edge of the body to the right of the tab. A line to or from a package aims at the \
