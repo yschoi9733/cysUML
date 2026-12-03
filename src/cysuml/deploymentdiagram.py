@@ -47,7 +47,7 @@ straight inside the node is a common shorthand. Keep to one of them within a doc
 same 3D box.
 - A line into a node from above: if a line from outside ends at a node directly inside the outermost node, the element it comes from (the \
 sending element) can be above the outermost node. Do not put it directly above the name area of the outermost node, and give one bend point (via) about 40px outside that name area on \
-the side of the sending element and 10px below its bottom edge (the bend point may lie off the front face, on the depth bands or outside \
+the side of the sending element and 10px below the bottom of that area (the bend point may lie off the front face, on the depth bands or outside \
 the node, if the front face beside the name area is narrower than 40px; the place of the name area shows up as "name area" in a failure). \
 If the sending element is near the top right corner of the outermost node and the line to the bend point fails because it runs along the \
 slanted line of the depth bands at that corner, move the sending element about 20px sideways. If the line ends deeper, do not put the \
@@ -58,15 +58,16 @@ label — {LABEL_ROOM}. A one-line «deploy» actually fits in the usual 80px si
 or 60px down."""
 
 TIPS = f"""Deployment diagram layout tips:
-- Put the nodes on the user side (PCs, phones and so on) at one end and the server and database nodes in order toward the other, so \
-that communication paths do not cross.
-- A communication path connects the centers of two nodes. To make the paths straight, give nodes in one row the same top and height, and \
+- Put the user-side nodes (PCs, phones) at one end and the server and database nodes in order toward the other, so that communication \
+paths do not cross.
+- Communication paths connect the centers of two nodes. To make them straight, give nodes in one row the same top and height, and \
 nodes in one column the same left and width: give the drawn height (width) of the tallest (widest) node of that row (column) to its \
 others, and again whenever a node grows.
-- A line from outside a node to an element inside it (the end element, which may be a node) fails if it passes through the name (top \
-middle of the front face) of a node holding the end element. Put the sending element beside the outermost node with its top between the \
-top and bottom edges of the end element, or below that node with its left between the left and right sides of the end element. Of left, \
-right and below, choose a side with no other element between the node border and the end element. For above, see "A line into a node from above" in elements.
+- A line from an element outside a node (the outside element) to one inside it (the end element, which may be a node) fails if it passes \
+through the name (top middle of the front face) of a node holding the end element. Put the outside element beside the outermost node \
+with its own top between the top and bottom edges of the end element, or below that node with its own left between the left and right \
+sides of the end element. Choose left, right or below, with no other element between the node border and the end element. For above, see \
+"A line into a node from above" in elements.
 {spacing_tips(SPEC, "relation names and stereotypes", across="a node border")}"""
 
 INTRO = f"""Draws a deployment diagram as a PNG and checks it. Shows which \

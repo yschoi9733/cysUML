@@ -1,6 +1,5 @@
 import base64
 import importlib.util
-import inspect
 import io
 import json
 import os
@@ -190,8 +189,10 @@ def test_each_tool_carries_its_flow_and_tips_and_the_instructions_carry_the_flow
     for name, (tips, kinds, spec) in PLACED_TOOLS.items():
         tool = tools[name].description
         assert guide.flow(spec, kinds) in tool and tips in tool
-        # 표기 규칙 알림은 알림(Notice)을 내는 규칙을 쓰는 도구의 설명에만 적는다
-        gives = any("Notice(" in inspect.getsource(c) for c in type(spec.rules).__mro__[:-2])  # 끝 둘은 Rules·object
+        # 표기 규칙 알림은 클래스끼리의 실체화에 알림을 내는 도구의 설명에만 적는다
+        boxes = [{"name": n, "kind": "class", "left": 0, "top": 200 * i} for i, n in enumerate("AB")]
+        data = {spec.list_field: boxes, "relations": [{"kind": "realization", "from": "A", "to": "B"}]}
+        gives = "realization" in spec.relations and bool(boxdiagram.parse(spec, data).notices)
         assert spec.rules.gives_notices == gives and ("(notation rules)" in tool) == gives, name
         if name in TRUNK_TOOLS:  # 공유 줄기 안내가 든 관계 필드가 그 도구의 relations 인자 설명에 그대로 들어간다
             assert guide.relation_fields(spec) in arg(tools[name], "relations")

@@ -337,8 +337,8 @@ def test_side_or_below_sender_reaches_a_deeper_end_at_the_basic_spacing(outer, e
         for offset in (0, 20):
             r = sent_from(outer, sender, side, basic_gap(side), make, end, offset)
             assert r.passed, (side, offset, r.summary())
-    assert "beside the outermost node with its top between the top and bottom edges of the end element" in D.TIPS
-    assert "below that node with its left between the left and right sides of the end element" in D.TIPS
+    assert "beside the outermost node with its own top between the top and bottom edges of the end element" in D.TIPS
+    assert "below that node with its own left between the left and right sides of the end element" in D.TIPS
 
 
 def test_side_sender_picks_the_side_with_nothing_in_the_way():
@@ -349,7 +349,7 @@ def test_side_sender_picks_the_side_with_nothing_in_the_way():
     assert ("line_through_box", ("x.war->B", "A")) in [(f.kind, f.elements) for f in r.failures]
     for side in ("right", "below"):
         assert sent_from(server, sender, side, basic_gap(side), deploy, "B").passed, side
-    assert "choose a side with no other element between the node border and the end element" in D.TIPS
+    assert "with no other element between the node border and the end element" in D.TIPS
 
 
 def test_bend_from_above_does_not_reach_a_deeper_end():
