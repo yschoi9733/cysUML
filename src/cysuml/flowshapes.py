@@ -255,5 +255,5 @@ def parse_flow(spec: Spec, data: Any) -> Diagram:
 def ends_errors(spec: Spec) -> str:
     """parse_flow가 따로 모아 알리는 오류를 도구 설명 결과 절에 적는 문장. 두 그림 모두 관계 종류가 하나(전이·흐름)다."""
     (relation,) = spec.relations.values()
-    return (f"{sentence(article(relation.label))} into an initial point or out of a final point is reported separately, once the "
-            "fields are valid.")
+    return (f"{sentence(article(relation.label))} into an initial point or out of a final point is reported separately, once "
+            "everything but the layout is valid.")

@@ -416,14 +416,16 @@ class ClassRules(Rules):
         pairs = [_quoted(spec, ks, "and") for ks in families.values() if len(ks) > 1]
         one_kind = ", ".join(f"{p} {'count ' if i == 0 else ''}as one kind" for i, p in enumerate(pairs))
         never = [k for k in NOT_INHERITED if k in spec.shapes]
-        return "\n".join([
+        rule = (
             f"  - Rule: a generalization connects {spec.words.nouns} of the same kind{f' ({one_kind})' if pairs else ''}."
             + (f" Kinds that cannot be an end of a generalization: {_quoted(spec, never, 'and')}." if never else "")
             + " A class implementing an interface is a realization. A generalization between different kinds, or one that forms a "
-            "cycle (A inherits from B and B from A, also over several steps), is an input error.",
-            self.notice_guide(spec)])
+            "cycle (A inherits from B and B from A, also over several steps), is an input error.")
+        return "\n".join(filter(None, (rule, self.notice_guide(spec))))
 
     def notice_guide(self, spec: Spec) -> str:
+        if REALIZATION not in spec.relations:
+            return ""
         quiet = _quoted(spec, (k for k in spec.shapes if (d := REALIZED.get(_base(k))) and d.doers is None), "or")
         limited: dict[tuple[str, ...], list[str]] = {}  # 하는 쪽이 정해진 대상들 — 하는 쪽 종류 → 대상 종류들
         for k in spec.shapes:
