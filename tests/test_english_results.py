@@ -3,7 +3,6 @@
 본다. 옮기다 빠뜨린 문구를 잡으려는 것이다."""
 import ast
 import re
-from collections import Counter
 from pathlib import Path
 
 import anyio
@@ -21,7 +20,7 @@ from cysuml import server, statediagram, usecasediagram
 from cysuml.parsing import InputError
 
 HANGUL = re.compile(r"[ᄀ-ᇿ㄰-㆏가-힣]")
-TILDE = re.compile("[~～〜∼]")
+TILDE = re.compile(r"\S*[~～〜∼]\S*")
 
 
 def no_hangul(text):
@@ -210,9 +209,19 @@ def test_instructions_tool_descriptions_and_argument_descriptions_are_english():
 
 def test_english_text_uses_no_tilde():
     """영어에서 ~는 '약'이라는 뜻이라 범위는 en dash로, 어림수는 about으로 쓴다. 입력으로 내기 어려운 문구까지 보려고 소스의 문자열을
-    본다(한글이 든 독스트링은 뺀다). 남은 것은 ~ 글자 자체를 가리키는 것뿐이다 — 가시성 "~"(classdiagram·guide)와 out_dir의 홈 폴더 ~(server)."""
-    found = Counter(path.name for path in Path(server.__file__).parent.glob("*.py")
-                    for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-                    if isinstance(n, ast.Constant) and isinstance(n.value, str)
-                    and TILDE.search(n.value) and not HANGUL.search(n.value))
-    assert found == {"classdiagram.py": 1, "guide.py": 1, "server.py": 3}
+    본다(독스트링은 뺀다). 남은 것은 ~ 글자 자체를 가리키는 것뿐이다 — 가시성과 out_dir의 홈 폴더."""
+    found = []
+    for path in sorted(Path(server.__file__).parent.glob("*.py")):
+        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        docstrings = {id(n.value) for n in nodes if isinstance(n, ast.Expr)}
+        found += [(path.name, word) for n in nodes if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                  and id(n) not in docstrings for word in TILDE.findall(n.value)]
+    assert sorted(found) == [("classdiagram.py", "~"), ("guide.py", '"~"'),
+                             ("server.py", "'~'"), ("server.py", "~"), ("server.py", "~")]
+
+
+@pytest.mark.parametrize("kind", ["bar_on_participant", "bar_outside_frame", "frame_overlap", "message_in_ref"])
+def test_ranges_are_written_low_to_high_with_an_en_dash(english_base, looped, kind):
+    found = SC.find(SCT.CASES[kind](looped if kind in SCT.LOOPED_KINDS else english_base))
+    ranges = [r for f in found for r in re.findall(r"(-?[\d.]+)–(-?[\d.]+)", f.problem)]
+    assert ranges and all(float(a) < float(b) for a, b in ranges), [f.problem for f in found]
