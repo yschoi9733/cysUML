@@ -615,7 +615,7 @@ def test_tool_description_states_the_rules():
                  "«extend» (A includes or extends B, and B in turn A, also over several steps), are input errors too (a cycle that mixes "
                  "«include» and «extend» is accepted)."]:
         assert line in lines, line
-    assert "any relation can have one" in guide.NEW_INPUT  # 위 규칙이 인용하는 말
+    assert "any relation can have one" in guide.new_input(U.SPEC)  # 위 규칙이 인용하는 말
     assert ("A relation from an element to itself needs at least two bend points (association and generalization cannot do this even with "
             "bend points)." in U.ARGS["relations"])
     # 규칙은 in만 본다 — 자리(경계 밖)는 배치 요령이 말한다

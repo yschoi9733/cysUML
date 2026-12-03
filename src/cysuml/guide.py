@@ -7,7 +7,7 @@
 줄기), 관계 이름·다중도를 두는 자리(relations의 name·multiplicity).
 
 - flow(가): AI가 배치하는 그림을 그리는 흐름과, 그 도구에서 날 수 있는 불합격 목록.
-- NEW_INPUT(나): 새 그림 도구가 모두 받는 입력 규칙(열쇠·여러 줄 이름·관계 스테레오타입).
+- new_input(나): 새 그림 도구가 모두 받는 입력 규칙(열쇠·여러 줄 이름·관계 스테레오타입). in은 안에 요소를 두는 도구에만 적는다.
 - PLACED_ELEMENTS(다): 패키지도·컴포넌트도·배치도(deployment diagram)가 함께 받는 요소 종류.
 - relation_fields(라): 도구 정의가 받는 관계 종류(클래스도 관계 여섯 가지 가운데 고른 것 등)와 연관의 기본 방향, 표기 규칙으로 만드는
   관계 필드. 공유 줄기를 받는 관계(상속·실체화)가 있으면 그 모양을 쓰는 법도 붙인다. 관계 이름을 두는 자리(NAME_SPOT)와 via 설명의
@@ -18,7 +18,8 @@
 - places_result(사): 새 도구의 결과 글 설명. 그 도구의 모양과 관계에 따라 자리 뒤에 덧붙는 것(모양 자리·선이 향하는 점·종류마다
   향하는 점)이 있음을 알린다. 그 줄(place_extras)은 클래스도 결과 설명도 쓴다.
 - spacing_tips(아): AI가 배치하는 그림의 배치 요령 끝 두 항목(요소 사이 띄우기·요소 크기).
-- box_tool(자): 상자 그림(공용 엔진 boxdiagram이 그리는 그림) 도구 설명 전체. 그림 모듈은 그 그림의 소개·요령만 넘긴다.
+- box_tool(자): 상자 그림(공용 엔진 boxdiagram이 그리는 그림) 도구 설명 전체. 그림 모듈은 그 그림의 소개·요령과, 다르면 불합격
+  종류·오류 문장을 넘긴다. 소개의 끝 문장(drawn_as_given)과 결과 절의 오류 항목(errors_result)은 클래스도·교류도도 쓴다.
 - box_args(차): 상자 그림 도구의 elements·relations 인자 설명. 그림 모듈은 요소 필드·관계 필드·표기 절을 넘긴다.
 - COMMON_ARGS(카): 모든 도구가 받는 file_name·out_dir·scale 인자 설명.
 """
@@ -64,7 +65,7 @@ KIND_NAMES = {  # 불합격 종류(boxcheck.KINDS)를 도구 설명에 쓰는 �
 assert tuple(KIND_NAMES) == KINDS
 
 PLACED_FLOW = """{steps} — repeat until the check passes:
-1. Choose where the {nouns} go (left, top) and, where needed, bend points (via), and draw.
+1. Choose where {nouns} go (left, top) and, where needed, bend points (via), and draw.
 2. Read the check result and look at the image. Each problem names what is involved, its place (left, top, width×height in \
 logical coordinates) and its own fix to follow.
 3. Draw the corrected input with the same file_name (the files are overwritten).
@@ -85,7 +86,7 @@ def flow(spec: Optional[Spec] = None, kinds: Iterable[str] = KINDS) -> str:
                                   notices=told.format(", in tools that have them"))
     names = kind_names(tuple(kinds), spec.words)
     steps = PLACED_FLOW.format(steps="Steps", nouns=spec.words.nouns, notices=told.format("") if spec.rules.notice_guide(spec) else "")
-    return f"{steps}\n\n{len(names)} kinds of failure (not fit for a document): {'; '.join(names)}."
+    return f"{steps}\n\n{len(names)} kinds of failure (unfit for a document): {'; '.join(names)}."
 
 
 COMMON_ARGS = {
@@ -116,7 +117,7 @@ SAVED_INPUT = (f"Each tool also saves the input it drew as <file_name>{INPUT_SUF
 SAVED = f"the saved file paths (the image and its input, <file_name>{INPUT_SUFFIX} — see file_name) and the image size in px"
 
 PLACES_RESULT = (f"- Text: the check result, where each element was drawn (key and left, top, width×height), {SAVED}. Elements given "
-                 "those positions in the next input do not move.")
+                 "the same left, top in the next input do not move.")
 
 
 def _aiming(spec: Spec) -> list[str]:
@@ -175,12 +176,18 @@ visibility (default "-") and static; operation objects take name (required), par
 "+") and static. visibility is "+", "-", "#", "~" or "" (none); static true underlines the entry."""
 
 NEW_INPUT = """Common input (keys and names):
-- id: the key of the element. "from" and "to" of a relation, and "in", refer to elements by key. Without an id, a one-line name is the \
+- id: the key of the element. "from" and "to" of a relation{held} refer to elements by key. Without an id, a one-line name is the \
 key. Give an id to an element with a multi-line name, no name or the same name as another. Keys must be unique.
 - name: a string for one line, or a list with a string per line (["Order", "management"]). The tool does not wrap lines, so split \
 a long name into a list. A line cannot contain a newline character. The name of a relation takes a list too.
 - stereotype of a relation: the name without «» (include, extend, deploy, manifest, use and so on). It does not make a new kind of \
 relation; any relation can have one («deploy» goes on a dependency). It is drawn in the text row above the relation name."""
+
+
+def new_input(spec: Spec) -> str:
+    """(나) 입력 규칙. in은 안에 요소를 두는 모양이 있는 도구에만 적는다."""
+    return NEW_INPUT.replace("{held}", ', and "in",' if _holds(spec) else "")
+
 
 NAME_SIDE = f"""- name_side: for an element whose name is drawn outside its shape, the side the name goes on: \
 {either([f'"{s}"' for s in SIDES])} (the first is the default). The position of the element covers both shape and name, and left, \
@@ -374,7 +381,7 @@ def spacing_tips(spec: Spec, label: str, size_note: str = "", across: str = "") 
     return (f"- Leave room for {label} between {spec.words.nouns}: start at about 80px sideways and 60px down, more for long "
             f"text{f'; for lines across {across}, see Room for labels in {spec.list_field}' if across else ''}.\n"
             f"- The tool grows {spec.words.nouns} to fit their text{inner}{size_note}. Read the drawn sizes from \"{spec.words.places}\" in "
-            f"the result and use them in the next input.")
+            f"the result and use them to lay out the next input.")
 
 
 def box_tool(intro: str, spec: Spec, tips: str, kinds: Iterable[str] = KINDS, errors: str = "") -> str:
@@ -400,5 +407,5 @@ def box_args(spec: Spec, elements: str, relations: str, notation: str = "") -> d
     """(차) 상자 그림 도구의 요소 목록·relations 인자 설명(인자 이름 → 글). 그림 모듈은 요소 필드(elements)·관계 필드(relations)·
     표기 절(notation)을 넘긴다. 요소 목록 인자 설명에는 요소 필드 뒤에 공용 입력 절, 중첩 절(안에 요소를 두는 모양이 있는 도구만),
     표기 절을 이 순서로 붙인다 — 요소와 관계를 함께 설명하는 절도 쪼개지 않고 이 인자 한곳에 둔다."""
-    parts = [elements, NEW_INPUT] + ([NESTING] if _holds(spec) else []) + ([notation] if notation else [])
+    parts = [elements, new_input(spec)] + ([NESTING] if _holds(spec) else []) + ([notation] if notation else [])
     return {spec.list_field: "\n\n".join(parts), "relations": relations}

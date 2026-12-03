@@ -288,7 +288,7 @@ def test_start_and_end_rules_are_told_together_for_every_relation():
 def test_tool_description_uses_the_shared_pieces_and_its_own_relation_fields():
     for part in (guide.flow(S.SPEC, K.KINDS), guide.PLACES_RESULT, S.TIPS):
         assert part in S.TOOL
-    for part in (guide.NEW_INPUT, guide.NESTING):
+    for part in (guide.new_input(S.SPEC), guide.NESTING):
         assert part in S.ARGS["elements"]
     whole = "\n".join([S.TOOL, *S.ARGS.values()])  # "없다"는 인자 설명까지 함께 본다 — 입력 글은 인자 설명에 있다
     assert guide.relation_fields(S.SPEC) not in whole and guide.place_extras(S.SPEC) == ""

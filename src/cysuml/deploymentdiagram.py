@@ -69,7 +69,7 @@ sides of the end element. Choose left, right or below, with no other element bet
 {spacing_tips(SPEC, "relation names and stereotypes", across="a node or package border")}"""
 
 INTRO = f"""Draws a deployment diagram as a PNG and checks it. Shows which \
-software (components, artifacts) runs on which computer (node), by putting it inside nodes or drawing «deploy» from outside, with \
+components and artifacts run on which computer (node), by putting them inside nodes or drawing «deploy» from outside, with \
 communication paths between nodes. Classes and packages can be mixed in, and components and artifacts drawn as icons. \
 {drawn_as_given()}"""
 

@@ -231,14 +231,14 @@ def test_description_names_the_failure_kinds_of_each_tool_in_check_order():
     assert set(classcheck.KINDS) == set(boxcheck.KINDS) - set(boxcheck.NESTED_KINDS)
     # 클래스도 도구는 요소를 상자, 테두리를 변이라고 부른다(그 도구의 입력·결과·검사 글과 같은 말)
     class_names = guide.kind_names(classcheck.KINDS, boxdiagram.BOX_WORDS)
-    assert f"{len(class_names)} kinds of failure (not fit for a document): {'; '.join(class_names)}." in server.CLASS_TOOL
+    assert f"{len(class_names)} kinds of failure (unfit for a document): {'; '.join(class_names)}." in server.CLASS_TOOL
     assert {"boxes overlapping or touching", "a line along the side of its end box",
             "an end shape touching the side of the box at the line's other end", "an end shape inside the box at its end"} <= set(class_names)
     assert not any("element" in n or "border" in n for n in class_names)
     class_all = "\n".join([server.CLASS_TOOL, *server.CLASS_ARGS.values()])  # "없다"는 인자 설명까지 함께 본다
     assert not any(n in class_all for n in guide.kind_names(boxcheck.NESTED_KINDS, boxdiagram.BOX_WORDS))
     names = guide.kind_names(boxcheck.KINDS)
-    assert f"{len(names)} kinds of failure (not fit for a document): {'; '.join(names)}." in packagediagram.TOOL
+    assert f"{len(names)} kinds of failure (unfit for a document): {'; '.join(names)}." in packagediagram.TOOL
     assert "a line through a part of its end element outside the body (such as a name area) or through the name area of an element holding its end" in names
 
 
@@ -298,9 +298,10 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
         for part in (guide.places_result(spec), guide.IMAGE_RESULT):
             assert tool.count(part) == 1, name
         # 공용 입력·중첩·표기 절은 요소 목록 인자 설명 끝에 이 순서로, 빈 줄 하나씩 띄워 붙는다
-        sections = [guide.NEW_INPUT] + ([guide.NESTING] if holds else []) + ([module.NOTATION] if name in ACROSS else [])
-        assert elements.endswith("\n\n" + "\n\n".join(sections)) and elements.count(guide.NEW_INPUT) == 1, name
-        assert guide.NEW_INPUT not in tool and guide.NESTING not in tool and guide.NEW_INPUT not in module.ARGS["relations"], name
+        sections = [guide.new_input(spec)] + ([guide.NESTING] if holds else []) + ([module.NOTATION] if name in ACROSS else [])
+        assert elements.endswith("\n\n" + "\n\n".join(sections)) and elements.count(guide.new_input(spec)) == 1, name
+        assert guide.new_input(spec) not in tool and guide.NESTING not in tool and guide.new_input(spec) not in module.ARGS["relations"], name
+        assert ('and "in", refer' in elements) == holds, name
         # 중첩 절과 "inner elements"는 안에 요소를 두는 모양이 있는 도구에만(액티비티도는 없다)
         assert (guide.NESTING in elements) == holds == (name != "draw_activity_diagram"), name
         assert module.TIPS.endswith("\n" + guide.spacing_tips(spec, label, across=ACROSS.get(name, "")))
@@ -321,7 +322,7 @@ def test_box_tool_descriptions_share_their_input_result_and_closing_tips():
 
 def test_closing_tips_of_every_placed_tool_say_the_next_input():
     for name, (tips, _, spec) in PLACED_TOOLS.items():
-        assert tips.endswith(f'Read the drawn sizes from "{spec.words.places}" in the result and use them in the next input.'), name
+        assert tips.endswith(f'Read the drawn sizes from "{spec.words.places}" in the result and use them to lay out the next input.'), name
     assert server.CLASS_TIPS.endswith("\n" + guide.spacing_tips(classdiagram.SPEC, "relation names and multiplicities",
                                                                 f" (at least {classdiagram.MIN_WIDTH}px wide)"))
     assert "(at least 90px wide)" in server.CLASS_TIPS
@@ -769,7 +770,7 @@ def test_shapes_that_aim_aside_are_the_shapes_whose_lines_aim_away_from_the_midd
 def test_component_description_carries_the_lollipop_its_name_side_and_its_circle_place():
     # 컴포넌트도는 모양 밖 이름이 있는 제공 인터페이스 원을 받으므로 이름 쪽(바)과 모양 자리를 쓰는 법을 넣고, 연관 기본 방향은 '없음'이다
     tool, args = componentdiagram.TOOL, componentdiagram.ARGS
-    for part in (guide.PLACED_ELEMENTS, guide.NEW_INPUT, guide.NESTING, guide.NAME_SIDE):
+    for part in (guide.PLACED_ELEMENTS, guide.new_input(componentdiagram.SPEC), guide.NESTING, guide.NAME_SIDE):
         assert part in args["elements"]
     assert guide.PLACES_RESULT in tool and SHAPE_PLACE in args["relations"]
     assert 'kind "lollipop"' in args["elements"] and '"to", "from", "both" or "none" (default)' in args["relations"]
