@@ -167,7 +167,7 @@ def test_element_or_label_on_the_name_of_an_interface_fails(monkeypatch):
 @pytest.mark.parametrize("side", ["left", "right", "below", "above"])
 @pytest.mark.parametrize("outward", [False, True], ids=["in", "out"])
 def test_element_outside_a_package_with_room_for_the_label_passes_either_way(stereotype, name, side, outward):
-    # 두 겹 패키지 안의 Svc와 밖의 jar를 요령의 간격(guide.LABEL_ROOM)만큼 띄우면, 선 방향(밖→안, 안→밖)과 jar를 Svc 변의 어디에
+    # 두 겹 패키지 안의 Svc와 밖의 jar를 표기 절의 간격(guide.LABEL_ROOM)만큼 띄우면, 선 방향(밖→안, 안→밖)과 jar를 Svc 변의 어디에
     # 두든 합격한다. 위에서는 Svc를 이름 탭 오른쪽에 두어 선이 탭을 지나지 않게 한다
     elements = [el("package", "orders", 0, 0), el("package", "core", 100, 44, **{"in": "orders"}),
                 el("component", "Svc", 120, 88, **{"in": "core"})]
@@ -209,14 +209,14 @@ def test_label_from_outside_a_package_moves_off_its_border_at_the_basic_spacing(
     (label,) = r.labels
     assert (label.x, label.y) not in B.name_spots(r.points, label.lines)
     assert guide.LABEL_ROOM in C.NOTATION and "for lines across a package or node border, see Room for labels in elements" in C.TIPS
-    # 요령의 간격(아래면 줄 수 × 15 + 글자 폭 ÷ 4 + 25px)만큼 아래에 두어도 합격한다
+    # 표기 절의 간격(아래면 줄 수 × 15 + 글자 폭 ÷ 4 + 25px)만큼 아래에 두어도 합격한다
     below = el("artifact", "order.jar", svc[0] + 10, pkg[3] + 15 + text_width("«manifest»") / 4 + 25)
     assert report([*elements, below], [rel("dependency", "order.jar", "OrderService", stereotype="manifest")]).passed
 
 
 @pytest.mark.parametrize("gap, passed", [(20, False), (30, False), (40, True), (90, True)])
 def test_arrows_into_one_circle_need_room_between_them(gap, passed):
-    # 배치 요령의 "들어오는 방향이 40°쯤 넘게 벌어지게". 쓰는 쪽은 서로 겹치지 않게 멀리 둔다
+    # 배치 요령대로 들어오는 방향이 40°쯤 넘게 벌어져야 한다. 쓰는 쪽은 서로 겹치지 않게 멀리 둔다
     d = draw([el("lollipop", "Api", 0, 0)])
     api = placed(d, "Api")
     cx, cy = (api.shape_rect[0] + api.shape_rect[2]) / 2, (api.shape_rect[1] + api.shape_rect[3]) / 2
@@ -390,7 +390,7 @@ def test_ball_name_sits_far_enough_that_a_socket_misses_it(monkeypatch, gap, pas
 @pytest.mark.parametrize("other, turn, passed", [("association", 95, False), ("association", 100, True),
                                                  ("dependency", 105, False), ("dependency", 110, True)])
 def test_bar_and_arrow_need_room_from_the_socket(other, turn, passed):
-    # 배치 요령의 "막대는 100°, 화살표는 110° 넘게"(실측 경계는 98°·108°). 막대는 반원 끝에 닿고, 화살표는 화살촉이 반원에 겹친다
+    # 배치 요령대로 소켓은 막대에서 100°, 화살표에서 110° 넘게 떼어야 한다(실측 경계는 98°·108°). 막대는 반원 끝에 닿고, 화살표는 화살촉이 반원에 겹친다
     r = socket_and(other, 180 - turn)
     assert r.passed == passed, r.summary()
     assert passed or kinds(r) == ["line_through_head" if other == "association" else "head_overlap"]

@@ -229,7 +229,7 @@ def test_tips_send_from_outside_a_node_with_room_for_the_label():
     assert guide.LABEL_ROOM in D.NOTATION
     assert "so keep the outside element far enough from the outermost of them for that label" in D.NOTATION
     assert ("to the left or right, at least the width of the longest label line + 15px; above or below, at least the number of label lines × 15 + the "
-            "width of the longest line ÷ 4 + 25px." in guide.LABEL_ROOM)
+            "width of the longest label line ÷ 4 + 25px." in guide.LABEL_ROOM)
     assert "A one-line «deploy» actually fits in the usual 80px sideways or 60px down" in D.NOTATION
 
 
@@ -238,7 +238,7 @@ def basic_gap(side):
 
 
 def estimate(s):
-    """요령의 선 글자 폭 어림: 영문·숫자·ASCII 기호 한 글자 11px(W·@·%는 14px), 한글 12px, 그 밖의 글자 14px."""
+    """표기 절의 선 글자 폭 어림: 영문·숫자·ASCII 기호 한 글자 11px(W·@·%는 14px), 한글 12px, 그 밖의 글자 14px."""
     def one(c):
         if c.isascii():
             return 14 if c in "W@%" else 11
@@ -270,7 +270,7 @@ def test_label_width_estimate_of_the_tip_is_an_upper_bound_for_every_character()
 
 
 def label_room(side, lines, measure=text_width):
-    """요령의 간격: 옆이면 가장 긴 줄의 글자 폭(measure로 잰다) + 15, 아래·위면 줄 수 × 15 + 가장 긴 줄의 글자 폭 ÷ 4 + 25."""
+    """표기 절의 간격: 옆이면 가장 긴 줄의 글자 폭(measure로 잰다) + 15, 아래·위면 줄 수 × 15 + 가장 긴 줄의 글자 폭 ÷ 4 + 25."""
     w = max(measure(s) for s in lines)
     return w + 15 if side in ("left", "right") else 15 * len(lines) + w / 4 + 25
 
@@ -388,7 +388,7 @@ LONG = {  # 기본 간격(가로 80px)보다 넓은 선 글자 → (선 만들�
 @pytest.mark.parametrize("label", [*LABELS, *LONG])
 @pytest.mark.parametrize("side", ["left", "right", "below"])
 def test_sender_with_room_for_the_label_passes_and_a_long_label_needs_more_than_the_basic_spacing(outer, label, side):
-    # 요령의 간격(옆이면 가장 긴 줄의 글자 폭 + 15px, 아래면 줄 수 × 15 + 글자 폭 ÷ 4 + 25px)이면 보내는 요소를 끝 요소 변의 어디에
+    # 표기 절의 간격(옆이면 가장 긴 줄의 글자 폭 + 15px, 아래면 줄 수 × 15 + 글자 폭 ÷ 4 + 25px)이면 보내는 요소를 끝 요소 변의 어디에
     # 두든 합격한다(아래에서 비스듬한 선은 넓은 글자가 구간 방향으로 더 차지한다). 80px보다 넓은 글자는 옆에서 기본 간격만 띄우면
     # 글자가 들어갈 빈 자리가 없어 불합격이다
     make, lines = {**LABELS, **LONG}[label]
@@ -425,7 +425,7 @@ CLUSTER = [device("Application Server Cluster", 0, 0),
 
 
 def tip_bend(outer, sender):
-    """요령의 꺾는 점: 이름 칸에서 보내는 요소 쪽으로 40px 바깥, 이름 칸 아랫변 10px 아래."""
+    """표기 절의 꺾는 점: 이름 칸에서 보내는 요소 쪽으로 40px 바깥, 이름 칸 아랫변 10px 아래."""
     zone = placed(draw(outer), outer[0]["name"]).zones[0].rect
     middle = sender["left"] + size_of(sender)[0] / 2
     return [[zone[0] - 40 if middle < (zone[0] + zone[2]) / 2 else zone[2] + 40, zone[3] + 10]]
@@ -439,7 +439,7 @@ def above(outer, sender, left, gap):
 @pytest.mark.parametrize("outer, left", [(OUTER, -50), (OUTER, 190), (CLUSTER, -140), (CLUSTER, 280)])
 @pytest.mark.parametrize("label", LABELS)
 def test_sender_above_beside_the_name_follows_the_tip_with_one_bend(outer, left, label):
-    # 이름 칸 바로 위는 아니지만 곧은 선이 이름 칸을 지나는 자리(바깥 노드 윗변에서 기본 간격만큼 위)에서, 요령의 꺾는 점을
+    # 이름 칸 바로 위는 아니지만 곧은 선이 이름 칸을 지나는 자리(바깥 노드 윗변에서 기본 간격만큼 위)에서, 표기 절의 꺾는 점을
     # 하나 주면 합격한다. 이름이 길어 이름 칸 옆 앞면이 34px뿐이라 꺾는 점이 앞면 밖에 놓여도 같다
     make, lines = LABELS[label]
     sender = above(outer, el("artifact", "order.war", 0, 0), left, VERTICAL_GAP)
@@ -458,7 +458,7 @@ def test_sender_above_beside_the_name_follows_the_tip_with_one_bend(outer, left,
 @pytest.mark.parametrize("outer, left", [(OUTER, -50), (OUTER, 190), (CLUSTER, -140), (CLUSTER, 280)])
 @pytest.mark.parametrize("label", [*LABELS, *LONG])
 def test_label_above_with_the_bend_passes_with_room_for_it(outer, left, label):
-    # 위에 둘 때도 요령의 간격(줄 수 × 15 + 글자 폭 ÷ 4 + 25px)이면 세 줄 글자와 80px보다 넓은 글자도 합격한다
+    # 위에 둘 때도 표기 절의 간격(줄 수 × 15 + 글자 폭 ÷ 4 + 25px)이면 세 줄 글자와 80px보다 넓은 글자도 합격한다
     make, lines = {**LABELS, **LONG}[label]
     sender = above(outer, el("artifact", "order.war", 0, 0), left, label_room("above", lines))
     r = report([sender, *outer], [make("order.war", "Tomcat", via=tip_bend(outer, sender))])
@@ -468,7 +468,7 @@ def test_label_above_with_the_bend_passes_with_room_for_it(outer, left, label):
 @pytest.mark.parametrize("left", [-20, 190])
 @pytest.mark.parametrize("label", ["deploy", "two-lines"])
 def test_label_above_with_the_bend_moves_off_the_outer_border_at_the_basic_spacing(monkeypatch, left, label):
-    # 요령의 꺾는 점을 주고 바깥 노드 윗변에서 기본 간격(60px)만 떼면 선 가운데(선 위 가운데 자리와 선 옆 가운데 후보 둘)가 다
+    # 표기 절의 꺾는 점을 주고 바깥 노드 윗변에서 기본 간격(60px)만 떼면 선 가운데(선 위 가운데 자리와 선 옆 가운데 후보 둘)가 다
     # 바깥 노드 테두리에 걸린다(가운데에만 두면 불합격). 도구가 선 위에 얹은 채 빈 자리로 옮겨 합격한다
     make, lines = LABELS[label]
     sender = above(OUTER, el("artifact", "w", 0, 0), left, VERTICAL_GAP)
@@ -479,7 +479,7 @@ def test_label_above_with_the_bend_moves_off_the_outer_border_at_the_basic_spaci
         middle_only(m)
         (f,) = report(*data).failures
     assert f.kind == "text_on_box" and f.elements == ("w->Tomcat", "App Server")
-    assert "바깥 노드 윗변에서" not in D.TIPS  # 위에 둘 때도 기본 간격 밖에 따로 떼는 거리가 없다
+    assert "px above" not in D.NOTATION + D.TIPS  # 위에 둘 때도 기본 간격 밖에 따로 떼는 거리가 없다
 
 
 def test_returned_places_draw_the_same_picture():

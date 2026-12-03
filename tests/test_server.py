@@ -1143,6 +1143,7 @@ def test_every_tool_and_the_instructions_tell_about_the_input_file():
     assert instructions.count(guide.SAVED_INPUT) == 1
     for name, tool in tools.items():
         assert tool.description.count(guide.SAVED) == 1 and guide.INPUT_SUFFIX in guide.SAVED, name
+        assert tool.description.count(guide.IMAGE_RESULT) == 1, name
         file_name = arg(tool, "file_name")  # 저장한 입력으로 다시 그리는 법은 file_name 인자 설명에 있다
         assert guide.INPUT_SUFFIX in file_name and "existing files are overwritten" in file_name, name
         assert "To change an existing diagram, read its input file" in file_name, name

@@ -94,8 +94,8 @@ COMMON_ARGS = {
                  f"({INPUT_SUFFIX}: the tool name in \"tool\", and this input without out_dir); existing files are overwritten. To "
                  f"change an existing diagram, read its input file, edit it and draw it with the tool it names, giving its "
                  f"folder as out_dir. Unedited, it draws the same picture (the tools ignore \"tool\").",
-    "out_dir": f"Folder to save in. The default is {DEFAULT_DIR}/ under the server's working folder; a relative path also starts "
-               f"from that folder.",
+    "out_dir": f"Folder to save in. The default is {DEFAULT_DIR}/ under the server's working folder; a relative path is taken "
+               f"from the server's working folder.",
     "scale": f"Output scale (default {SCALE:g}, at least {MIN_SCALE:g}). Usually leave it out.",
 }
 
@@ -238,7 +238,7 @@ fails.
 # 바깥 요소 밖의 요소와 안의 요소 사이 간격. 배치도·컴포넌트도에서 잰 합격 간격(아래·위는 선이 비스듬하면 글자 폭에도 달린다)을
 # 여유를 두고 덮는 값이다
 LABEL_ROOM = (f"to the left or right, at least the width of the longest label line + 15px; above or below, at least the number of label lines × "
-              f"{LABEL_LINE:g} + the width of the longest line ÷ 4 + 25px. Estimate the width generously at 11px per ASCII letter, digit "
+              f"{LABEL_LINE:g} + the width of the longest label line ÷ 4 + 25px. Estimate the width generously at 11px per ASCII letter, digit "
               "or symbol (14px for W, @ and %), 12px per Korean character and 14px per other character, and if a failure shows "
               "the place of the label (width×height), use that width instead")
 
