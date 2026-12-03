@@ -20,7 +20,7 @@ from cysuml import server, statediagram, usecasediagram
 from cysuml.parsing import InputError
 
 HANGUL = re.compile(r"[ᄀ-ᇿ㄰-㆏가-힣]")
-RANGE_TILDE = re.compile(r"[\d)\]]\s*~\s*[-(\[]?\d")
+BARE_TILDE = re.compile(r"""(?<!['"])~|~(?!['"])""")
 
 
 def no_hangul(text):
@@ -217,10 +217,11 @@ def literals(tree):
             yield n.value
 
 
-def test_ranges_are_not_written_with_a_tilde():
-    """영어에서 ~는 '약'이라는 뜻이라 범위는 en dash로 쓴다. 입력으로 내기 어려운 문구까지 보려고 소스의 문자열을 본다(한글이 든 독스트링은 뺀다)."""
+def test_english_text_has_no_tilde_except_the_quoted_character():
+    """영어에서 ~는 '약'이라는 뜻이라 범위는 en dash로, 어림수는 about으로 쓴다. 입력으로 내기 어려운 문구까지 보려고 소스의 문자열을
+    본다. 한글이 든 독스트링과, ~ 글자 자체를 가리키는 것(따옴표로 감쌌거나 문자열이 ~ 하나뿐)은 뺀다."""
     sources = sorted(Path(server.__file__).parent.glob("*.py"))
     assert len(sources) > 10
     for path in sources:
         for text in literals(ast.parse(path.read_text(encoding="utf-8"))):
-            assert HANGUL.search(text) or not RANGE_TILDE.search(text), f"{path.name}: {text}"
+            assert text == "~" or HANGUL.search(text) or not BARE_TILDE.search(text), f"{path.name}: {text}"
