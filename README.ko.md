@@ -40,9 +40,9 @@ uvx cysuml
 - **Claude Code:** `claude mcp add cysuml -- uvx cysuml`
 - **다른 클라이언트:** 영어 안내 [Install](README.md#install) 절의 JSON 설정에 같은 명령을 넣는다.
 - **버전:** `uvx cysuml`은 가장 새 버전을 띄운다. 클라이언트가 서버를 띄울 때마다 uv가 PyPI에 묻고, 받은 답은 10분까지 다시
-  쓴다. `uv tool install cysuml`로 설치해 두었으면 uvx는 그 설치본을 띄우니 `uv tool upgrade cysuml`로 올린다. 한 버전에
-  머물려면 이름 뒤에 버전을 붙인다 — `uvx cysuml@0.3.1`(JSON에서는 `"args": ["cysuml@0.3.1"]`). 나온 버전은
-  [PyPI 릴리스 기록](https://pypi.org/project/cysuml/#history)에 있다.
+  쓴다. `uv tool install cysuml`로 설치해 두었으면 uvx는 그 설치본을 띄우니 `uv tool upgrade cysuml`로 올린다. 버전을
+  고정하려면 이름 뒤에 버전을 붙인다 — `uvx cysuml@0.4.0`(JSON에서는 `"args": ["cysuml@0.4.0"]`). 지금까지 나온 버전은
+  [PyPI 릴리스 기록](https://pypi.org/project/cysuml/#history)에서 볼 수 있다.
 
 ## 사용법
 

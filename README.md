@@ -66,8 +66,8 @@ claude mcp add cysuml -- uvx cysuml
 
 **Versions.** `uvx cysuml` runs the newest release: each time the client starts the server, uv asks PyPI and reuses
 the answer for up to ten minutes. If you installed it with `uv tool install cysuml`, uvx runs that copy instead;
-update it with `uv tool upgrade cysuml`. To stay on one version, put it after the name: `uvx cysuml@0.3.1` (in JSON,
-`"args": ["cysuml@0.3.1"]`). The releases are listed in the [release history](https://pypi.org/project/cysuml/#history).
+update it with `uv tool upgrade cysuml`. To stay on one version, put it after the name: `uvx cysuml@0.4.0` (in JSON,
+`"args": ["cysuml@0.4.0"]`). The releases are listed in the [release history](https://pypi.org/project/cysuml/#history).
 
 ## Use
 
