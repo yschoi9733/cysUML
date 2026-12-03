@@ -134,7 +134,7 @@ def test_frames_are_read_by_kind():
      "frames[1]: covers some of the same messages as frames[0]"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")] * 3,
       "frames": [{"kind": "loop", "first": 0, "last": 1}, {"kind": "ref", "name": "R", "before": 1}]},
-     "frames[1].before: is inside frames[0] (messages[0]~[1])"),
+     "frames[1].before: is inside frames[0] (messages[0]–[1])"),
     ({"participants": life("A", "B"), "messages": [call("A", "B")], "frames": [{"kind": "ref", "name": "R", "before": 2}]},
      "frames[0].before: must be between 0 and 1"),
     ({"participants": life("A"), "notes": ["ok", 3]}, "notes[1]: must be a string"),

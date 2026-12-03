@@ -1,7 +1,9 @@
 """도구가 AI에게 건네는 글은 영어다 — 돌려주는 글(검사 결과·알림·입력 오류·서버 오류, #102)과 도구 설명·인자 설명·서버 안내문(#103).
 영어 이름만 쓴 입력이면 돌려주는 글에 한글이 하나도 없어야 한다 — 불합격 종류마다 그 종류를 내는 입력을 하나씩 두고 결과 글 전체를
 본다. 옮기다 빠뜨린 문구를 잡으려는 것이다."""
+import ast
 import re
+from pathlib import Path
 
 import anyio
 import pytest
@@ -18,6 +20,7 @@ from cysuml import server, statediagram, usecasediagram
 from cysuml.parsing import InputError
 
 HANGUL = re.compile(r"[ᄀ-ᇿ㄰-㆏가-힣]")
+TILDE = re.compile(r"\S*[~～〜∼]\S*")
 
 
 def no_hangul(text):
@@ -202,3 +205,16 @@ def test_instructions_tool_descriptions_and_argument_descriptions_are_english():
     assert tools
     for text in (instructions, *(t.model_dump_json() for t in tools)):  # 이름·도구 설명·입력 스키마(인자 설명)를 통째로 본다
         no_hangul(text)
+
+
+def test_english_text_uses_no_tilde():
+    """영어에서 ~는 '약'이라는 뜻이라 범위는 en dash로, 어림수는 about으로 쓴다. 입력으로 내기 어려운 문구까지 보려고 소스의 문자열을
+    본다(독스트링은 뺀다). 남은 것은 ~ 글자 자체를 가리키는 것뿐이다 — 가시성과 out_dir의 홈 폴더."""
+    found = []
+    for path in sorted(Path(server.__file__).parent.glob("*.py")):
+        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        docstrings = {id(n.value) for n in nodes if isinstance(n, ast.Expr)}
+        found += [(path.name, word) for n in nodes if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                  and id(n) not in docstrings for word in TILDE.findall(n.value)]
+    assert sorted(found) == [("classdiagram.py", "~"), ("guide.py", '"~"'),
+                             ("server.py", "'~'"), ("server.py", "~"), ("server.py", "~")]
