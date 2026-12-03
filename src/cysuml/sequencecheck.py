@@ -282,7 +282,7 @@ class _Scene:
 
     @staticmethod
     def lifelines(p: PlacedParticipant) -> str:
-        return ", ".join(f"{fmt_num(life.dash_top)}~{fmt_num(life.bottom)}" for life in p.lives)
+        return ", ".join(f"{fmt_num(life.dash_top)}–{fmt_num(life.bottom)}" for life in p.lives)
 
     @staticmethod
     def bar(b: PlacedBar) -> str:
@@ -308,7 +308,7 @@ class _Scene:
                              and _crosses_v(p.x, life.dash_top, life.bottom, grow(a, PAD))), None)
                 if life is not None:
                     whose = (f"the lifeline of another participant (x {fmt_num(p.x)})" if i != j
-                             else f"another lifeline of the same participant (y {fmt_num(life.dash_top)}~{fmt_num(life.bottom)})")
+                             else f"another lifeline of the same participant (y {fmt_num(life.dash_top)}–{fmt_num(life.bottom)})")
                     yield self.found("participant_overlap", (f"participants[{i}]", f"participants[{j}]"),
                                      (p.x, a[1], p.x, a[3]),
                                      f"A participant box overlaps {whose} (the box hides the lifeline or the lifeline "
@@ -588,7 +588,7 @@ class _Scene:
             for b in self.lay.bars:
                 if b.top < f.bottom and f.top < b.bottom and not (f.left < b.rect[0] and b.rect[2] < f.right):
                     yield self.found("bar_outside_frame", (f.owner, self.who(b.owner)), b.rect,
-                                     f"An activation bar sticks out past a side of {_frame(f)} (x {fmt_num(f.left)}~"
+                                     f"An activation bar sticks out past a side of {_frame(f)} (x {fmt_num(f.left)}–"
                                      f"{fmt_num(f.right)}): {self.bar(b)}.")
 
     def frame_overlaps(self) -> Iterator[Finding]:
@@ -598,16 +598,16 @@ class _Scene:
                     break
                 what = "overlap" if b.top < a.bottom - EPS else f"are only {fmt_num(b.top - a.bottom)}px apart"
                 yield self.found("frame_overlap", (a.owner, b.owner), between(a.rect, b.rect),
-                                 f"Frames {what} (they must be at least {FRAME_GAP}px apart): {_frame(a)} (y {fmt_num(a.top)}~"
-                                 f"{fmt_num(a.bottom)}), {_frame(b)} (y {fmt_num(b.top)}~{fmt_num(b.bottom)}).")
+                                 f"Frames {what} (they must be at least {FRAME_GAP}px apart): {_frame(a)} (y {fmt_num(a.top)}–"
+                                 f"{fmt_num(a.bottom)}), {_frame(b)} (y {fmt_num(b.top)}–{fmt_num(b.bottom)}).")
 
     def messages_in_refs(self) -> Iterator[Finding]:
         for r in self.lay.refs:
             for m in self.lay.messages:
                 if r.top < m.tip_y and m.y < r.bottom:  # 자기 호출은 나가는 높이~돌아오는 높이 가운데 어디든
-                    ys = fmt_num(m.y) if m.riser is None else f"{fmt_num(m.y)}~{fmt_num(m.tip_y)}"
+                    ys = fmt_num(m.y) if m.riser is None else f"{fmt_num(m.y)}–{fmt_num(m.tip_y)}"
                     yield self.found("message_in_ref", (m.owner, r.owner), m.extent,
-                                     f"{_message(m)} (y {ys}) is inside the box of {_frame(r)} (y {fmt_num(r.top)}~"
+                                     f"{_message(m)} (y {ys}) is inside the box of {_frame(r)} (y {fmt_num(r.top)}–"
                                      f"{fmt_num(r.bottom)}).")
 
     def lines_on_frames(self) -> Iterator[Finding]:

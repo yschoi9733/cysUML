@@ -10,7 +10,7 @@ import pytest
 from cysuml import boxcheck as K
 from cysuml import sequencecheck as SC
 from cysuml import sequencediagram as S
-from cysuml.report import plural
+from cysuml.report import fmt_num, plural
 
 
 def life(*names, actor=()):
@@ -332,6 +332,38 @@ def test_first_life_running_through_the_next_head_is_caught(recreated):
     longer = replace(c, lives=(replace(first, bottom=second.dash_top + 5), second))
     found = SC.find(swap(recreated, "participants", c, longer))
     assert any(f.kind == "participant_overlap" and "another lifeline of the same participant" in f.problem for f in found)
+
+
+def test_ranges_are_written_low_to_high_with_an_en_dash(base, looped, recreated):
+    def says(lay, kind, *ranges):
+        problems = [f.problem for f in SC.find(lay) if f.kind == kind]
+        assert any(re.search(".*".join(map(re.escape, ranges)), p) for p in problems), (ranges, problems)
+
+    def span(axis, low, high):
+        assert low < high
+        return f"({axis} {fmt_num(low)}–{fmt_num(high)})"
+
+    def y(item):
+        return span("y", item.top, item.bottom)
+
+    line = part(base, "A").lives[0]
+    says(CASES["bar_on_participant"](base), "bar_off_lifeline", span("y", line.dash_top, line.bottom))
+    c, m = part(recreated, "C"), recreated.messages[2]
+    first, second = c.lives
+    says(swap(recreated, "messages", m, replace(m, y=(first.bottom + second.top) / 2)), "message_off_bar",
+         f"y {fmt_num(first.dash_top)}–{fmt_num(first.bottom)}, {fmt_num(second.dash_top)}–{fmt_num(second.bottom)})")
+    longer = replace(first, bottom=second.dash_top + 5)
+    says(swap(recreated, "participants", c, replace(c, lives=(longer, second))), "participant_overlap",
+         span("y", longer.dash_top, longer.bottom))
+    lay = CASES["bar_outside_frame"](base)
+    says(lay, "bar_outside_frame", span("x", lay.frames[0].left, lay.frames[0].right))
+    lay = CASES["frame_overlap"](base)
+    says(lay, "frame_overlap", "frames[0]", y(lay.frames[0]), "frames[1]", y(lay.refs[0]))
+    lay = CASES["message_in_ref"](base)
+    says(lay, "message_in_ref", y(lay.refs[0]))
+    loop = looped.messages[6]
+    lay = swap(looped, "refs", looped.refs[0], moved(looped.refs[0], loop.back - 1))
+    says(lay, "message_in_ref", "messages[6]", span("y", loop.y, loop.back), "frames[2]", y(lay.refs[0]))
 
 
 def test_heads_of_one_participant_overlapping_are_caught(recreated):

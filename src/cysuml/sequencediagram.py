@@ -650,7 +650,7 @@ class _SeqReader(Reader):
             f = next((f for f in fragments if f.first < r.before <= f.last), None)
             if f is not None:
                 self.fail(_at(_at("frames", r.index), "before"),
-                          f"is inside frames[{f.index}] (messages[{f.first}]~[{f.last}]) — do not put a ref inside a frame")
+                          f"is inside frames[{f.index}] (messages[{f.first}]–[{f.last}]) — do not put a ref inside a frame")
         if not unsure:
             for name, ks in created.items():
                 self.recreated(name, ks, fragments, talks[name])
