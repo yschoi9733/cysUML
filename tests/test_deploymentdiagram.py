@@ -1,5 +1,6 @@
 """배치도(deployment diagram): 노드 안에 두기, 통신 경로(화살촉 없는 연관), «deploy», 노드 안의 노드, 자리 잡기 요령의 수치."""
 import math
+import re
 import string
 
 import pytest
@@ -479,7 +480,8 @@ def test_label_above_with_the_bend_moves_off_the_outer_border_at_the_basic_spaci
         middle_only(m)
         (f,) = report(*data).failures
     assert f.kind == "text_on_box" and f.elements == ("w->Tomcat", "App Server")
-    assert "px above" not in D.NOTATION + D.TIPS  # 위에 둘 때도 기본 간격 밖에 따로 떼는 거리가 없다
+    (above_item,) = [line for line in D.NOTATION.split("\n- ") if line.startswith("A line into a node from above")]
+    assert re.findall(r"(\d+)px", above_item) == ["40", "10", "40", "20"]  # 위에 둘 때도 기본 간격 밖에 따로 떼는 거리가 없다
 
 
 def test_returned_places_draw_the_same_picture():
