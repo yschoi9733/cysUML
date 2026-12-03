@@ -115,7 +115,7 @@ BOX_TOOLS = {  # 상자 그림 도구 → 그림 모듈, relations 인자 설명
     "draw_activity_diagram": (activitydiagram, "flows", "flow text", "action"),
 }
 ACROSS = {"draw_component_diagram": "a package or node border",  # 안팎을 잇는 선의 글자 간격을 표기 절에 적은 도구 → 요령이 부르는 테두리
-          "draw_deployment_diagram": "a node border"}
+          "draw_deployment_diagram": "a node or package border"}
 ARGS = {  # 도구 → 그림 입력 인자 설명(인자 이름 → 글). file_name·out_dir·scale은 모든 도구가 guide.COMMON_ARGS를 쓴다
     "draw_class_diagram": server.CLASS_ARGS,
     **{name: module.ARGS for name, (module, *_) in BOX_TOOLS.items()},

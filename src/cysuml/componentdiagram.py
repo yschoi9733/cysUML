@@ -130,7 +130,7 @@ in from the open side of the socket."""
 NOTATION = f"""Component diagram notation:
 - Provided interface: draw it as a ball (lollipop). Draw an association from the component that provides it to the ball (associations \
 default to navigable "none" in this tool, so it becomes a bar without an arrowhead), and a dependency (dashed arrow) or {REQUIRES} \
-(socket) to the ball from each element that uses the interface. Several elements can use one ball. If the component is inside a package, put \
+(socket) to the ball from each element that uses the interface. Several elements can use one ball (at most one with a socket). If the component is inside a package, put \
 the ball inside that package too (in).
 - Artifact that implements a component: draw a dependency with stereotype "manifest" from the artifact to the component. It is the same \
 for components and artifacts drawn as icons (component_icon, artifact_icon).
