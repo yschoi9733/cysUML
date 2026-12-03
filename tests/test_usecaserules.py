@@ -6,7 +6,7 @@ import anyio
 import pytest
 from mcp import Client
 
-from cysuml import boxcheck, server
+from cysuml import boxcheck, guide, server
 from cysuml import usecasediagram as U
 from cysuml.parsing import InputError
 from cysuml.report import sentence
@@ -599,25 +599,27 @@ def test_include_extend_and_other_stereotypes_read_where_they_belong():
 
 def test_tool_description_states_the_rules():
     lines = "\n".join(U.ARGS.values()).splitlines()  # 규칙은 인자 설명(elements의 in 줄, relations의 규칙 줄)에 있다
-    for line in ["  - in: 이 요소를 품은 시스템 경계의 열쇠. \"요소 안에 요소 두기(중첩)\" 절. 규칙: 액터는 시스템 밖의 사람이나 외부 "
-                 "시스템이라 시스템 경계 안에 두면(in) 입력 오류다.",
-                 "  - 규칙: 시스템 경계에는 관계를 잇지 않는다 — 경계는 시스템의 범위를 그린 것이라, 시스템 경계가 끝인 관계는 "
-                 "종류와 상관없이 입력 오류다.",
-                 "  - 규칙: 연관은 액터와 유즈케이스 사이에 긋는다. 액터끼리 잇는 연관, 같은 시스템 경계 안이거나 둘 다 경계 밖인 "
-                 "유즈케이스끼리 잇는 연관은 입력 오류다(서로 다른 시스템 경계이거나 한쪽만 경계 안인 유즈케이스끼리는 받는다).",
-                 "  - 규칙: 일반화는 액터끼리, 유즈케이스끼리 긋는다. 종류가 다른 일반화, 고리를 이루는 일반화(A의 부모가 B이고 B의 "
-                 "부모가 다시 A인 것 — 여러 단계도)는 입력 오류다.",
-                 '  - 규칙: stereotype이 "include"·"extend"인 관계(«include»·«extend»)는 유즈케이스 사이의 dependency여야 한다 — '
-                 'elements 인자 설명의 "공용 입력(열쇠·이름)" 절에 적은 "어느 관계에든 단다"와 달리 다른 관계에 달면 입력 오류다. '
-                 '다른 스테레오타입은 어느 관계에든 단다. 자기 '
-                 "자신을 포함하거나 확장하는 관계와 고리를 이루는 «include»끼리·«extend»끼리(A가 B를, B가 다시 A를 포함하거나 확장하는 것 — 여러 단계도)도 입력 오류다"
-                 "(«include»와 «extend»가 섞인 고리는 받는다)."]:
+    for line in ['  - in: key of the system boundary that holds this element. See "Elements inside elements (nesting)". Rule: an actor is a '
+                 "person or an external system outside the system, so an actor inside a system boundary (in) is an input error.",
+                 "  - Rule: connect no relation to a system boundary — it draws the scope of the system, so a relation of any kind with a "
+                 "system boundary at an end is an input error.",
+                 "  - Rule: an association connects an actor and a use case. An association between actors, or between use cases inside the "
+                 "same system boundary or both outside any boundary, is an input error (between use cases in different system boundaries, "
+                 "or with only one of them inside a boundary, it is accepted).",
+                 "  - Rule: a generalization connects actors to actors and use cases to use cases. A generalization between different "
+                 "kinds, or one that forms a cycle (the parent of A is B and the parent of B is A, also over several steps), is an input "
+                 "error.",
+                 '  - Rule: a relation with stereotype "include" or "extend" («include», «extend») must be a dependency between use cases — '
+                 'unlike "any relation can have one" under "Common input (keys and names)" in elements, on any other relation it is an input '
+                 "error. Other stereotypes go on any relation. An «include» or «extend» from a use case to itself, and a cycle of «include» or of "
+                 "«extend» (A includes or extends B, and B in turn A, also over several steps), are input errors too (a cycle that mixes "
+                 "«include» and «extend» is accepted)."]:
         assert line in lines, line
-    assert ("자기 자신으로 가는 관계는 꺾는 점이 둘 이상 있어야 한다(association·generalization는 꺾는 점이 있어도 자기 자신으로 갈 수 "
-            "없다)."
-            in U.ARGS["relations"])
+    assert "any relation can have one" in guide.new_input(U.SPEC)  # 위 규칙이 인용하는 말
+    assert ("A relation from an element to itself needs at least two bend points (association and generalization cannot do this even with "
+            "bend points)." in U.ARGS["relations"])
     # 규칙은 in만 본다 — 자리(경계 밖)는 배치 요령이 말한다
-    assert "- 액터는 시스템 경계의 왼쪽과 오른쪽 밖에 두고, 이름은" in U.TIPS
+    assert "- Put actors outside the system boundary on its left and right" in U.TIPS
 
 
 def test_server_returns_rule_errors_as_input_errors(tmp_path):

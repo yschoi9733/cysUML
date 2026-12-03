@@ -11,7 +11,7 @@ from . import boxdiagram as B
 from .boxdiagram import ELEMENT_WORDS, Diagram, Drawing, Spec
 from .canvas import SCALE
 from .classdiagram import RELATIONS, RULES
-from .guide import PLACED_ELEMENTS, box_args, box_tool, relation_fields, spacing_tips
+from .guide import PLACED_ELEMENTS, box_args, box_tool, drawn_as_given, relation_fields, spacing_tips
 from .shapes import SHAPES
 
 SPEC = Spec(SHAPES, RELATIONS, ELEMENT_WORDS, list_field="elements", navigable="to", rules=RULES)
@@ -25,18 +25,20 @@ def render(data: Any, scale: float = SCALE) -> Drawing:
     return B.render(SPEC, data, scale)
 
 
-TIPS = f"""패키지도 배치 요령:
-- 의존이 위에서 아래로 흐르게 패키지를 층으로 놓는다(쓰는 쪽을 위에, 쓰이는 쪽을 아래에).
-- 패키지 안 클래스는 클래스도 요령을 따른다 — 연결이 많은 클래스를 가운데에, 상속은 부모를 위에 자식을 그 아래 한 줄에 둔다.
-- 위에서 들어오는 의존선은 탭 오른쪽 몸통 윗변에 닿게 한다. 패키지로 오가는 선은 탭 오른쪽 몸통의 가운데를 향하는데, 그 점은 \
-패키지 폭과 이름 길이(탭 폭)에 따라 달라서 위아래로 쌓은 패키지라도 폭이나 이름 길이가 다르면 선이 비스듬히 들어와 아래 패키지 \
-탭을 지나기 쉽다. 그러면 아래 패키지 탭 오른쪽 끝에서 20px쯤 오른쪽, 아래 패키지 top에서 30px쯤 위에 꺾는 점(via)을 하나 준다 \
-(탭 자리는 불합격 항목의 "name area"에 나온다).
-{spacing_tips(SPEC, "관계 이름·스테레오타입")}"""
+TIPS = f"""Package diagram layout tips:
+- Put the packages in layers so that dependencies flow from top to bottom (the using package on top, the used package below).
+- For the classes inside a package, follow the tips for class diagrams — the most connected class in the middle, the parent of a \
+generalization on top and the children in one row below it.
+- Let a dependency line from above meet the top edge of the body to the right of the tab. A line to or from a package aims at the \
+center of the body to the right of the tab, and that point depends on the width of the package and the length of its name (the width of \
+the tab). So even between stacked packages, if their widths or name lengths differ, the line comes in at a slant and easily passes \
+through the tab of the lower package. Then give one bend point (via), about 20px to the right of the right end of the lower tab and 30px \
+above the top of the lower package (the place of the tab shows up as the "name area" in the failure).
+{spacing_tips(SPEC, "relation names and stereotypes")}"""
 
-INTRO = """패키지도를 그려 PNG와 입력 파일로 저장하고, 검사 결과와 그림을 함께 돌려준다. 패키지와 패키지 사이 의존을 그리고, 패키지 안에 \
-클래스·패키지를 넣는다. 클래스·패키지·컴포넌트·아티팩트·노드를 한 그림에 섞어 그릴 수 있고, 컴포넌트·아티팩트는 아이콘 표기로도 그린다. 요소는 준 왼쪽 위(left·top) 그대로, \
-관계선은 준 꺾는 점(via)을 따라 그리고, 요소 크기·선 끝·선 글자 자리만 도구가 정한다. 좌표는 px이고 y는 아래로 커진다."""
+INTRO = f"""Draws a package diagram as a PNG and checks it. Draws packages and \
+the dependencies between them, with classes and packages inside packages. Classes, packages, components, artifacts and nodes can be \
+mixed in one diagram, and components and artifacts can also be drawn as icons. {drawn_as_given()}"""
 
 TOOL = box_tool(INTRO, SPEC, TIPS)
 ARGS = box_args(SPEC, PLACED_ELEMENTS, relation_fields(SPEC))

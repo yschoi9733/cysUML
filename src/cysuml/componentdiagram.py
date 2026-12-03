@@ -4,7 +4,7 @@
 (classdiagram.RELATIONS)에 소켓(requires — 쓰는 쪽에서 원으로 가는 실선이 원을 틈을 두고 감싸는 반원에서 끝난다)을 더한 것이고,
 표기 규칙은 클래스도 관계 규칙(classdiagram.ClassRules)을 이어받아 소켓 잇기 규칙을 더한 것이다. 연관의 기본 방향은
 '없음'이다 — 컴포넌트에서 제공 인터페이스 원으로 가는 막대가 화살촉 없는 실선이라서. 읽기·자리 잡기·그리기는 공용
-엔진(boxdiagram), 검사는 공용 검사(boxcheck)가 한다. 도구 설명(TOOL)·인자 설명(ARGS)과 배치 요령(TIPS)도 여기 둔다.
+엔진(boxdiagram), 검사는 공용 검사(boxcheck)가 한다. 도구 설명(TOOL)·인자 설명(ARGS)과 표기(NOTATION)·배치 요령(TIPS)도 여기 둔다.
 """
 from __future__ import annotations
 
@@ -18,7 +18,8 @@ from .canvas import SCALE, Canvas, Line, Point
 from .classdiagram import RELATIONS as CLASS_RELATIONS
 from .classdiagram import ClassRules
 from .geom import Border, EllipseBorder
-from .guide import LABEL_ROOM, PLACED_ELEMENTS, box_args, box_tool, relation_fields, spacing_tips
+from .guide import (LABEL_ROOM, PLACED_ELEMENTS, box_args, box_tool, drawn_as_given, relation_fields,
+                    spacing_tips)
 from .parsing import Reader, at, show
 from .report import Notice
 from .shapes import SHAPES
@@ -76,7 +77,7 @@ def _socket(c: Canvas, tip: Point, frm: Point, at_: Point, o: str) -> Line:
 SOCKET_HEAD = EndShape("socket", SOCKET_GAP, _socket, gap=SOCKET_GAP)
 REQUIRES = "requires"
 # 소켓은 원이 아닌 쪽에서 원으로 긋는 선이라 자기 자신으로는 바르게 이을 수 없다
-RELATIONS = {**CLASS_RELATIONS, REQUIRES: RelationType(REQUIRES, end=SOCKET_HEAD, role="인터페이스를 쓰는 쪽", reflexive=False)}
+RELATIONS = {**CLASS_RELATIONS, REQUIRES: RelationType(REQUIRES, end=SOCKET_HEAD, role="element that uses the interface", reflexive=False)}
 
 
 class ComponentRules(ClassRules):
@@ -91,7 +92,7 @@ class ComponentRules(ClassRules):
             if rel.kind != REQUIRES:
                 continue
             if kinds.get(rel.source) == "lollipop":
-                r.fail(at(path, "from"), f"the from of a socket ({REQUIRES}) is the side that uses the interface — the from "
+                r.fail(at(path, "from"), f"the from of a socket ({REQUIRES}) is the element that uses the interface — the from "
                                          f"element {show(rel.source)} is a 'lollipop'")
             if (t := kinds.get(rel.target)) is not None and t != "lollipop":
                 r.fail(at(path, "to"), f"a socket ({REQUIRES}) goes to a provided interface ball (kind \"lollipop\") — the "
@@ -111,45 +112,52 @@ def render(data: Any, scale: float = SCALE) -> Drawing:
     return B.render(SPEC, data, scale)
 
 
-LOLLIPOP_INPUT = f"""  - 이 도구는 kind "lollipop"(제공 인터페이스 원)도 받는다. 지름 {BALL}px 원과 그 밖에 쓰는 이름이다. \
-클래스 모양 인터페이스(kind "interface"의 «interface» 상자)와 다른 종류이고, 둘 다 쓸 수 있다. name·id·left·top·in·name_side를 \
-받고, stereotype·width·height는 받지 않는다. 선은 원 가운데를 향하고 원 둘레에 닿는다. 이름은 원에서 {BALL_NAME_GAP:g}px 떨어진다."""
+LOLLIPOP_INPUT = f"""  - This tool also takes kind "lollipop" (provided interface ball): a circle {BALL}px across with its name outside. \
+It is another kind than an interface drawn as a class (the «interface» box of kind "interface"), and both can be used. It takes name, \
+id, left, top, in and name_side, but not stereotype, width or height. Lines aim at the center of the ball and end at its edge. The name \
+is {BALL_NAME_GAP:g}px away from the ball."""
 
-SOCKET_INPUT = f"""  - 이 도구는 관계 kind "{REQUIRES}"(소켓)도 받는다. 인터페이스를 쓰는 쪽(from)에서 제공 인터페이스 원(to, kind \
-"lollipop")으로 긋는 실선인데, 원 둘레에서 {SOCKET_GAP}px 앞에서 멈추고 그 끝에 원을 감싸는 반원(반지름 {SOCKET:g}px — 원과 같은 \
-가운데)이 붙는다. 반원은 쓰는 쪽 절반을 감싸고 맞은편이 열려 있다. to가 원이 아니거나 from이 원이면 입력 오류다. name·stereotype·via를 \
-받고, from_multiplicity·to_multiplicity·navigable은 받지 않는다. 꺾는 점을 주면 원 쪽 끝 구간이 원 가운데를 향하고 반원도 그 구간 \
-쪽에 붙는다. 그 끝 구간은 원 둘레에서 {SOCKET_GAP + SOCKET_HEAD.length:g}px보다 길어야 한다(꺾는 점을 반원에서 \
-{SOCKET_HEAD.length:g}px 넘게 뗀다)."""
+SOCKET_INPUT = f"""  - This tool also takes relation kind "{REQUIRES}" (socket): a solid line from the element that uses the interface (from) to a \
+provided interface ball (to, kind "lollipop"). It stops {SOCKET_GAP}px short of the ball, and a half circle around the ball (radius \
+{SOCKET:g}px, with the center of the ball as its center) is at its end. The half circle covers the half of the ball facing that element \
+and is open on the other side. It is an input error if to is not a ball or from is a ball. It takes name, stereotype and via, but not \
+from_multiplicity, to_multiplicity or navigable. With bend points, the end segment at the ball aims at the center of the ball and the \
+half circle faces that segment. That end segment must be longer than {SOCKET_GAP + SOCKET_HEAD.length:g}px from the edge of the ball (the \
+bend point more than {SOCKET_HEAD.length:g}px from the half circle). One ball takes one socket — two half circles overlap and fail. Draw \
+the lines of other elements that use that ball as dependency arrows, or draw another ball of the same interface. The bar of the ball and arrows come \
+in from the open side of the socket."""
 
-TIPS = f"""컴포넌트도 배치 요령:
-- 제공 인터페이스는 원(lollipop)으로 그린다 — 제공하는 컴포넌트에서 원으로 association을 긋고(이 도구의 연관 기본 방향은 "none"이라 \
-화살촉 없는 막대가 된다), 그 인터페이스를 쓰는 쪽에서 원으로 dependency(점선 화살표)나 {REQUIRES}(소켓)를 긋는다. 한 원을 여럿이 쓸 수 \
-있다.
-- 원은 제공하는 컴포넌트 바로 옆, 쓰는 쪽을 향한 쪽에 둔다. 컴포넌트가 패키지 안에 있으면 원도 in으로 그 패키지 안에 넣는다.
-- 원으로 들어오는 화살표는 한 점에 몰리지 않게 원 둘레로 흩어 둔다 — 원 가운데에서 본 쓰는 쪽(꺾는 점을 주면 마지막 꺾는 점)의 \
-방향이 다른 쓰는 쪽과도, 막대(제공하는 컴포넌트 쪽)와도 40°쯤 넘게 벌어지게 한다. 더 좁으면 화살촉끼리 겹치거나 화살촉이 막대에 \
-닿아 불합격이다.
-- 소켓은 한 원에 하나다 — 반원 둘은 겹쳐 불합격이다. 그 원을 쓰는 나머지 쪽은 dependency 화살표로 긋거나, 같은 인터페이스의 원을 \
-하나 더 그린다. 반원이 원의 쓰는 쪽 절반을 감싸므로 막대와 화살표는 열린 쪽에서 들어온다 — 원 가운데에서 본 소켓 쪽(꺾는 점을 주면 \
-마지막 꺾는 점)과 막대는 100°, 화살표는 110° 넘게 벌린다. 막대를 소켓 맞은편에 두어 막대·원·소켓을 일직선으로 그으면 가장 넉넉하다.
-- 원 이름은 막대와 들어오는 화살표·소켓이 없는 쪽에 쓴다(name_side, 기본은 아래) — 쓰는 쪽이 아래면 이름을 옆에 쓰고, 막대·원·소켓이 \
-가로 일직선이면 위나 아래에 쓴다.
-- 컴포넌트·아티팩트를 아이콘 표기(component_icon·artifact_icon)로 그려도 요령은 같다. 문서 아이콘 아티팩트에서 그 아티팩트가 구현하는 \
-컴포넌트로는 stereotype(예: "manifest")을 단 dependency를 긋고, 아티팩트 이름은 그 선이 없는 쪽(name_side)에 쓴다. UML 1 표기 \
-컴포넌트에는 왼쪽 변의 부품 네모 사이로 가로선 하나만 들어오므로, 그 컴포넌트와 잇는 나머지 원·아티팩트·요소는 위·아래·오른쪽에 둔다.
-- 패키지마다 그 안의 컴포넌트를 묶어 둔다. 패키지 안 요소와 밖 요소를 잇는 선의 글자(«manifest» 등)는 도구가 선을 따라 패키지 \
-테두리를 비킨 자리에 놓으니, 밖 요소는 패키지와 그 글자가 들어갈 만큼 띄운다 — {LABEL_ROOM}.
-- 아티팩트는 구현하는 컴포넌트 가까이 두고, 아티팩트에서 컴포넌트로 stereotype "manifest"를 단 dependency를 긋는다.
-- 컴포넌트를 실현하는 클래스들(패키지 안에 둘 수 있다)은 컴포넌트 아래에 두고, 클래스에서 컴포넌트로 realization을, 또는 \
-컴포넌트에서 클래스로 dependency를 긋는다. 클래스 사이 관계 종류는 클래스도와 같다. 다만 연관·집합·합성의 기본 방향이 클래스도 \
-("to")와 달리 "none"이라 화살촉이 없으니, 화살촉이 필요하면 navigable을 준다.
-{spacing_tips(SPEC, "관계 이름·스테레오타입")}"""
+NOTATION = f"""Component diagram notation:
+- Provided interface: draw it as a ball (lollipop). Draw an association from the component that provides it to the ball (associations \
+default to navigable "none" in this tool, so it becomes a bar without an arrowhead), and a dependency (dashed arrow) or {REQUIRES} \
+(socket) to the ball from each element that uses the interface. Several elements can use one ball (at most one with a socket). If the component is inside a package, put \
+the ball inside that package too (in).
+- Artifact that implements a component: draw a dependency with stereotype "manifest" from the artifact to the component. It is the same \
+for components and artifacts drawn as icons (component_icon, artifact_icon).
+- Classes that realize a component (they may be inside a package): draw a realization from the class to the component, or a dependency \
+from the component to the class. The kinds of relation between classes are those of the class diagram, but association, aggregation and \
+composition default to navigable "none" here (it is "to" in a class diagram), so give navigable where you want an arrowhead.
+- Room for labels: the tool places the label of a line between an element inside a package or node and one outside («manifest» and so \
+on) along the line, clear of the borders of the packages and nodes around the inner element, so keep the outside element far enough from the \
+outermost of them for the label — {LABEL_ROOM}."""
 
-INTRO = """컴포넌트도를 그려 PNG와 입력 파일로 저장하고, 검사 결과와 그림을 함께 돌려준다. 컴포넌트와 제공 인터페이스 원, \
-컴포넌트를 구현하는 아티팩트, 컴포넌트를 실현하는 클래스를 그린다. 클래스·패키지·컴포넌트·아티팩트·노드와 제공 인터페이스 원을 한 그림에 섞어 \
-그릴 수 있고, 컴포넌트·아티팩트는 아이콘 표기로도 그린다. 요소는 준 왼쪽 위(left·top) 그대로, 관계선은 준 꺾는 점(via)을 따라 그리고, 요소 크기·선 끝·선 글자 자리만 도구가 \
-정한다. 좌표는 px이고 y는 아래로 커진다."""
+TIPS = f"""Component diagram layout tips:
+- Put a ball close beside the component that provides it, facing the elements that use it.
+- Spread what comes into a ball around it. Seen from the center of the ball, the directions to the using elements (or to their last \
+bend points) must be more than about 40° apart from each other and from the bar (to the providing component) — closer, arrowheads overlap \
+or touch the bar and fail. Keep a socket more than 100° from the bar and more than 110° from arrows; a straight line of bar, ball and \
+socket has the most room.
+- Put the name of a ball on a side without its bar, arrows and socket (name_side, "bottom" by default) — "left" or "right" if the \
+using elements are below the ball, "top" or "bottom" if bar, ball and socket form a horizontal line. Likewise, put the name of a \
+document-icon artifact away from its line.
+- Only one line, a horizontal one, fits on the left of a UML 1 component, so put its other neighbors above, below or on the right.
+- Keep the components of each package together, artifacts near the component they implement, and the classes that realize a \
+component below it.
+{spacing_tips(SPEC, "relation names and stereotypes", across="a package or node border")}"""
+
+INTRO = f"""Draws a component diagram as a PNG and checks it. Draws \
+components, the artifacts that implement them, the classes that realize them and provided interface balls; packages and nodes can be \
+mixed in, and components and artifacts drawn as icons. {drawn_as_given()}"""
 
 TOOL = box_tool(INTRO, SPEC, TIPS)
-ARGS = box_args(SPEC, f"{PLACED_ELEMENTS}\n{LOLLIPOP_INPUT}", f"{relation_fields(SPEC)}\n{SOCKET_INPUT}")
+ARGS = box_args(SPEC, f"{PLACED_ELEMENTS}\n{LOLLIPOP_INPUT}", f"{relation_fields(SPEC)}\n{SOCKET_INPUT}", notation=NOTATION)

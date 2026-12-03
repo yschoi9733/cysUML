@@ -21,7 +21,7 @@ from .boxdiagram import (ELEMENT_WORDS, LABEL_LINE, NEST_PAD, TRIANGLE_HEAD, Dia
 from .canvas import SCALE, Canvas, Point
 from .classdiagram import RELATIONS as CLASS_RELATIONS
 from .geom import Border, EllipseBorder
-from .guide import NAME_SIDE, box_args, box_tool, relation_fields, spacing_tips
+from .guide import NAME_SIDE, box_args, box_tool, drawn_as_given, relation_fields, spacing_tips
 from .parsing import Reader
 from .parsing import at as _at
 from .parsing import show as _show
@@ -149,7 +149,7 @@ SHAPES = {"actor": ACTOR, "use_case": USE_CASE, "system": SYSTEM}
 RELATIONS = {
     "association": replace(CLASS_RELATIONS["association"], reflexive=False),
     "dependency": CLASS_RELATIONS["dependency"],
-    "generalization": RelationType("generalization", end=TRIANGLE_HEAD, trunk=True, role="자식", reflexive=False),
+    "generalization": RelationType("generalization", end=TRIANGLE_HEAD, trunk=True, role="child", reflexive=False),
 }
 
 # ---------------------------------------------------------------- 표기 규칙
@@ -244,18 +244,19 @@ class UseCaseRules(Rules):
         return inner != "actor"
 
     def guide(self, spec: Spec) -> str:
-        """따옴표 친 이름 바로 뒤에는 받침에 따라 갈리는 조사를 붙이지 않는다(classdiagram.ClassRules.guide와 같은 까닭)."""
         return "\n".join([
-            "  - 규칙: 시스템 경계에는 관계를 잇지 않는다 — 경계는 시스템의 범위를 그린 것이라, 시스템 경계가 끝인 관계는 종류와 "
-            "상관없이 입력 오류다.",
-            "  - 규칙: 연관은 액터와 유즈케이스 사이에 긋는다. 액터끼리 잇는 연관, 같은 시스템 경계 안이거나 둘 다 경계 밖인 "
-            "유즈케이스끼리 잇는 연관은 입력 오류다(서로 다른 시스템 경계이거나 한쪽만 경계 안인 유즈케이스끼리는 받는다).",
-            "  - 규칙: 일반화는 액터끼리, 유즈케이스끼리 긋는다. 종류가 다른 일반화, 고리를 이루는 일반화(A의 부모가 B이고 B의 부모가 "
-            "다시 A인 것 — 여러 단계도)는 입력 오류다.",
-            f'  - 규칙: stereotype이 "include"·"extend"인 관계(«include»·«extend»)는 유즈케이스 사이의 dependency여야 한다 — {spec.list_field} '
-            '인자 설명의 "공용 입력(열쇠·이름)" 절에 적은 "어느 관계에든 단다"와 달리 다른 관계에 달면 입력 오류다. 다른 스테레오타입은 어느 관계에든 단다. 자기 자신을 '
-            "포함하거나 확장하는 관계와 고리를 이루는 «include»끼리·«extend»끼리(A가 B를, B가 다시 A를 포함하거나 확장하는 것 — 여러 단계도)도 입력 오류다(«include»와 "
-            "«extend»가 섞인 고리는 받는다)."])
+            "  - Rule: connect no relation to a system boundary — it draws the scope of the system, so a relation of any kind with a "
+            "system boundary at an end is an input error.",
+            "  - Rule: an association connects an actor and a use case. An association between actors, or between use cases inside the "
+            "same system boundary or both outside any boundary, is an input error (between use cases in different system boundaries, or "
+            "with only one of them inside a boundary, it is accepted).",
+            "  - Rule: a generalization connects actors to actors and use cases to use cases. A generalization between different kinds, "
+            "or one that forms a cycle (the parent of A is B and the parent of B is A, also over several steps), is an input error.",
+            f'  - Rule: a relation with stereotype "include" or "extend" («include», «extend») must be a dependency between use cases — '
+            f'unlike "any relation can have one" under "Common input (keys and names)" in {spec.list_field}, on any other relation it is '
+            'an input error. Other stereotypes go on any relation. An «include» or «extend» from a use case to itself, and a cycle of «include» '
+            "or of «extend» (A includes or extends B, and B in turn A, also over several steps), are input errors too (a cycle that "
+            "mixes «include» and «extend» is accepted)."])
 
 
 def _fault(rel: B.Relation, s: str, t: str, subject: Callable[[str], tuple[bool, Optional[str]]]) -> Optional[str]:
@@ -564,33 +565,36 @@ def render(data: Any, scale: float = SCALE) -> Drawing:
 
 _ONE_LINE = _system_name_height(1)
 
-ELEMENTS = f"""- elements: 요소 목록(하나 이상).
-  - kind(필수): "actor"(사람 모양 — 이름은 모양 밖에 쓴다), "use_case"(이름을 안 가운데에 쓴 타원 — 이름에 맞춰 \
-커진다), "system"(시스템 경계 — 이름을 위쪽 가운데에 쓴 사각형, 안에 유즈케이스를 둔다).
-  - name(필수)·id: "공용 입력(열쇠·이름)" 절.
-  - left·top(필수): 자리의 왼쪽 위(액터는 사람 모양과 이름을 함께 덮는 자리).
-  - in: 이 요소를 품은 시스템 경계의 열쇠. "요소 안에 요소 두기(중첩)" 절. 규칙: 액터는 시스템 밖의 사람이나 외부 시스템이라 \
-시스템 경계 안에 두면(in) 입력 오류다.
-  - width·height: 유즈케이스·시스템 경계 자리의 최소 크기. 글자와 안의 요소에 맞춰 더 늘어난다. 액터는 받지 않는다.
-  {NAME_SIDE} 액터만 쓴다.
-  - 선은 모양 가운데를 향하고, 선 끝은 액터면 사람 모양(폭 {ACTOR_FIGURE[0]}px·높이 {ACTOR_FIGURE[1]}px — 이름 빼고)을 덮는 \
-사각형, 유즈케이스면 타원, 시스템 경계면 사각형 테두리에 닿는다. 시스템 경계의 이름 칸은 위쪽 가운데의 이름 글자 자리이고, 안의 요소를 두는 칸은 그 아래다 — 칸 윗변은 top에서 \
-이름 한 줄이면 {_ONE_LINE}px, 줄이 하나 늘 때마다 {LABEL_LINE}px씩 더 아래다(그래서 안의 유즈케이스는 이름 한 줄이면 \
-top + {_ONE_LINE + NEST_PAD}부터 둔다)."""
+ELEMENTS = f"""- elements: list of elements (at least one).
+  - kind (required): "actor" (stick figure — the name goes outside it), "use_case" (ellipse with the name in the center — it grows to \
+fit the name), "system" (system boundary — a rectangle with the name at the top middle, use cases go inside).
+  - name (required), id: see "Common input (keys and names)".
+  - left, top (required): top-left corner of the position (the position of an actor covers the figure and the name).
+  - in: key of the system boundary that holds this element. See "Elements inside elements (nesting)". Rule: an actor is a person or an \
+external system outside the system, so an actor inside a system boundary (in) is an input error.
+  - width, height: minimum size of the position of a use case or a system boundary; it grows to fit the text and inner elements. Not \
+for an actor.
+  {NAME_SIDE} Actors only.
+  - Lines aim at the center of the shape and end at the rectangle around the figure of an actor ({ACTOR_FIGURE[0]}px wide and \
+{ACTOR_FIGURE[1]}px high, without the name), the ellipse of a use case, or the rectangle of a system boundary. The name area of a system \
+boundary is the place of its name text at the top middle, and the inner area for elements is below it — its top edge is {_ONE_LINE}px \
+below top for a one-line name and {LABEL_LINE}px lower for each further line (so inner use cases start at top + {_ONE_LINE + NEST_PAD} \
+with a one-line name)."""
 
-TIPS = f"""유즈케이스도 배치 요령:
-- 시스템 경계 안에 유즈케이스를 세로로 늘어놓는다. 포함(«include»)·확장(«extend»)으로 이어지는 유즈케이스는 그 옆에 둔다.
-- 액터는 시스템 경계의 왼쪽과 오른쪽 밖에 두고, 이름은 왼쪽 액터면 왼쪽("left"), 오른쪽 액터면 오른쪽("right")에 쓴다\
-(name_side). 이름을 아래(기본)에 두면 아래쪽 유즈케이스로 가는 연관선과, 아래 자식 액터에서 올라오는 일반화 선이 이름을 \
-지나 불합격하기 쉽다.
-- 액터끼리 일반화는 부모 액터를 위에, 자식 액터를 그 아래에 둔다. 유즈케이스끼리 일반화도 부모를 위에 둔다.
-- «include»는 기본 유즈케이스에서 포함되는 유즈케이스로, «extend»는 확장하는 유즈케이스에서 기본 유즈케이스로 긋는다 — 둘 다 \
-kind "dependency"에 stereotype을 단다.
-{spacing_tips(SPEC, "관계 이름·스테레오타입")}"""
+TIPS = f"""Use case diagram layout tips:
+- Line up the use cases vertically inside the system boundary, with the use cases they include or that extend them («include», \
+«extend») beside that column.
+- Put actors outside the system boundary on its left and right, with the name on the left ("left") of a left actor and on the right \
+("right") of a right actor (name_side). With the name at the bottom (the default), association lines to lower use cases, and generalization \
+lines coming up from child actors below, easily pass through the name and fail.
+- For a generalization between actors, put the parent actor on top and the child actor below it. Between use cases too, put the parent \
+on top.
+- Draw «include» from the base use case to the included one, and «extend» from the extending use case to the base one — both are kind \
+"dependency" with a stereotype.
+{spacing_tips(SPEC, "relation names and stereotypes")}"""
 
-INTRO = """유즈케이스도를 그려 PNG와 입력 파일로 저장하고, 검사 결과와 그림을 함께 돌려준다. 액터·유즈케이스·시스템 경계를 그리고, 그 \
-사이를 연관·의존(«include»·«extend»)·일반화로 잇는다. 요소는 준 왼쪽 위(left·top) 그대로, 관계선은 준 꺾는 점(via)을 따라 \
-그리고, 요소 크기·선 끝·선 글자 자리만 도구가 정한다. 좌표는 px이고 y는 아래로 커진다."""
+INTRO = f"""Draws a use case diagram as a PNG and checks it. Draws actors, \
+use cases and system boundaries, connected by associations, dependencies («include», «extend») and generalizations. {drawn_as_given()}"""
 
 TOOL = box_tool(INTRO, SPEC, TIPS)
 ARGS = box_args(SPEC, ELEMENTS, relation_fields(SPEC))

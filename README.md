@@ -440,8 +440,8 @@ makes 609. Most diagrams ran three times per model and effort, so small differen
   two runs that went over the cost limit, one of them the failed run above; without them it is $1.67, still more than
   twice the $0.73 of Opus 5.5 at medium effort.
 
-Measured with cysUML 0.2.1 and Claude Code on 2026-11-18, at Claude API prices; other clients or subscription plans may
-cost differently. Only Claude models were measured. The runs did not block effort set in the shell or in settings files
+Measured on 2026-11-18 with Claude Code and cysUML 0.2.1 (`f2fb245`), whose tool descriptions and results were still in
+Korean, at Claude API prices; other clients or subscription plans may cost differently. Only Claude models were measured. The runs did not block effort set in the shell or in settings files
 (the shell had `CLAUDE_EFFORT=xhigh`, and the settings set Opus 5.5 to xhigh and Fable 5.2 to high) and did not log the
 effort used; for every model, run times rise with each effort level, so the `--effort` flag appears to have applied. The method, the low- and medium-effort tables, run times, and the
 commands to measure again are in

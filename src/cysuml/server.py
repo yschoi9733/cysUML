@@ -31,8 +31,8 @@ from pydantic import Field, WithJsonSchema
 from . import (activitydiagram, boxcheck, boxdiagram, classcheck, classdiagram, componentdiagram, deploymentdiagram,
                packagediagram, sequencecheck, sequencediagram, statediagram, usecasediagram)
 from .canvas import MIN_SCALE, SCALE
-from .guide import (ARGS_NOTE, COMMON_ARGS, DEFAULT_DIR, IMAGE_RESULT, INPUT_RESULT, INPUT_SUFFIX, MAX_IMAGE_EDGE, MEMBERS,
-                    SAVED_INPUT, flow, relation_fields, spacing_tips, trunk_aims)
+from .guide import (ARGS_NOTE, COMMON_ARGS, DEFAULT_DIR, IMAGE_RESULT, INPUT_SUFFIX, MAX_IMAGE_EDGE, MEMBERS,
+                    SAVED, SAVED_INPUT, drawn_as_given, errors_result, flow, place_extras, relation_fields, spacing_tips)
 from .parsing import InputError
 from .report import INPUT_ERROR, TOO_LARGE, Report, fmt_num, fmt_rect, plural
 from .sequencediagram import MAX_FRAMES, MAX_MESSAGES, MAX_NOTES, MAX_PARTICIPANTS, LayoutError
@@ -40,114 +40,122 @@ from .sequencediagram import MAX_FRAMES, MAX_MESSAGES, MAX_NOTES, MAX_PARTICIPAN
 MAX_NAME_BYTES = 200  # 파일 이름(확장자 빼고) UTF-8 길이 상한. 파일 시스템 한도는 보통 255바이트
 NAME_FORBIDDEN = set('/\\:*?"<>|')
 
-CLASS_TIPS = f"""클래스도 배치 요령:
-- 연결이 가장 많은 클래스를 가운데에 둔다.
-- 상속·실체화는 부모를 위에, 자식들을 그 아래 한 줄에 둔다.
-- 엇갈림이나 불합격이 나오면 먼저 상자 순서와 자리를 바꾸고, 그래도 안 되면 꺾는 점(via)을 준다.
-{spacing_tips(classdiagram.SPEC, "관계 이름·다중도", f"(폭은 {classdiagram.MIN_WIDTH}px 이상)")}"""
+CLASS_TIPS = f"""Class diagram layout tips:
+- Put the most connected class in the middle.
+- For generalization and realization, put the parent on top and the children in one row below it.
+- If lines cross or the check fails, first change the order and positions of the boxes, and if that does not help, give bend points \
+(via).
+{spacing_tips(classdiagram.SPEC, "relation names and multiplicities", f" (at least {classdiagram.MIN_WIDTH}px wide)")}"""
 
 # 교류도 배치 버그를 비켜 가는 법
 SEQUENCE_WAY_AROUND = ("change the order of participants or messages or the range a frame covers (first, last, branches, "
                        "before), shorten the text, or split the diagram")
 
-SEQUENCE_FLOW = f"""교류도 그리는 흐름:
-1. 참여자·메시지 순서, 프레임이 덮는 메시지 범위, ref를 놓을 자리를 정하고, 필요하면 노트를 더해 그린다. 좌표는 \
-주지 않는다 — 생명선 간격, 메시지 높이, 활성 막대는 도구가 정한다.
-2. 돌려받은 검사 결과와 그림을 본다. 교류도는 도구가 배치하므로 불합격은 cysUML의 배치 버그다. 그래도 그 그림이 필요하면 \
-항목마다 붙은 힌트대로 입력을 바꿔 비켜 간다 — {SEQUENCE_WAY_AROUND}. 배치하지 못했다는 오류가 와도 같다.
-3. 고친 입력을 같은 file_name으로 다시 그린다(파일을 덮어쓴다).
-그림 크기는 알림이라 불합격이 아니다. 다만 개수 한도 안이어도 그림이 너무 크면 PNG로 그리지 못해 오류가 되니, 메시지가 많아 \
-그림이 길면 나눈다."""
+SEQUENCE_FLOW = f"""Steps for a sequence diagram:
+1. Choose the order of participants and messages, the messages each frame covers and where refs go, add notes if needed, and draw. \
+Give no coordinates — the tool sets the lifeline spacing, the message heights and the activation bars.
+2. Read the check result and look at the image. The tool lays out sequence diagrams, so a failure is a cysUML layout bug. If you \
+still need the diagram, work around it by changing the input as the hint on each item says — {SEQUENCE_WAY_AROUND}. Do the same if \
+an error says that the diagram could not be laid out.
+3. Draw the corrected input with the same file_name (the files are overwritten).
+Diagram size is a notice, not a failure. But even within the count limits, a diagram too large to render as PNG is an error, so \
+split a diagram that many messages make long."""
 
-INSTRUCTIONS = f"""cysUML은 문서에 바로 넣을 UML 그림을 PNG로 그리고, 선이 요소나 글자를 지나는지 검사해 그림과 함께 돌려준다.
-- 클래스도는 draw_class_diagram으로 그린다. 배치는 부르는 AI가 하고, cysUML은 받은 좌표대로 그린다.
-- 패키지도는 draw_package_diagram으로 그린다. 배치는 부르는 AI가 한다. 패키지 안에 클래스·패키지를 넣고, 컴포넌트·아티팩트·노드도 \
-함께 그린다.
-- 컴포넌트도는 draw_component_diagram으로 그린다. 배치는 부르는 AI가 한다. 컴포넌트와 제공 인터페이스 원, 컴포넌트를 구현하는 \
-아티팩트, 컴포넌트를 실현하는 클래스를 그린다. 인터페이스를 쓰는 쪽은 원으로 가는 의존 화살표나 소켓(원을 감싸는 반원)으로 그린다.
-- 배치도(deployment diagram)는 draw_deployment_diagram으로 그린다. 요소 자리는 부르는 AI가 잡는다(요령은 도구 설명의 "자리 잡기 \
-요령"에 있다). 노드 안에 컴포넌트·아티팩트·노드를 넣고, 노드끼리 통신 경로를, 노드 밖 요소에서 노드로 «deploy»를 긋는다.
-- 유즈케이스도는 draw_use_case_diagram으로 그린다. 배치는 부르는 AI가 한다. 시스템 경계 안에 유즈케이스를 넣고, 밖의 액터와는 \
-연관으로, 유즈케이스끼리는 «include»·«extend»로, 같은 종류끼리는 일반화로 잇는다.
-- 상태도는 draw_state_diagram으로 그린다. 배치는 부르는 AI가 한다. 시작·끝 점, 상태, 선택 마름모를 전이로 잇고, 상태 안에 상태를 넣는다.
-- 액티비티도는 draw_activity_diagram으로 그린다. 배치는 부르는 AI가 한다. 시작·끝 점, 행동, 결정·합류 마름모를 흐름으로 잇는다.
-- 교류도는 draw_sequence_diagram으로 그린다. 배치는 cysUML이 하고, AI는 참여자·메시지의 순서, 프레임이 덮는 범위, ref를 놓을 자리를 주고 \
-필요하면 노트를 더한다.
-불합격 종류와 그림마다의 배치 요령은 각 도구 설명에 있다.
+INSTRUCTIONS = f"""cysUML draws UML diagrams as PNGs to put straight into documents, checks whether lines pass through elements or text, and \
+returns the result with the image. You, the calling AI, lay out every diagram except the sequence diagram; cysUML draws at the \
+coordinates it is given.
+- draw_class_diagram: class diagram.
+- draw_package_diagram: package diagram. Put classes and packages inside packages; components, artifacts and nodes can be drawn too.
+- draw_component_diagram: component diagram. Draws components, provided interface balls, artifacts that implement components and \
+classes that realize components. The element that uses an interface connects to its ball with a dependency arrow or a socket (a half \
+circle around the ball).
+- draw_deployment_diagram: deployment diagram. Put components, artifacts and nodes inside nodes, connect nodes with communication \
+paths, and draw «deploy» from an element outside a node to the node.
+- draw_use_case_diagram: use case diagram. Put use cases inside a system boundary. Connect them to actors outside with associations \
+and to each other with «include» and «extend», and connect actors to actors, and use cases to use cases, with \
+generalizations.
+- draw_state_diagram: state diagram. Connect initial and final points, states and choice diamonds with transitions, and put states \
+inside states.
+- draw_activity_diagram: activity diagram. Connect initial and final points, actions, and decision and merge diamonds with flows.
+- draw_sequence_diagram: sequence diagram. cysUML lays it out; you give the order of participants and messages, the messages each \
+frame covers and where refs go, and notes if needed.
+The kinds of failure and the layout tips of each diagram are in its tool description.
 {SAVED_INPUT}
 
 {flow()}
 
 {SEQUENCE_FLOW}"""
 
-CLASS_TOOL = f"""클래스도를 그려 PNG와 입력 파일로 저장하고, 검사 결과와 그림을 함께 돌려준다. 상자는 준 왼쪽 위(left·top) 그대로, \
-관계선은 준 꺾는 점(via)을 따라 그리고, 상자 크기·선 끝·선 글자 자리만 도구가 정한다. 좌표는 px이고 y는 아래로 커진다.
+CLASS_TOOL = f"""Draws a class diagram as a PNG and checks it. \
+{drawn_as_given(classdiagram.SPEC.words)}
 
 {ARGS_NOTE}
 
-결과
-- 글: 검사 결과, 상자마다 그린 자리와 크기, 저장한 그림·입력 파일 경로와 그림 픽셀 크기.
-{trunk_aims(classdiagram.SPEC)}
+Result
+- Text: the check result, where each box was drawn and its size, {SAVED}.
+{place_extras(classdiagram.SPEC)}
 {IMAGE_RESULT}
-{INPUT_RESULT}
-- classes·relations·file_name이 틀리면 그리지 않고 틀린 곳을 classes[0].left 꼴 자리와 함께 모두 모아 오류로 돌려준다. \
-그림이 너무 커서 PNG로 그릴 수 없거나 저장할 폴더에 쓸 수 없을 때도 오류로 돌려준다.
+{errors_result(("classes", "relations"), "classes[0].left")}
 
-{flow(classcheck.KINDS, classdiagram.SPEC.words)}
+{flow(classdiagram.SPEC, classcheck.KINDS)}
 
 {CLASS_TIPS}"""
 
 CLASS_ARGS = {  # 클래스도 도구의 그림 입력 인자 설명(인자 이름 → 글)
-    "classes": f"""- classes: 상자 목록(하나 이상).
-  - name(필수): 관계가 이 이름으로 상자를 가리키므로 서로 달라야 한다.
-  - left·top(필수): 상자 왼쪽 위.
-  - kind: "class"(기본)·"abstract"·"interface"·"enum".
-  - stereotype: «» 없이 이름만.
-  - attributes·operations: {MEMBERS}
-  - literals: 열거 값 목록(kind가 "enum"일 때만).
-  - width·height: 최소 크기. 글자가 더 길면 그만큼 늘어난다(폭 기본 90).""",
+    "classes": f"""- classes: list of boxes (at least one).
+  - name (required): relations refer to boxes by this name, so names must be unique.
+  - left, top (required): top-left corner of the box.
+  - kind: "class" (default), "abstract", "interface", "enum".
+  - stereotype: the name without «».
+  - attributes, operations: {MEMBERS}
+  - literals: list of enum values (only if kind is "enum").
+  - width, height: minimum size. Longer text makes the box larger (default width 90).""",
     "relations": relation_fields(classdiagram.SPEC),
 }
 
-SEQUENCE_TOOL = f"""교류도를 그려 PNG와 입력 파일로 저장하고, 검사 결과와 그림을 함께 돌려준다. 교류도는 도구가 배치한다 — 좌표는 받지 \
-않고, 생명선 간격과 메시지 높이를 글자 폭에 맞춰 정하고 활성 막대를 메시지에서 잇는다.
+SEQUENCE_TOOL = f"""Draws a sequence diagram as a PNG and checks it. The tool \
+lays it out — it takes no coordinates, fits the lifeline spacing and the message heights to the text, and derives the activation \
+bars from the messages.
 
 {ARGS_NOTE}
 
-결과
-- 글: 검사 결과, 저장한 그림·입력 파일 경로와 그림 픽셀 크기. 검사 항목은 메시지·프레임·노트를 입력 안의 자리(messages[3]·\
-frames[0]·notes[0])로, 참여자를 이름으로 가리킨다.
+Result
+- Text: the check result, {SAVED}. Check items refer to messages, frames and notes by their \
+place in the input (messages[3], frames[0], notes[0]) and to participants by name.
 {IMAGE_RESULT}
-{INPUT_RESULT}
-- 입력이 틀리면 그리지 않고 틀린 곳을 messages[2].to 꼴 자리와 함께 모두 모아 오류로 돌려준다. 그림이 너무 커서 PNG로 그릴 수 \
-없거나, 저장할 폴더에 쓸 수 없거나, 도구가 배치하지 못했을 때도 오류로 돌려준다.
+{errors_result(("participants", "messages", "frames", "notes"), "messages[2].to", also=("a diagram the tool could not lay out",))}
 
 {SEQUENCE_FLOW}"""
 
 SEQUENCE_ARGS = {  # 교류도 도구의 그림 입력 인자 설명(인자 이름 → 글)
-    "participants": f"""- participants: 참여자 목록(하나 이상, {MAX_PARTICIPANTS}개까지). 이 순서로 왼쪽부터 놓는다.
-  - name(필수): 메시지가 이 이름으로 참여자를 가리키므로 서로 달라야 한다.
-  - kind: "lifeline"(기본)·"actor".""",
-    "messages": f"""- messages: 메시지 목록(없어도 된다, {MAX_MESSAGES}개까지). 이 순서로 위에서부터 놓는다.
-  - from·to(필수): 참여자 이름. 생명선은 자기 자신을 부를 수 있다(from·to가 같은 call — 자기 호출). 자기 호출 막대는 짧게 \
-끝나고, 그 뒤 메시지는 자기 호출이 끝난 뒤의 일로 그려진다 — 자기 호출 안에서 하는 일은 어느 호출의 일인지 밝혀 notes에 적는다. \
-액터의 자기 호출과 자기 자신에게 보내는 reply·create는 받지 않는다.
-  - kind: "call"(기본, 호출)·"reply"(반환, 점선)·"create"(생명선을 만든다 — 그 생명선의 머리가 이 메시지 높이에 놓인다).
-  - name: 메시지 글자. call은 꼭 준다(부르는 연산). reply는 돌려주는 값이 있을 때, create는 «create» 밑에 한 줄 더 쓸 때만 준다.
-  - 반환(reply)은 나를 부른 쪽으로 보낸다 — A가 B를 불렀으면 B에서 A로. 거꾸로 보내도 그려지지만 뜻이 틀린다.
-  - create는 액터에 보내지 못하고, 그 생명선이 주고받는 첫 메시지여야 한다. 같은 생명선을 다시 만드는 것은 같은 alt의 다른 \
-칸에서만 한다 — 칸마다 그 높이에 머리를 그리고, 앞 칸에서 만든 생명선은 그 칸과 함께 끝나 다시 만들기 전에는 쓰지 못한다.
-  - 활성 막대는 도구가 잇는다. 대개 생명선을 부르면 열리고, 그 생명선이 반환하거나 부른 쪽이 다음 메시지를 보내면 닫힌다\
-(액터가 받는 호출, 자기 호출 막대, 프레임 둘레는 규칙이 따로 있다).""",
-    "frames": f"""- frames: 프레임 목록(없어도 된다, {MAX_FRAMES}개까지). 메시지는 messages 안의 자리(0부터)로 가리킨다. 프레임은 그림 전체 폭으로 \
-그리고, 프레임끼리 덮는 메시지가 겹치면 안 된다(프레임 안에 프레임·ref를 넣지 않는다).
-  - kind(필수): "loop"·"opt"·"alt"·"ref".
-  - loop·opt: first·last(필수, 덮는 첫 메시지와 끝 메시지), condition(조건).
-  - alt: branches(필수, 칸 둘 이상). 칸마다 condition·first·last를 모두 주고, 칸은 빈틈없이 이어 붙인다(다음 칸 first는 앞 칸 \
-last+1). 마지막 칸 조건은 흔히 "else"다.
-  - ref: name(필수, 상자에 쓸 이름), before(필수, 이 자리 메시지 바로 앞에 놓는다 — 메시지 수와 같으면 맨 뒤).
-  - condition은 대괄호 없이 쓴다(도구가 씌운다).""",
-    "notes": f"- notes: 노트 글자 목록({MAX_NOTES}개까지). 같은 그림 안 생명선 아래에 차례대로 모은다.",
+    "participants": f"""- participants: list of participants (at least one, up to {MAX_PARTICIPANTS}), placed from the left in this order.
+  - name (required): messages refer to participants by this name, so names must be unique.
+  - kind: "lifeline" (default), "actor".""",
+    "messages": f"""- messages: list of messages (optional, up to {MAX_MESSAGES}), placed from the top in this order.
+  - from, to (required): participant names. A lifeline can call itself (a call whose from and to are the same — a self-call). The bar \
+of a self-call ends right away, and later messages are drawn as happening after it — put what happens inside a self-call in notes, \
+saying which call it belongs to. A self-call of an actor, and a reply or create to itself, are not accepted.
+  - kind: "call" (default), "reply" (return, a dashed line), "create" (creates a lifeline — the participant box of that lifeline goes \
+at the height of this message).
+  - name: message text. Always give it for a call (the operation called). For a reply give it only if there is a returned value, and \
+for a create only to write a further line below «create».
+  - Send a reply to the side that called: if A called B, from B to A. The other way round is drawn too, but its meaning is wrong.
+  - A create cannot go to an actor, and must be the first message its lifeline sends or receives. The same lifeline can be created \
+again only in another branch of the same alt — each branch draws the participant box at its own height, and a lifeline created in an \
+earlier branch ends with that branch and cannot be used until it is created again.
+  - The tool derives the activation bars. Usually a call opens a bar on the called lifeline, which closes when that lifeline replies \
+or the calling side sends its next message (calls that an actor receives, the bars of self-calls and the surroundings of frames have \
+rules of their own).""",
+    "frames": f"""- frames: list of frames (optional, up to {MAX_FRAMES}). Frames refer to messages by index in messages (from 0). A frame is \
+drawn across the whole diagram, and frames must not cover the same message (do not put a frame or a ref inside a frame).
+  - kind (required): "loop", "opt", "alt", "ref".
+  - loop, opt: first, last (required, the first and the last message covered), condition.
+  - alt: branches (required, at least two). Give condition, first and last for every branch, with no gap between branches ("first" \
+of a branch = "last" of the previous branch + 1). The condition of the last branch is often "else".
+  - ref: name (required, the text in the box), before (required, the ref goes directly before the message at this index — at the very \
+end if it equals the number of messages).
+  - condition: written without brackets (the tool adds them).""",
+    "notes": f"- notes: list of note texts (up to {MAX_NOTES}), gathered in order below the lifelines in the same diagram.",
 }
 
 

@@ -152,7 +152,7 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
   5.2 high의 이 평균($2.41)에는 비용 상한을 넘긴 실행 둘이 들어 있다. 하나는 위의 불합격 실행이고, 둘을 빼도 $1.67로 Opus 5.5
   medium($0.73)의 두 배가 넘는다.
 
-2026-11-18에 cysUML 0.2.1과 Claude Code로, Claude API 요금 기준으로 쟀다. 다른 클라이언트나 구독 요금제에서는 비용이 다를
+2026-11-18에 cysUML 0.2.1(`f2fb245`)과 Claude Code로, Claude API 요금 기준으로 쟀다. 0.2.1은 도구 설명과 결과가 한국어였다. 다른 클라이언트나 구독 요금제에서는 비용이 다를
 수 있다. Claude 모델만 쟀다. 잴 때 셸·설정 파일의 effort 설정(셸의 `CLAUDE_EFFORT=xhigh`, 설정의 Opus 5.5 xhigh·Fable 5.2 high)을 막지 않았고 실제로 쓰인 effort도 기록되지 않았지만, 모든
 모델에서 effort가 오를수록 실행 시간이 늘어 `--effort` 플래그가 적용된 것으로 본다. 방법, effort low·medium 표, 시간, 다시 재는 명령은
 [`bench/RESULTS.md`](https://github.com/yschoi9733/cysUML/blob/main/bench/RESULTS.md)에 있다.

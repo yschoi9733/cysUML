@@ -1,13 +1,12 @@
 """클래스도 관계 여섯 가지의 표기 규칙(classdiagram.RULES): 상속은 같은 종류끼리, 고리·자기 자신 금지, 인터페이스가 아닌 것으로
 가는 실체화는 알림. 이 관계를 받는 패키지도·컴포넌트도·배치도(deployment diagram)도 같은 규칙을 쓴다."""
 import json
-import re
 
 import anyio
 import pytest
 from mcp import Client
 
-from cysuml import activitydiagram, boxcheck, classcheck
+from cysuml import activitydiagram, boxcheck, boxdiagram, classcheck
 from cysuml import classdiagram as C
 from cysuml import componentdiagram as CD
 from cysuml import deploymentdiagram as D
@@ -82,15 +81,6 @@ def test_inheritance_between_different_kinds_is_an_input_error(source, target, t
     assert p.endswith(f"a generalization connects elements of the same kind (class and abstract count as the same kind). {tail}")
     swapped = class_report([box("A", 0, kind=source), box("B", 300, kind=target)], [rel("realization", "B", "A")])
     assert (swapped.notices == ()) == tail.startswith("If you meant a realization in the opposite")
-
-
-def test_names_never_take_a_particle_whose_form_depends_on_their_last_sound():
-    # 영어 이름은 받침을 알 수 없어(Circle은, Shape는) 이름 바로 뒤에 은·는·이·가·을·를을 붙이지 않는다
-    classes = [box("Circle", 0), box("Shape", 300), box("Shape2", 600, kind="interface")]
-    (p,) = class_problems(classes, [rel("generalization", "Circle", "Shape2")])
-    (n,) = class_report(classes[:2], [rel("realization", "Circle", "Shape")]).notices
-    for text in (p, n.problem, n.hint):
-        assert not any(f"'{name}'{j}" in text for name in ("Circle", "Shape", "Shape2") for j in "은는이가을를")
 
 
 def test_the_issue_example_now_reports_the_interface_inheriting_a_class():
@@ -447,34 +437,29 @@ def test_tool_descriptions_state_the_rules_of_the_kinds_the_tool_takes():
     # 규칙·알림 줄은 relations 인자 설명에 있다(관계 필드)
     rel = {m: m.ARGS["relations"] for m in (P, CD, D, usecasediagram)}
     class_rel = server.CLASS_ARGS["relations"]
-    assert ('  - 규칙: 상속은 같은 종류끼리 긋는다("class"·"abstract"끼리, "interface"끼리, "enum"끼리). 클래스가 '
-            "인터페이스를 구현하는 것은 realization이다.") in class_rel
-    assert ('  - 알림: 다음 실체화는 그리되 검사 결과에 알림을 준다(불합격이 아니다) — from이 "interface"인 것, to가 '
-            '"interface" 밖의 종류인 것. ') in class_rel
+    assert ('  - Rule: a generalization connects boxes of the same kind ("class" and "abstract" count as one kind). '
+            'A class implementing an interface is a realization.') in class_rel
+    assert ('  - Notice: these realizations are drawn, with a notice in the check result (not a failure) — those whose from is "interface", '
+            'and those whose to is any other kind than "interface". ') in class_rel
     # 아이콘 표기는 기본 표기와 같은 종류로 묶어 적는다
-    assert ('"interface"끼리, "enum"끼리, "component"·"component_icon"끼리, "artifact"·"artifact_icon"끼리, "node"끼리). '
-            '상속의 끝이 될 수 없는 종류: "package".') in rel[P]
-    assert '상속의 끝이 될 수 없는 종류: "package"·"lollipop".' in rel[CD]
-    assert ('from이 "interface"·"lollipop"·"package" 가운데 하나인 것, to가 "interface"·"lollipop" 밖의 종류인 것(to가 '
-            '"component"·"component_icon" 가운데 하나이고 from이 "class"·"abstract" 가운데 하나인 것은 빼고).') in rel[CD]
-    assert ('from이 "interface"·"package" 가운데 하나인 것, to가 "interface" 밖의 종류인 것(to가 "component"·"component_icon" '
-            '가운데 하나이고 from이 "class"·"abstract" 가운데 하나인 것은 빼고).') in rel[D]
-    # 따옴표 친 종류 이름 바로 뒤에 받침에 따라 갈리는 조사를 붙이지 않는다("lollipop"는은 틀린다 — 이고·인 같은 서술은 괜찮다)
-    # 도구 설명과 인자 설명 전체를 훑는다
-    for module, tool in ((server, server.CLASS_TOOL), (P, P.TOOL), (CD, CD.TOOL), (D, D.TOOL), (usecasediagram, usecasediagram.TOOL)):
-        args = server.CLASS_ARGS if module is server else module.ARGS
-        whole = "\n".join([tool, *args.values()])
-        rules = "\n".join(line for line in whole.splitlines() if line.startswith(("  - 규칙:", "  - 알림:")))
-        assert rules, module
-        assert not re.search(r'"(?:[은는가을를]|이 |으?로)', rules), rules
+    assert ('("class" and "abstract" count as one kind, "component" and "component_icon" as one kind, "artifact" and "artifact_icon" as one '
+            'kind). Kinds that cannot be an end of a generalization: "package".') in rel[P]
+    assert 'Kinds that cannot be an end of a generalization: "package" and "lollipop".' in rel[CD]
+    assert ('those whose from is "interface", "lollipop" or "package", and those whose to is any other kind than "interface" or "lollipop" '
+            '(except to "component" or "component_icon" from "class" or "abstract").') in rel[CD]
+    assert ('those whose from is "interface" or "package", and those whose to is any other kind than "interface" (except to "component" or '
+            '"component_icon" from "class" or "abstract").') in rel[D]
     # 흐름 안내(서버 안내문·도구 설명)도 표기 규칙 알림이 불합격이 아니라고 적는다
-    assert "표기 규칙 알림(관계 규칙이 있는 도구에서 뜻을 확인해 볼 관계)" in server.INSTRUCTIONS
+    assert "relations whose meaning to double-check (notation rules, in tools that have them) and diagram size are notices, not failures" in server.INSTRUCTIONS
     # 자기 자신 금지는 관계 종류(reflexive)에서 꺾는 점 줄에 적는다
-    assert ("자기 자신으로 가는 관계는 꺾는 점이 둘 이상 있어야 한다(generalization·realization는 꺾는 점이 있어도 자기 자신으로 "
-            "갈 수 없다).") in class_rel
+    assert ("A relation from a box to itself needs at least two bend points (generalization and realization cannot do this even with bend "
+            "points).") in class_rel
+    # 인터페이스도 패키지도 받지 않는 도구의 알림 줄도 만든다(지금은 그런 도구가 없다)
+    plain = boxdiagram.Spec({k: C.CLASS_SHAPES[k] for k in ("class", "abstract", "enum")}, C.RELATIONS, rules=C.RULES)
+    assert "(not a failure) — those whose to is any kind. Check" in C.RULES.guide(plain)
     # 유즈케이스도의 일반화는 클래스도 관계가 아니라 이 규칙을 적지 않는다(유즈케이스도 규칙은 test_usecaserules)
     whole = "\n".join([usecasediagram.TOOL, *usecasediagram.ARGS.values()])  # "없다"는 도구 설명과 인자 설명을 함께 본다
-    assert "상속" not in whole and "실체화" not in whole
+    assert "nherit" not in whole and "ealization" not in whole
 
 
 def call(name, args):

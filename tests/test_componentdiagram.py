@@ -167,7 +167,7 @@ def test_element_or_label_on_the_name_of_an_interface_fails(monkeypatch):
 @pytest.mark.parametrize("side", ["left", "right", "below", "above"])
 @pytest.mark.parametrize("outward", [False, True], ids=["in", "out"])
 def test_element_outside_a_package_with_room_for_the_label_passes_either_way(stereotype, name, side, outward):
-    # 두 겹 패키지 안의 Svc와 밖의 jar를 요령의 간격(guide.LABEL_ROOM)만큼 띄우면, 선 방향(밖→안, 안→밖)과 jar를 Svc 변의 어디에
+    # 두 겹 패키지 안의 Svc와 밖의 jar를 표기 절의 간격(guide.LABEL_ROOM)만큼 띄우면, 선 방향(밖→안, 안→밖)과 jar를 Svc 변의 어디에
     # 두든 합격한다. 위에서는 Svc를 이름 탭 오른쪽에 두어 선이 탭을 지나지 않게 한다
     elements = [el("package", "orders", 0, 0), el("package", "core", 100, 44, **{"in": "orders"}),
                 el("component", "Svc", 120, 88, **{"in": "core"})]
@@ -208,15 +208,15 @@ def test_label_from_outside_a_package_moves_off_its_border_at_the_basic_spacing(
     (r,) = d.layout.relations
     (label,) = r.labels
     assert (label.x, label.y) not in B.name_spots(r.points, label.lines)
-    assert "넉넉히 떼어 놓는다" not in C.TIPS and guide.LABEL_ROOM in C.TIPS
-    # 요령의 간격(아래면 줄 수 × 15 + 글자 폭 ÷ 4 + 25px)만큼 아래에 두어도 합격한다
+    assert guide.LABEL_ROOM in C.NOTATION and "for lines across a package or node border, see Room for labels in elements" in C.TIPS
+    # 표기 절의 간격(아래면 줄 수 × 15 + 글자 폭 ÷ 4 + 25px)만큼 아래에 두어도 합격한다
     below = el("artifact", "order.jar", svc[0] + 10, pkg[3] + 15 + text_width("«manifest»") / 4 + 25)
     assert report([*elements, below], [rel("dependency", "order.jar", "OrderService", stereotype="manifest")]).passed
 
 
 @pytest.mark.parametrize("gap, passed", [(20, False), (30, False), (40, True), (90, True)])
 def test_arrows_into_one_circle_need_room_between_them(gap, passed):
-    # 배치 요령의 "들어오는 방향이 40°쯤 넘게 벌어지게". 쓰는 쪽은 서로 겹치지 않게 멀리 둔다
+    # 배치 요령대로 들어오는 방향이 40°쯤 넘게 벌어져야 한다. 쓰는 쪽은 서로 겹치지 않게 멀리 둔다
     d = draw([el("lollipop", "Api", 0, 0)])
     api = placed(d, "Api")
     cx, cy = (api.shape_rect[0] + api.shape_rect[2]) / 2, (api.shape_rect[1] + api.shape_rect[3]) / 2
@@ -390,7 +390,7 @@ def test_ball_name_sits_far_enough_that_a_socket_misses_it(monkeypatch, gap, pas
 @pytest.mark.parametrize("other, turn, passed", [("association", 95, False), ("association", 100, True),
                                                  ("dependency", 105, False), ("dependency", 110, True)])
 def test_bar_and_arrow_need_room_from_the_socket(other, turn, passed):
-    # 배치 요령의 "막대는 100°, 화살표는 110° 넘게"(실측 경계는 98°·108°). 막대는 반원 끝에 닿고, 화살표는 화살촉이 반원에 겹친다
+    # 배치 요령대로 소켓은 막대에서 100°, 화살표에서 110° 넘게 떼어야 한다(실측 경계는 98°·108°). 막대는 반원 끝에 닿고, 화살표는 화살촉이 반원에 겹친다
     r = socket_and(other, 180 - turn)
     assert r.passed == passed, r.summary()
     assert passed or kinds(r) == ["line_through_head" if other == "association" else "head_overlap"]
@@ -450,13 +450,13 @@ def test_socket_input_errors():
         draw([*users, around("V", 0, c, 300)], [rel("requires", "Api", "V"), rel("requires", "U", "V"),
                                                 rel("requires", "Other", "Api")])
     assert e.value.problems == (
-        "relations[0].from: the from of a socket (requires) is the side that uses the interface — the from element 'Api' is a "
+        "relations[0].from: the from of a socket (requires) is the element that uses the interface — the from element 'Api' is a "
         "'lollipop'",
         "relations[0].to: a socket (requires) goes to a provided interface ball (kind \"lollipop\") — the to element 'V' is "
         "'component'",
         "relations[1].to: a socket (requires) goes to a provided interface ball (kind \"lollipop\") — the to element 'V' is "
         "'component'",
-        "relations[2].from: the from of a socket (requires) is the side that uses the interface — the from element 'Other' is a "
+        "relations[2].from: the from of a socket (requires) is the element that uses the interface — the from element 'Other' is a "
         "'lollipop'")
     with pytest.raises(InputError) as e:
         draw(users, [rel("requires", "U", "Api", to_multiplicity="1", navigable="to")])
@@ -498,7 +498,7 @@ def test_socket_to_itself_is_one_error_on_the_first_call_however_it_bends(via):
         C.parse(socket_ends([rel("requires", "Shop", "Shop", via=via)]))
     assert e.value.problems == ("relations[0]: a relation of kind 'requires' cannot go from an element to itself — make from and to different "
                                 "elements",)
-    assert "(generalization·realization·requires는 꺾는 점이 있어도 자기 자신으로 갈 수 없다)" in C.ARGS["relations"]
+    assert "(generalization, realization and requires cannot do this even with bend points)" in C.ARGS["relations"]
 
 
 def test_shared_engine_reads_check_socket_ends_too():
@@ -554,8 +554,9 @@ def test_icon_components_balls_sockets_and_page_artifacts_pass():
 def test_tool_description_tells_how_to_draw_sockets():
     assert C.SOCKET_INPUT in C.ARGS["relations"] and C.TIPS in C.TOOL
     assert '"requires"' in C.ARGS["relations"] and "socket" in C.ARGS["relations"]
-    assert "막대는 100°, 화살표는 110° 넘게" in C.TIPS and "한 원에 하나" in C.TIPS
-    assert f"이름은 원에서 {C.BALL_NAME_GAP:g}px 떨어진다" in C.ARGS["elements"]
+    assert "Keep a socket more than 100° from the bar and more than 110° from arrows" in C.TIPS
+    assert "One ball takes one socket" in C.ARGS["relations"]
+    assert f"The name is {C.BALL_NAME_GAP:g}px away from the ball" in C.ARGS["elements"].replace("\n", " ")
 
 
 def test_associations_have_no_arrowhead_unless_given_a_direction():

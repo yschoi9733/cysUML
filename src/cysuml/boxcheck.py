@@ -629,8 +629,8 @@ def _aim_hint(rels: Iterable[_Relation], where: Box) -> str:
     """걸린 선 가운데 도착 요소의 종류마다 향하는 점을 따르지 않고 위·아래 변으로 가운데에 들어간 선이 있고 걸린 곳(where)이 그 도착
     요소 가까이(_MissedAim.near)면, 고치는 법 끝에 그 점을 쓰라는 말을 붙인다 — 두 종류를 가운데 한 점으로 모아 포개지거나 겹친
     그림이 그 점으로 곧게 풀린다. 도착 요소에서 먼 곳에서 걸린 선은 그 점을 따라도 풀리지 않아 붙이지 않는다. 들어온 변 쪽(아래
-    변이면 점 바로 아래, 위 변이면 바로 위)에 마지막 꺾는 점을 두라고 하고, 꺾는 점 없는 선이 섞이면 도구 설명(guide.trunk_aims)처럼
-    자식 가운데도 든다. 옆 변으로 들어온 선은 그 점을 따라도 곧게 앉지 않아 _read가 missed_aim을 두지 않는다."""
+    변이면 점 바로 아래, 위 변이면 바로 위)에 마지막 꺾는 점을 두라고 하고, 꺾는 점 없는 선이 섞이면 relations 인자 설명의 공유
+    줄기(guide._trunk)처럼 자식 가운데도 든다. 옆 변으로 들어온 선은 그 점을 따라도 곧게 앉지 않아 _read가 missed_aim을 두지 않는다."""
     straight: dict[_MissedAim, bool] = {}  # 그 점마다, 꺾는 점 없는 선이 있는지
     for r in rels:
         if (m := r.missed_aim) is not None and meets(where, m.near):

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass
-from typing import Any, NamedTuple, Optional
+from typing import Any, Iterable, NamedTuple, Optional
 
 from . import boxdiagram as B
 from . import text as T
@@ -20,7 +20,7 @@ from .canvas import SCALE, Canvas
 from .parsing import InputError, Reader
 from .parsing import at as _at
 from .parsing import show as _show
-from .report import Notice, article, sentence
+from .report import Notice, article, either, sentence
 
 __all__ = ["ARROW", "CLASS_KINDS", "CLASS_SHAPE", "CLASS_SHAPES", "DIAMOND", "Diagram", "Drawing", "InputError", "LABEL_CLEAR",
            "Label", "Layout", "MIN_WIDTH", "MULT_DISTANCES", "MULT_ENOUGH", "NAME_GAP", "RELATIONS", "RULES", "SPEC", "TRIANGLE",
@@ -224,9 +224,9 @@ RELATIONS = {
     "association": RelationType("association", navigable=True, multiplicity=True),
     "aggregation": RelationType("aggregation", start=OPEN_DIAMOND, navigable=True, multiplicity=True),
     "composition": RelationType("composition", start=FILLED_DIAMOND, navigable=True, multiplicity=True),
-    "generalization": RelationType("generalization", end=TRIANGLE_HEAD, trunk=True, role="자식", reflexive=False),
-    "realization": RelationType("realization", dash=DASH, end=TRIANGLE_HEAD, trunk=True, role="구현하는 쪽", reflexive=False),
-    "dependency": RelationType("dependency", dash=DASH, end=ARROW_HEAD, role="의존하는 쪽"),
+    "generalization": RelationType("generalization", end=TRIANGLE_HEAD, trunk=True, role="child", reflexive=False),
+    "realization": RelationType("realization", dash=DASH, end=TRIANGLE_HEAD, trunk=True, role="implementing side", reflexive=False),
+    "dependency": RelationType("dependency", dash=DASH, end=ARROW_HEAD, role="dependent side"),
 }
 
 # ---------------------------------------------------------------- 관계 규칙(이 관계를 받는 도구가 함께 쓴다)
@@ -290,6 +290,12 @@ def _elsewhere(spec: Spec, rel: B.Relation, s: str, t: str, realized: set[tuple[
     if (rel.target, rel.source) in realized:
         return f"{where} — a realization in the opposite direction already exists. Delete this realization."
     return f"{where} — if the direction is reversed, swap from and to."
+
+
+def _quoted(spec: Spec, kinds: Iterable[str], last: str) -> str:
+    """도구가 받는 요소 종류만 골라 따옴표를 붙여 잇는다. 하나도 없으면 빈 글."""
+    names = [f'"{k}"' for k in dict.fromkeys(kinds) if k in spec.shapes]
+    return either(names, last) if names else ""
 
 
 class ClassRules(Rules):
@@ -403,34 +409,34 @@ class ClassRules(Rules):
         return Notice(path, (rel.source, rel.target), problem, hint)
 
     def guide(self, spec: Spec) -> str:
-        """따옴표 친 종류 이름 바로 뒤에는 받침에 따라 갈리는 조사(은·는·이·가·을·를·으로·로)를 붙이지 않는다(end_of와 같은 까닭).
-        서술하는 '이고'·'인'은 어느 말 뒤에도 쓸 수 있어 괜찮다."""
-        def quoted(kinds) -> str:
-            return "·".join(f'"{k}"' for k in dict.fromkeys(kinds) if k in spec.shapes)
-
-        def among(kinds) -> str:  # 둘 이상이면 "가운데 하나"를 붙인다(목록이 모두를 뜻하는 것으로 읽히지 않게)
-            text = quoted(kinds)
-            return text + (" 가운데 하나" if "·" in text else "")
-
         families: dict[str, list[str]] = {}  # 같은 종류로 치는 것끼리 — 기본 종류 → 그 종류들(도구가 받는 순서)
         for k in spec.shapes:
             if k not in NOT_INHERITED:
                 families.setdefault(_base(k), []).append(k)
-        groups = ", ".join(f"{quoted(ks)}끼리" for ks in families.values())
-        never = quoted(NOT_INHERITED)
-        quiet = quoted(k for k in spec.shapes if (d := REALIZED.get(_base(k))) and d.doers is None)
+        pairs = [_quoted(spec, ks, "and") for ks in families.values() if len(ks) > 1]
+        one_kind = ", ".join(f"{p} {'count ' if i == 0 else ''}as one kind" for i, p in enumerate(pairs))
+        never = [k for k in NOT_INHERITED if k in spec.shapes]
+        rule = (
+            f"  - Rule: a generalization connects {spec.words.nouns} of the same kind{f' ({one_kind})' if pairs else ''}."
+            + (f" Kinds that cannot be an end of a generalization: {_quoted(spec, never, 'and')}." if never else "")
+            + " A class implementing an interface is a realization. A generalization between different kinds, or one that forms a "
+            "cycle (A inherits from B and B from A, also over several steps), is an input error.")
+        return "\n".join(filter(None, (rule, self.notice_guide(spec))))
+
+    def notice_guide(self, spec: Spec) -> str:
+        if REALIZATION not in spec.relations:
+            return ""
+        quiet = _quoted(spec, (k for k in spec.shapes if (d := REALIZED.get(_base(k))) and d.doers is None), "or")
         limited: dict[tuple[str, ...], list[str]] = {}  # 하는 쪽이 정해진 대상들 — 하는 쪽 종류 → 대상 종류들
         for k in spec.shapes:
             if (d := REALIZED.get(_base(k))) and d.doers is not None:
                 limited.setdefault(d.doers, []).append(k)
-        but = "".join(f"(to가 {among(ks)}이고 from이 {among(by)}인 것은 빼고)" for by, ks in limited.items())
-        doers = among((*INTERFACES, *NOT_INHERITED))
-        return "\n".join([
-            f"  - 규칙: 상속은 같은 종류끼리 긋는다({groups})." + (f" 상속의 끝이 될 수 없는 종류: {never}." if never else "")
-            + " 클래스가 인터페이스를 구현하는 것은 realization이다. 종류가 다른 상속, 고리를 이루는 상속(A가 B를, B가 다시 A를 "
-            "상속하는 것 — 여러 단계도)은 입력 오류다.",
-            f"  - 알림: 다음 실체화는 그리되 검사 결과에 알림을 준다(불합격이 아니다) — from이 {doers}인 것, to가 {quiet} 밖의 "
-            f"종류인 것{but}. 상속 등 다른 관계를 뜻했는지 확인하고, 뜻한 대로면 그대로 둔다."])
+        but = "".join(f" (except to {_quoted(spec, ks, 'or')} from {who})" for by, ks in limited.items() if (who := _quoted(spec, by, "or")))
+        doers = _quoted(spec, (*INTERFACES, *NOT_INHERITED), "or")
+        told = ([f"those whose from is {doers}"] if doers else []) + [
+            f"those whose to is any {f'other kind than {quiet}' if quiet else 'kind'}{but}"]
+        return (f"  - Notice: these realizations are drawn, with a notice in the check result (not a failure) — {', and '.join(told)}. Check "
+                "whether you meant another relation, such as a generalization, and leave them if they are what you meant.")
 
 
 RULES = ClassRules()
