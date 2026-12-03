@@ -3,6 +3,7 @@
 본다. 옮기다 빠뜨린 문구를 잡으려는 것이다."""
 import ast
 import re
+from collections import Counter
 from pathlib import Path
 
 import anyio
@@ -20,7 +21,7 @@ from cysuml import server, statediagram, usecasediagram
 from cysuml.parsing import InputError
 
 HANGUL = re.compile(r"[ᄀ-ᇿ㄰-㆏가-힣]")
-BARE_TILDE = re.compile(r"""(?<!['"])~|~(?!['"])""")
+TILDE = re.compile("[~～〜∼]")
 
 
 def no_hangul(text):
@@ -207,21 +208,11 @@ def test_instructions_tool_descriptions_and_argument_descriptions_are_english():
         no_hangul(text)
 
 
-def literals(tree):
-    """소스의 문자열 — f-string은 {…} 자리를 0으로 채워 한 덩이로 본다."""
-    parts = {id(v) for n in ast.walk(tree) if isinstance(n, ast.JoinedStr) for v in n.values}
-    for n in ast.walk(tree):
-        if isinstance(n, ast.JoinedStr):
-            yield "".join(v.value if isinstance(v, ast.Constant) else "0" for v in n.values)
-        elif isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in parts:
-            yield n.value
-
-
-def test_english_text_has_no_tilde_except_the_quoted_character():
+def test_english_text_uses_no_tilde():
     """영어에서 ~는 '약'이라는 뜻이라 범위는 en dash로, 어림수는 about으로 쓴다. 입력으로 내기 어려운 문구까지 보려고 소스의 문자열을
-    본다. 한글이 든 독스트링과, ~ 글자 자체를 가리키는 것(따옴표로 감쌌거나 문자열이 ~ 하나뿐)은 뺀다."""
-    sources = sorted(Path(server.__file__).parent.glob("*.py"))
-    assert len(sources) > 10
-    for path in sources:
-        for text in literals(ast.parse(path.read_text(encoding="utf-8"))):
-            assert text == "~" or HANGUL.search(text) or not BARE_TILDE.search(text), f"{path.name}: {text}"
+    본다(한글이 든 독스트링은 뺀다). 남은 것은 ~ 글자 자체를 가리키는 것뿐이다 — 가시성 "~"(classdiagram·guide)와 out_dir의 홈 폴더 ~(server)."""
+    found = Counter(path.name for path in Path(server.__file__).parent.glob("*.py")
+                    for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                    if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                    and TILDE.search(n.value) and not HANGUL.search(n.value))
+    assert found == {"classdiagram.py": 1, "guide.py": 1, "server.py": 3}
