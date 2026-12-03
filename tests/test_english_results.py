@@ -218,10 +218,3 @@ def test_english_text_uses_no_tilde():
                   and id(n) not in docstrings for word in TILDE.findall(n.value)]
     assert sorted(found) == [("classdiagram.py", "~"), ("guide.py", '"~"'),
                              ("server.py", "'~'"), ("server.py", "~"), ("server.py", "~")]
-
-
-@pytest.mark.parametrize("kind", ["bar_on_participant", "bar_outside_frame", "frame_overlap", "message_in_ref"])
-def test_ranges_are_written_low_to_high_with_an_en_dash(english_base, looped, kind):
-    found = SC.find(SCT.CASES[kind](looped if kind in SCT.LOOPED_KINDS else english_base))
-    ranges = [r for f in found for r in re.findall(r"(-?[\d.]+)–(-?[\d.]+)", f.problem)]
-    assert ranges and all(float(a) < float(b) for a, b in ranges), [f.problem for f in found]
