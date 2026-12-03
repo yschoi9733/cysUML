@@ -736,7 +736,7 @@ def test_new_tools_tell_what_the_result_adds_to_the_places_of_their_shapes():
     class_extras = ("  After a position come, where they apply, the points the two kinds of line aim at, for a parent that both "
                     "generalization and realization lines go to (see Shared trunk in relations).")
     assert guide.place_extras(classdiagram.SPEC) == class_extras
-    assert '"aim point x, y" for' not in whole(tools["draw_class_diagram"])  # 클래스도에는 비켜난 점을 향하는 모양이 없다
+    assert '"aim point x, y"' not in whole(tools["draw_class_diagram"])  # 클래스도에는 비켜난 점을 향하는 모양이 없다
     # 유즈케이스도: 액터의 모양 자리는 붙고, 액터·유즈케이스가 향하는 점은 가운데를 정수로 내린 점이라 붙이지 않는다. 공유 줄기는
     # 일반화 하나뿐이라 종류마다 향하는 점도 없다
     shape = ("  After a position comes, where it applies, the place of the shape without its outside name (see via in relations).")

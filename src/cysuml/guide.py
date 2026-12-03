@@ -369,7 +369,7 @@ def _trunk(types: list[RelationType], spec: Spec) -> str:
 def spacing_tips(spec: Spec, label: str, size_note: str = "", across: str = "") -> str:
     """(아) 배치 요령 끝 두 항목. label은 선 글자를 부르는 말("relation names and stereotypes"·"transition text" 등), size_note는 크기
     문장에 붙이는 괄호 말, across는 안팎을 잇는 선의 글자가 들어갈 간격(LABEL_ROOM)을 표기 절에 적은 도구에서 그 안팎을 가르는 요소의
-    테두리("a node border")다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다."""
+    테두리("a node or package border" 등)다. 안에 요소를 두는 모양이 있는 도구면 크기가 안의 요소에도 맞춰 늘어난다고 적는다."""
     inner = f" and inner {spec.words.nouns}" if _holds(spec) else ""
     return (f"- Leave room for {label} between {spec.words.nouns}: start at about 80px sideways and 60px down, more for long "
             f"text{f'; for lines across {across}, see Room for labels in {spec.list_field}' if across else ''}.\n"
