@@ -1326,8 +1326,8 @@ def test_readme_failing_picture_moves_one_box_of_the_comparison(readme_images):
         lines = [(a, b) for a, b in zip(compare["relations"], record["relations"], strict=True) if a != b]
         assert len(lines) == 1, f"{name}: 비교 그림과 다른 관계가 {MOVED}로 가는 선 하나가 아니다"
         ((a, b),) = lines
-        assert MOVED in (a["from"], a["to"]) and "via" not in a and "via" in b, \
-            f"{name}: 꺾는 점을 더한 선이 꺾는 점 없던 {MOVED}의 선이 아니다"
+        assert MOVED in (a["from"], a["to"]) and "via" not in a and len(b.get("via", [])) == 1, \
+            f"{name}: 꺾는 점 하나를 더한 선이 꺾는 점 없던 {MOVED}의 선이 아니다(README는 한 번 꺾었다고 적었다)"
         assert {**a, "via": None} == {**b, "via": None}, f"{name}: {MOVED}로 가는 선의 꺾는 점 밖 칸이 비교 그림과 다르다"
 
 

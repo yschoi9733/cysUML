@@ -25,8 +25,8 @@ got no layout hints, and the counts and marks hold for this one model;
 
 ![The same 10-class model drawn three ways: PlantUML, where 8 of the 10 multiplicities touch an arrowhead or a line; Mermaid, whose multiplicities stay clear but whose inheritance triangles stop short of Payment; and cysUML, placed by the assistant in one draw and passing the check](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout.png)
 
-For example, take the cysUML panel above and move Category up between Order and Payment, with one bend in its line
-from Product so that the line still reaches it. The line from Order to Payment then passes under the Category box,
+For example, take the cysUML panel above and move Category from the bottom right to between Order and Payment, with
+one bend in its line from Product so that the line still reaches it. The line from Order to Payment then passes under the Category box,
 which hides it, and the picture says something the model doesn't: Category is not related to Order or Payment, yet it
 looks as if Order had a line to Category, and Category its own line to Payment. The check fails on exactly this and
 tells the assistant to move that box or add bend points to the line:
