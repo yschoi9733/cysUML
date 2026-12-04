@@ -1297,6 +1297,10 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
     # 그림 스크립트는 이 이름으로 비교 그림 파일을 덮어쓰지 않게 막으므로, 두 곳의 이름이 같아야 한다
     assert readme_images.COMPARE == COMPARE, "scripts/readme_images.py가 막는 비교 그림 이름이 시험의 COMPARE와 다르다"
+    # 예시가 옛 그림이나 비교 그림 이름을 쓰면 그림 스크립트가 멈춘다. 아래 expected는 합집합이라 겹쳐도 말없이 줄어드니 따로 본다
+    examples = {n.casefold() for n in EXAMPLES}
+    assert not examples & {n.casefold() for n in readme_images.OLD}, "README.md 예시가 옛 그림 이름을 쓴다"
+    assert not any(n.startswith(COMPARE) for n in examples), "README.md 예시가 비교 그림 이름을 쓴다"
     for path, needed in ((README, [*EXAMPLES, COMPARE]), (README_KO, [f"{COMPARE}-ko"])):
         links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]
         # README.md는 PyPI에도 실려 절대 주소라야 그림이 나온다. README.ko.md도 같은 꼴로 맞춘다
