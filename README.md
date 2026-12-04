@@ -418,7 +418,8 @@ The left end of each range is for diagrams of 2–8 elements, the right end for 
 the runs that passed. At high effort, each model ran 9 diagrams once and 17 larger ones three times (60 runs); Haiku
 ran each of the three largest twice more (66). The 9 were the diagrams in the English and Korean READMEs at the time:
 the four before-and-after pictures then at the top, two in each, count as one diagram, and the sequence diagram is left
-out. With the low- and medium-effort runs, that makes 609. Most diagrams ran three times per model and effort, so small differences may be chance.
+out. With the low- and medium-effort runs, that makes 609. Most diagrams ran three times per model and effort, so
+small differences may be chance.
 
 - To keep costs low, use Haiku 5.5 at high effort. It passed 63 of 66 runs (the 3 misses changed the diagram) but
   redrew the most; lower effort cost about the same and failed 4 runs.
@@ -455,7 +456,8 @@ To try the latest `main` before it is released, use `uvx --from git+https://gith
 
 The pictures in the English and Korean READMEs live in `docs/images/` and are drawn with
 `uv run python scripts/readme_images.py`. The example pictures under [Use](#use) are drawn from the JSON examples above,
-so run it after changing one. The comparison picture at the top is the exception: it needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
+so run it after changing one. The comparison picture at the top is the exception: it needs PlantUML (Java and
+Graphviz) and mermaid-cli, so it is drawn separately with
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli folder>` (see the top of that script) from
 `docs/images/vs-auto-layout.*`.
 

@@ -133,7 +133,8 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 범위의 왼쪽은 요소 2\~8개 문제, 오른쪽은 요소 31\~36개 문제에서 잰 평균이다. 평균 그림 수는 합격한 실행만 센다. effort high에서
 모델마다 문제 9개는 1번, 요소가 더 많은 문제 17개는 3번씩 돌려 60번이고, Haiku는 요소가 가장 많은 문제 셋을 2번씩 더 돌려
 66번이다. 문제 9개는 측정 당시 영어·한국어 README에 있던 그림으로 만들었다. 그때 맨 위에 있던 전후 그림 넷은 영어판·한국어판을
-합쳐 하나로 치고, 교류도는 뺐다. effort low·medium 실행까지 합치면 609번이다. 모델·effort마다 대개 3번씩 돌렸으니 작은 차이는 우연일 수 있다.
+합쳐 하나로 치고, 교류도는 뺐다. effort low·medium 실행까지 합치면 609번이다. 모델·effort마다 대개 3번씩 돌렸으니 작은
+차이는 우연일 수 있다.
 
 - 비용을 아끼려면 Haiku 5.5를 effort high로 쓴다. 66번 중 63번 합격했지만(놓친 셋은 모두 그림을 바꿨다) 가장 여러 번 고쳐
   그렸다. effort를 낮춰도 비용은 거의 같았고 4번 불합격했다.
@@ -156,8 +157,8 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 `uvx --from git+https://github.com/yschoi9733/cysUML cysuml`로 띄운다.
 
 영어·한국어 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 영어 안내
-[Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
-Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
+[Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 맨 위 비교 그림만은
+PlantUML(Java·Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli 폴더>`를 따로 돌려 그린다(쓰는 법은 그 스크립트 머리말).
 
 이슈와 PR은 한국어로 써도 된다. 그림 문제를 알릴 때 함께 올릴 것과 PR 제목을 쓰는 법은
