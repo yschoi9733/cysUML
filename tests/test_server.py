@@ -1262,7 +1262,7 @@ def test_calls_at_the_same_time_all_draw(tmp_path):
 
 
 # README 그림 — 그림 PNG는 Pillow·FreeType 버전에 따라 글자 가장자리 픽셀이 달라질 수 있어 바이트로 견주지 않고, 그린 입력과 검사 결과를 본다.
-# 예시·불합격 그림을 읽는 법과 그 목록은 그림을 다시 그리는 스크립트의 것을 쓴다
+# 예시를 읽는 법과 옛 그림 목록은 그림을 다시 그리는 스크립트의 것을 쓴다
 REDRAW = "uv run python scripts/readme_images.py"
 
 
@@ -1291,61 +1291,11 @@ def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_ima
             f"README.md 예시 {b['file_name']}의 그림이 지금 예시로 그린 것이 아니다 — {REDRAW}로 다시 그린다"
 
 
-# README는 불합격 그림을 비교 그림의 cysUML 칸에서 이 상자를 옮기고 그 상자로 가는 선 하나를 꺾은 것으로 소개하고, 둘을 되돌리면
-# cysUML 칸이 된다고 적었다
-MOVED = "Category"
-
-
-def test_readme_failing_picture_fails_as_the_readme_says(tmp_path, readme_images):
-    calls = [(tool, {**args, "out_dir": str(tmp_path)}) for tool, args in readme_images.failing()]
-    assert calls
-    for (tool, args), r in zip(calls, run(server.mcp, *calls)[2], strict=True):
-        name = args["file_name"]
-        assert not r.is_error and text(r).startswith("Failed — 1 problem"), (name, text(r))  # README가 "이 한 건으로"·"on exactly this"라고 적었다
-        crossing = [re.sub(r"^\d+\. ", "", line) for line in text(r).splitlines() if "A line passes through a box" in line]
-        assert crossing and f"box {MOVED} (" in crossing[0], (name, text(r))
-        # 두 README 모두 그림 앞에 이 항목을 그대로 옮겨 보여 준다(README.ko.md도 결과는 영어 그대로)
-        for readme in (README, README_KO):
-            assert f"> {crossing[0]}" in readme.read_text(encoding="utf-8"), \
-                f"{readme.name}가 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
-        # README는 MOVED로 가는 선을 OrderLine을 지나지 않게 한 번 꺾었다고 적었다 — 꺾는 점을 빼면 그 선이 OrderLine을 지나야 한다
-        straight = [{k: v for k, v in rel.items() if k != "via" or MOVED not in (rel["from"], rel["to"])}
-                    for rel in args["relations"]]
-        r = run(server.mcp, (tool, {**args, "file_name": f"{name}-straight", "relations": straight}))[2][0]
-        assert re.search(rf"A line passes through a box: line \w+->{MOVED} .*box OrderLine \(", text(r)), (name, text(r))
-
-
-def test_readme_failing_picture_moves_one_box_of_the_comparison(readme_images):
-    def load(name):
-        return json.loads((readme_images.IMAGES / f"{name}.cysuml.json").read_text(encoding="utf-8"))
-
-    compare = load(COMPARE)
-    for name in readme_images.FAILING:
-        record = load(name)
-        rest = ("file_name", "classes", "relations")
-        assert {k: v for k, v in record.items() if k not in rest} == {k: v for k, v in compare.items() if k not in rest}, name
-        boxes = [(a, b) for a, b in zip(compare["classes"], record["classes"], strict=True) if a != b]
-        assert [a["name"] for a, _ in boxes] == [MOVED], f"{name}: 비교 그림과 다른 상자가 README가 옮겼다고 적은 {MOVED} 하나가 아니다"
-        ((a, b),) = boxes
-        assert {**a, "left": 0, "top": 0} == {**b, "left": 0, "top": 0}, f"{name}: {MOVED}의 자리 밖 칸이 비교 그림과 다르다"
-        # README는 비교 그림 오른쪽 아래의 Category를 옮겼다고 적었다 — 오른쪽 열에서 가장 아래 상자라야 한다
-        right = max(c["left"] for c in compare["classes"])
-        assert a["left"] == right and a["top"] == max(c["top"] for c in compare["classes"] if c["left"] == right), \
-            f"{COMPARE}: {MOVED}가 오른쪽 열의 가장 아래 상자가 아니다"
-        lines = [(a, b) for a, b in zip(compare["relations"], record["relations"], strict=True) if a != b]
-        assert len(lines) == 1, f"{name}: 비교 그림과 다른 관계가 {MOVED}로 가는 선 하나가 아니다"
-        ((a, b),) = lines
-        assert MOVED in (a["from"], a["to"]) and "via" not in a and len(b.get("via", [])) == 1, \
-            f"{name}: 꺾는 점 하나를 더한 선이 꺾는 점 없던 {MOVED}의 선이 아니다(README는 한 번 꺾었다고 적었다)"
-        assert {**a, "via": None} == {**b, "via": None}, f"{name}: {MOVED}로 가는 선의 꺾는 점 밖 칸이 비교 그림과 다르다"
-
-
 def test_readme_pictures_exist_and_cover_every_example(readme_images):
     base = "https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/"
     badges = {"https://glama.ai/mcp/servers/yschoi9733/cysUML/badges/score.svg",  # Glama와 GitHub이 그려 주는 배지라 docs/images/ 밖에 있다
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
-    failing = readme_images.FAILING
-    for path, needed in ((README, [*EXAMPLES, *failing, COMPARE]), (README_KO, [*failing, f"{COMPARE}-ko"])):
+    for path, needed in ((README, [*EXAMPLES, COMPARE]), (README_KO, [f"{COMPARE}-ko"])):
         links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]
         # README.md는 PyPI에도 실려 절대 주소라야 그림이 나온다. README.ko.md도 같은 꼴로 맞춘다
         assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]
@@ -1356,7 +1306,7 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
             redraw = COMPARE_REDRAW if name.startswith(COMPARE) else REDRAW
             assert (readme_images.IMAGES / name).is_file(), f"{path.name}가 가리키는 docs/images/{name}이 없다 — {redraw}로 그린다"
     # 옛 그림(OLD)은 지금 README가 가리키지 않아도, 이미 낸 판의 README가 가리켜 남겨 둔다(그림 스크립트 머리말)
-    expected = {f"{n}{ext}" for n in [*EXAMPLES, *failing, *readme_images.OLD] for ext in (".png", ".cysuml.json")}
+    expected = {f"{n}{ext}" for n in [*EXAMPLES, *readme_images.OLD] for ext in (".png", ".cysuml.json")}
     expected |= {f"{COMPARE}{ext}" for ext in (".png", "-ko.png", ".puml", ".mmd", ".cysuml.json")}
     kept = {p.name for p in readme_images.IMAGES.iterdir() if not p.name.startswith(".")}
     assert kept == expected, f"docs/images/에 쓰지 않는 파일 {sorted(kept - expected)}, 빠진 파일 {sorted(expected - kept)}"

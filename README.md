@@ -25,18 +25,6 @@ got no layout hints, and the counts and marks hold for this one model;
 
 ![The same 10-class model drawn three ways: PlantUML, where 8 of the 10 multiplicities touch an arrowhead or a line; Mermaid, whose multiplicities stay clear but whose inheritance triangles stop short of Payment; and cysUML, placed by the assistant in one draw and passing the check](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout.png)
 
-For example, take the cysUML panel above and move Category from the bottom right to between Order and Payment, with
-one bend in its line from Product so that this line does not pass through OrderLine. The line from Order to Payment
-then passes under the Category box, which hides it, and the picture says something the model doesn't: Category is not related to Order or Payment, yet it
-looks as if Order had a line to Category, and Category its own line to Payment. The check fails on exactly this and
-tells the assistant to move that box or add bend points to the line:
-
-> A line passes through a box: line Order->Payment (relations[3]), box Category (245, 320, 130×78). Move that box, or add bend points (via) so the line goes around it.
-
-![Category moved between Order and Payment, which fails the check: the line from Order to Payment is hidden under the Category box, so Order seems to have a line to Category, and Category its own line to Payment](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/check-fails.png)
-
-Put Category back where it was and drop the bend, and you get the cysUML panel above, which passes the check.
-
 ## Install
 
 You need [uv](https://docs.astral.sh/uv/). This one line downloads cysUML from [PyPI](https://pypi.org/project/cysuml/)
@@ -467,9 +455,7 @@ To try the latest `main` before it is released, use `uvx --from git+https://gith
 
 The pictures in the English and Korean READMEs live in `docs/images/` and are drawn with
 `uv run python scripts/readme_images.py`. The example pictures under [Use](#use) are drawn from the JSON examples above,
-so run it after changing one. The picture that fails the check, below the comparison picture in both READMEs, is
-drawn from its input file, `docs/images/check-fails.cysuml.json`: edit that, then run it. The comparison picture at the top is the
-exception: it needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
+so run it after changing one. The comparison picture at the top is the exception: it needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli folder>` (see the top of that script) from
 `docs/images/vs-auto-layout.*`.
 

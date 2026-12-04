@@ -18,18 +18,6 @@ cysUML은 그대로 그리고 그림을 검사한다. 어시스턴트가 자리�
 
 ![같은 클래스 10개 모델을 세 도구로 그린 그림: PlantUML은 다중도 10개 가운데 8개가 화살촉이나 선에 닿고, Mermaid는 다중도 글자는 선에 닿지 않지만 상속 삼각형이 Payment에서 떨어져 있고, cysUML은 어시스턴트가 한 번에 놓아 검사에 합격했다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout-ko.png)
 
-예를 들어 위 그림의 cysUML 칸에서 오른쪽 아래의 Category를 Order와 Payment 사이로 옮기고, Product에서 오는 선이 OrderLine을
-지나지 않도록 그 선을 한 번 꺾으면 아래 그림이 된다. Order에서 Payment로 가는 선이 Category 상자 밑으로 지나가 가려지고, 그림이 모델에 없는 것을
-말한다 — Category는 Order·Payment와 관계가 없는데, Order에서 Category로 가는 선과 Category에서 Payment로 가는 선이 따로 있는
-것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고, 그 상자를 옮기거나 선에 꺾는 점을 더하라고 이렇게 알려 준다. 검사 결과는
-영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
-
-> A line passes through a box: line Order->Payment (relations[3]), box Category (245, 320, 130×78). Move that box, or add bend points (via) so the line goes around it.
-
-![Category를 Order와 Payment 사이로 옮긴 그림은 검사에 불합격한다: Order에서 Payment로 가는 선이 Category 상자 밑에 가려져, Order에서 Category로 가는 선과 Category에서 Payment로 가는 선이 따로 있는 것처럼 보인다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/check-fails.png)
-
-옮긴 Category를 제자리로 돌려놓고 더한 꺾는 점을 빼면 위 비교 그림의 cysUML 칸이 되고, 검사에 합격한다.
-
 ## 설치
 
 [uv](https://docs.astral.sh/uv/)가 있어야 한다. 아래 한 줄이 [PyPI](https://pypi.org/project/cysuml/)에서 cysUML을 받아
@@ -51,7 +39,7 @@ uvx cysuml
 ## 사용법
 
 어시스턴트에게 "cysUML로 주문 도메인 클래스도를 그려 줘"나 "결제 흐름을 cysUML 교류도로 그려 줘"처럼 부탁한다. 배치 요령은
-서버가 어시스턴트에게 알려 준다.
+서버가 어시스턴트에게 알려 준다. 검사 결과는 영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
 
 - **클래스도**는 `draw_class_diagram`으로 그린다. 어시스턴트가 상자의 왼쪽 위 자리와, 필요하면 관계선의 꺾는 점을 준다. 결과로
   검사 결과, 상자마다 그린 자리와 크기, 저장한 그림·입력 파일 경로, 그림을 돌려준다. 상자끼리 겹치거나, 선이 상자·글자·다른 선의 화살촉을
@@ -168,8 +156,7 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 `uvx --from git+https://github.com/yschoi9733/cysUML cysuml`로 띄운다.
 
 영어·한국어 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 영어 안내
-[Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README에서 비교 그림 아래의 불합격 그림은
-입력 파일 `docs/images/check-fails.cysuml.json`으로 그리므로, 그 파일을 고친 뒤 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
+[Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
 Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli 폴더>`를 따로 돌려 그린다(쓰는 법은 그 스크립트 머리말).
 
