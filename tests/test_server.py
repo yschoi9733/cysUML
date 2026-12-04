@@ -1396,7 +1396,9 @@ def test_readme_comparison_inputs_describe_one_model(readme_images):
     for source in (puml, mmd):
         relations = []
         for line in (line.strip() for line in source.splitlines() if "--" in line):
-            a, ma, arrow, mb, b, name = re.fullmatch(r'(\w+)(?: "([^"]+)")? (\S+)(?: "([^"]+)")? (\w+)(?: : (\w+))?', line).groups()
+            match = re.fullmatch(r'(\w+)(?: "([^"]+)")? (\S+)(?: "([^"]+)")? (\w+)(?: : (\w+))?', line)
+            assert match and match[3] in kinds, f"이 테스트가 읽지 못하는 관계 줄: {line}"
+            a, ma, arrow, mb, b, name = match.groups()
             if kinds[arrow] == "generalization":
                 a, b, ma, mb = b, a, mb, ma
             relations.append((kinds[arrow], a, b, ma, mb, name))
