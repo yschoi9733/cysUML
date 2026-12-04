@@ -1262,7 +1262,7 @@ def test_calls_at_the_same_time_all_draw(tmp_path):
 
 
 # README 그림 — 그림 PNG는 Pillow·FreeType 버전에 따라 글자 가장자리 픽셀이 달라질 수 있어 바이트로 견주지 않고, 그린 입력과 검사 결과를 본다.
-# 예시를 읽는 법과 옛 그림 목록은 그림을 다시 그리는 스크립트의 것을 쓴다
+# 예시를 읽는 법, 옛 그림 목록과 비교 그림 이름은 그림을 다시 그리는 스크립트의 것을 쓴다
 REDRAW = "uv run python scripts/readme_images.py"
 
 
@@ -1296,8 +1296,11 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
     badges = {"https://glama.ai/mcp/servers/yschoi9733/cysUML/badges/score.svg",  # Glama와 GitHub이 그려 주는 배지라 docs/images/ 밖에 있다
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
     # 예시가 옛 그림이나 비교 그림 이름을 쓰면 그림 스크립트가 멈춘다. 아래 expected는 합집합이라 겹쳐도 말없이 줄어드니 따로 본다
-    examples = {n.casefold() for n in EXAMPLES}
-    assert not examples & {n.casefold() for n in readme_images.OLD}, "README.md 예시가 옛 그림 이름을 쓴다"
+    def fold(names):  # 스크립트처럼 유니코드 정규화(NFC)와 대소문자를 맞춘다
+        return {unicodedata.normalize("NFC", n).casefold() for n in names}
+
+    examples = fold(EXAMPLES)
+    assert not examples & fold(readme_images.OLD), "README.md 예시가 옛 그림 이름을 쓴다"
     assert not any(n.startswith(readme_images.COMPARE) for n in examples), "README.md 예시가 비교 그림 이름을 쓴다"
     for path, needed in ((README, [*EXAMPLES, readme_images.COMPARE]), (README_KO, [f"{readme_images.COMPARE}-ko"])):
         links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]

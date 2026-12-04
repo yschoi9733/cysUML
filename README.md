@@ -418,8 +418,8 @@ The left end of each range is for diagrams of 2–8 elements, the right end for 
 the runs that passed. At high effort, each model ran 9 diagrams once and 17 larger ones three times (60 runs); Haiku
 ran each of the three largest twice more (66). The 9 were the diagrams in the README at the time: the 8 examples under
 Use other than the sequence diagram, and one before-and-after picture. There were four before-and-after pictures, two
-at the start of the English guide and two at the start of the Korean section, but the Korean and fixed versions draw
-the same diagram, so they counted as one; the [0.4.0 README](https://github.com/yschoi9733/cysUML/blob/v0.4.0/README.md)
+at the start of the English guide and two at the start of the Korean section, but all four draw the same model, so
+they counted as one, the fixed layout; the [0.4.0 README](https://github.com/yschoi9733/cysUML/blob/v0.4.0/README.md)
 and its [Korean guide](https://github.com/yschoi9733/cysUML/blob/v0.4.0/README.ko.md) still show them. With the low-
 and medium-effort runs, that makes 609. Most diagrams ran three times per model and effort, so small differences may be
 chance.
