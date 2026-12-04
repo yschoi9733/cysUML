@@ -1323,6 +1323,10 @@ def test_readme_failing_picture_moves_one_box_of_the_comparison(readme_images):
         assert [a["name"] for a, _ in boxes] == [MOVED], f"{name}: 비교 그림과 다른 상자가 README가 옮겼다고 적은 {MOVED} 하나가 아니다"
         ((a, b),) = boxes
         assert {**a, "left": 0, "top": 0} == {**b, "left": 0, "top": 0}, f"{name}: {MOVED}의 자리 밖 칸이 비교 그림과 다르다"
+        # README는 비교 그림 오른쪽 아래의 Category를 옮겼다고 적었다 — 오른쪽 열에서 가장 아래 상자라야 한다
+        right = max(c["left"] for c in compare["classes"])
+        assert a["left"] == right and a["top"] == max(c["top"] for c in compare["classes"] if c["left"] == right), \
+            f"{COMPARE}: {MOVED}가 오른쪽 열의 가장 아래 상자가 아니다"
         lines = [(a, b) for a, b in zip(compare["relations"], record["relations"], strict=True) if a != b]
         assert len(lines) == 1, f"{name}: 비교 그림과 다른 관계가 {MOVED}로 가는 선 하나가 아니다"
         ((a, b),) = lines
