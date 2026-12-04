@@ -134,8 +134,7 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 모델마다 문제 9개는 1번, 요소가 더 많은 문제 17개는 3번씩 돌려 60번이고, Haiku는 요소가 가장 많은 문제 셋을 2번씩 더 돌려
 66번이다. 문제 9개는 측정 당시 README에 있던 그림으로 만들었다. 영어 안내 Use 절의 예시 가운데 교류도를 뺀 8개와 전후
 그림 1개다. 전후 그림은 영어 안내와 한국어 절 첫머리에 둘씩 모두 넷이었지만, 넷 모두 같은 모델을 그려 고친 배치 하나로
-쳤다(지금은 0.4.0 판 [README](https://github.com/yschoi9733/cysUML/blob/v0.4.0/README.md)와
-[한국어 안내](https://github.com/yschoi9733/cysUML/blob/v0.4.0/README.ko.md)에서 볼 수 있다).
+쳤다(0.2.1 판 [README](https://github.com/yschoi9733/cysUML/blob/v0.2.1/README.md)에서 볼 수 있다).
 effort low·medium 실행까지 합치면 609번이다. 모델·effort마다 대개 3번씩 돌렸으니 작은 차이는 우연일 수 있다.
 
 - 비용을 아끼려면 Haiku 5.5를 effort high로 쓴다. 66번 중 63번 합격했지만(놓친 셋은 모두 그림을 바꿨다) 가장 여러 번 고쳐
