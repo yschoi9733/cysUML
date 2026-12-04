@@ -1296,11 +1296,8 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
     badges = {"https://glama.ai/mcp/servers/yschoi9733/cysUML/badges/score.svg",  # Glama와 GitHub이 그려 주는 배지라 docs/images/ 밖에 있다
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
     # 예시가 옛 그림이나 비교 그림 이름을 쓰면 그림 스크립트가 멈춘다. 아래 expected는 합집합이라 겹쳐도 말없이 줄어드니 따로 본다
-    def fold(names):  # 스크립트처럼 유니코드 정규화(NFC)와 대소문자를 맞춘다
-        return {unicodedata.normalize("NFC", n).casefold() for n in names}
-
-    examples = fold(EXAMPLES)
-    assert not examples & fold(readme_images.OLD), "README.md 예시가 옛 그림 이름을 쓴다"
+    examples = {readme_images.saved_name(n) for n in EXAMPLES}  # 서버가 쓸 파일 이름으로 맞춘다(스크립트의 덮어쓰기 막기와 같게)
+    assert not examples & {readme_images.saved_name(n) for n in readme_images.OLD}, "README.md 예시가 옛 그림 이름을 쓴다"
     assert not any(n.startswith(readme_images.COMPARE) for n in examples), "README.md 예시가 비교 그림 이름을 쓴다"
     for path, needed in ((README, [*EXAMPLES, readme_images.COMPARE]), (README_KO, [f"{readme_images.COMPARE}-ko"])):
         links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]

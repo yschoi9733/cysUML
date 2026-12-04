@@ -18,7 +18,6 @@ import json
 import re
 import shutil
 import tempfile
-import unicodedata
 from pathlib import Path
 
 import anyio
@@ -53,15 +52,20 @@ def readme_examples() -> list[tuple[str, dict]]:
     return found
 
 
+def saved_name(file_name: str) -> str:
+    """서버가 그 file_name으로 쓸 파일 이름(확장자 앞까지)을 대소문자 없이 견줄 꼴로."""
+    return (server._file_name(file_name)[0] or file_name).casefold()
+
+
 def main() -> None:
     jobs = readme_examples()
-    # 한 폴더에 그리므로 겹치면 뒤 그림이 앞 그림을 덮는다. macOS 기본 파일 시스템은 대소문자도 유니코드 정규화(NFC·NFD)도 가리지
-    # 않아, 둘을 맞춘 뒤 견준다
-    names = [unicodedata.normalize("NFC", args["file_name"]).casefold() for _, args in jobs]
+    # 한 폴더에 그리므로 겹치면 뒤 그림이 앞 그림을 덮는다. 서버가 실제로 쓰는 이름(앞뒤 공백과 끝의 .png·.cysuml.json을 떼고
+    # NFC로 맞춘 것)으로 견주고, macOS 기본 파일 시스템은 대소문자를 가리지 않아 대소문자도 맞춘다. 못 쓰는 이름은 그릴 때 오류로 알린다
+    names = [saved_name(args["file_name"]) for _, args in jobs]
     if len(set(names)) < len(names):
         raise SystemExit(f"README.md 예시의 file_name이 겹친다: {sorted({n for n in names if names.count(n) > 1})}")
     # 옛 그림(OLD)과 scripts/compare_images.py가 그린 비교 그림(COMPARE로 시작하는 파일)은 이 스크립트가 덮어쓰면 안 된다
-    old = {unicodedata.normalize("NFC", o).casefold() for o in OLD}
+    old = {saved_name(o) for o in OLD}
     taken = sorted(n for n in names if n in old or n.startswith(COMPARE))
     if taken:
         raise SystemExit(f"README.md 예시가 옛 그림이나 비교 그림 파일을 덮어쓴다: {taken}")
