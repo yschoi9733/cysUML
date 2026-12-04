@@ -1295,13 +1295,11 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
     base = "https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/"
     badges = {"https://glama.ai/mcp/servers/yschoi9733/cysUML/badges/score.svg",  # Glama와 GitHub이 그려 주는 배지라 docs/images/ 밖에 있다
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
-    # 그림 스크립트는 이 이름으로 비교 그림 파일을 덮어쓰지 않게 막으므로, 두 곳의 이름이 같아야 한다
-    assert readme_images.COMPARE == COMPARE, "scripts/readme_images.py가 막는 비교 그림 이름이 시험의 COMPARE와 다르다"
     # 예시가 옛 그림이나 비교 그림 이름을 쓰면 그림 스크립트가 멈춘다. 아래 expected는 합집합이라 겹쳐도 말없이 줄어드니 따로 본다
     examples = {n.casefold() for n in EXAMPLES}
     assert not examples & {n.casefold() for n in readme_images.OLD}, "README.md 예시가 옛 그림 이름을 쓴다"
-    assert not any(n.startswith(COMPARE) for n in examples), "README.md 예시가 비교 그림 이름을 쓴다"
-    for path, needed in ((README, [*EXAMPLES, COMPARE]), (README_KO, [f"{COMPARE}-ko"])):
+    assert not any(n.startswith(readme_images.COMPARE) for n in examples), "README.md 예시가 비교 그림 이름을 쓴다"
+    for path, needed in ((README, [*EXAMPLES, readme_images.COMPARE]), (README_KO, [f"{readme_images.COMPARE}-ko"])):
         links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]
         # README.md는 PyPI에도 실려 절대 주소라야 그림이 나온다. README.ko.md도 같은 꼴로 맞춘다
         assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]
@@ -1309,25 +1307,28 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
         missing, extra = {f"{n}.png" for n in needed} - set(names), set(names) - {f"{n}.png" for n in needed}
         assert not missing and not extra, f"{path.name}에 빠진 그림 {sorted(missing)}, 없어야 할 그림 {sorted(extra)}"
         for name in names:
-            redraw = COMPARE_REDRAW if name.startswith(COMPARE) else REDRAW
+            redraw = COMPARE_REDRAW if name.startswith(readme_images.COMPARE) else REDRAW
             assert (readme_images.IMAGES / name).is_file(), f"{path.name}가 가리키는 docs/images/{name}이 없다 — {redraw}로 그린다"
     # 옛 그림(OLD)은 지금 README가 가리키지 않아도, 이미 낸 판의 README가 가리켜 남겨 둔다(그림 스크립트 머리말)
     expected = {f"{n}{ext}" for n in [*EXAMPLES, *readme_images.OLD] for ext in (".png", ".cysuml.json")}
-    expected |= {f"{COMPARE}{ext}" for ext in (".png", "-ko.png", ".puml", ".mmd", ".cysuml.json")}
+    expected |= {f"{readme_images.COMPARE}{ext}" for ext in (".png", "-ko.png", ".puml", ".mmd", ".cysuml.json")}
     kept = {p.name for p in readme_images.IMAGES.iterdir() if not p.name.startswith(".")}
     assert kept == expected, f"docs/images/에 쓰지 않는 파일 {sorted(kept - expected)}, 빠진 파일 {sorted(expected - kept)}"
+    # 옛 그림 입력은 다시 그리지 않는 고정본이지만, 그 판의 개발 절이 경로를 적었으니 열리고 제 그림 이름을 다는지는 본다
+    for name in readme_images.OLD:
+        record = json.loads((readme_images.IMAGES / f"{name}.cysuml.json").read_text(encoding="utf-8"))
+        assert record.get("file_name") == name and "tool" in record, f"docs/images/{name}.cysuml.json이 {name} 그림의 입력이 아니다"
 
 
 # README 맨 위 비교 그림 — PlantUML·Mermaid가 있어야 그려서 CI에서는 다시 그리지 않는다. 세 도구의 입력이 같은 모델인지와
 # cysUML 칸의 입력이 지금도 검사에 합격하는지만 본다
-COMPARE = "vs-auto-layout"
 COMPARE_REDRAW = "uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli를 설치한 폴더>"
 
 
 def test_readme_comparison_inputs_describe_one_model(readme_images):
-    record = json.loads((readme_images.IMAGES / f"{COMPARE}.cysuml.json").read_text(encoding="utf-8"))
-    puml = (readme_images.IMAGES / f"{COMPARE}.puml").read_text(encoding="utf-8")
-    mmd = (readme_images.IMAGES / f"{COMPARE}.mmd").read_text(encoding="utf-8")
+    record = json.loads((readme_images.IMAGES / f"{readme_images.COMPARE}.cysuml.json").read_text(encoding="utf-8"))
+    puml = (readme_images.IMAGES / f"{readme_images.COMPARE}.puml").read_text(encoding="utf-8")
+    mmd = (readme_images.IMAGES / f"{readme_images.COMPARE}.mmd").read_text(encoding="utf-8")
     # 클래스는 이름·추상 여부·속성·연산이 같아야 하고, 선언 순서가 자동 배치를 바꿀 수 있어 순서까지 같게 둔다.
     # Mermaid는 추상을 <<abstract>> 줄로, 연산의 반환형을 `+total() Money`처럼 쌍점 없이 적는다
     classes = [(c["name"], c.get("kind") == "abstract", c.get("attributes", []) + c.get("operations", []))
@@ -1358,8 +1359,8 @@ def test_readme_comparison_inputs_describe_one_model(readme_images):
 
 
 def test_readme_comparison_cysuml_input_passes_the_check(tmp_path, readme_images):
-    record = json.loads((readme_images.IMAGES / f"{COMPARE}.cysuml.json").read_text(encoding="utf-8"))
-    assert record["file_name"] == COMPARE
+    record = json.loads((readme_images.IMAGES / f"{readme_images.COMPARE}.cysuml.json").read_text(encoding="utf-8"))
+    assert record["file_name"] == readme_images.COMPARE
     r = run(server.mcp, (record.pop("tool"), {**record, "out_dir": str(tmp_path)}))[2][0]
     assert not r.is_error and text(r).startswith("Passed"), text(r)
 
