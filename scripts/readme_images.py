@@ -1,7 +1,7 @@
 """README.md와 README.ko.md의 그림을 docs/images/에 다시 그린다. 실행: uv run python scripts/readme_images.py
 
 - README.md의 JSON 예시 가운데 file_name이 있는 것은 README.md에서 읽어, 그 예시가 든 절의 "The tool is `draw_…`" 도구로 그린다.
-- 두 README 맨 위의 불합격 그림(FAILING)은 docs/images/의 입력 파일(<이름>.cysuml.json)로 다시 그린다.
+- 두 README에서 비교 그림 아래의 불합격 그림(FAILING)은 docs/images/의 입력 파일(<이름>.cysuml.json)로 다시 그린다.
 - 예시는 검사에 합격해야 하고, 불합격 그림은 불합격해야 한다. 어긋나면 docs/images/를 그대로 두고 실패로 끝낸다.
 - 불합격 그림 check-fails는 비교 그림의 cysUML 입력(vs-auto-layout.cysuml.json)에서 Category를 Order와 Payment 사이로 옮겨,
   Order→Payment 선이 Category 밑에 가려지게 한 것이다. Product→Category 선에는 꺾는 점을 하나 두어 Product 밑으로 내려왔다가
