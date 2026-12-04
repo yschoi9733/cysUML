@@ -9,8 +9,8 @@ An MCP server for document-ready UML diagrams: the AI lays them out, cysUML draw
 
 [한국어 안내](https://github.com/yschoi9733/cysUML/blob/main/README.ko.md)
 
-Auto-layout tools keep boxes apart, but they decide where everything goes: it is hard to get the arrangement you
-want, one more class can reshuffle the whole picture, and labels can still crowd the lines. cysUML takes the other way
+Auto-layout tools keep boxes apart, but they decide where everything goes, so it is hard to get the arrangement you
+want; with PlantUML, labels can also land on arrowheads and lines (see the picture below). cysUML takes the other way
 round: your AI assistant decides where every box goes, cysUML draws exactly that and checks the drawing. An assistant
 placing boxes itself can get it wrong, so if boxes overlap, a line runs through a box or a label, or labels overlap,
 the check fails and says what to move. The assistant fixes the layout and draws again until the check passes.
@@ -18,6 +18,12 @@ the check fails and says what to move. The assistant fixes the layout and draws 
 - Several kinds of UML diagram; the list is under [Use](#use). Sequence diagrams are laid out by cysUML from the order
   of participants and messages, and checked the same way.
 - PNG output. The fonts are bundled, so every machine draws the same picture, Korean text included.
+
+The picture below draws one model, 10 classes and 9 relations, with PlantUML, Mermaid and cysUML. PlantUML and Mermaid
+got no layout hints, and the counts and marks hold for this one model;
+[scripts/compare_images.py](https://github.com/yschoi9733/cysUML/blob/main/scripts/compare_images.py) redraws it.
+
+![The same 10-class model drawn three ways: PlantUML, where 7 of the 10 multiplicities touch an arrowhead or a line; Mermaid, whose labels stay clear but whose inheritance triangles stop short of Payment; and cysUML, placed by the assistant in one draw and passing the check](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout.png)
 
 For example, here the assistant first put Product right under OrderLine, on the line from Customer to Payment. The
 line then passes under the Product box, which hides it, and the picture says something the model doesn't: Product is
