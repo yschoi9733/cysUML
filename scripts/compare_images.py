@@ -1,0 +1,232 @@
+"""README 맨 위 비교 그림 docs/images/vs-auto-layout.png(영어)·vs-auto-layout-ko.png(한국어)를 그린다.
+
+docs/images/의 같은 클래스 그림 입력 셋(vs-auto-layout.puml·.mmd·.cysuml.json)을 PlantUML·Mermaid·cysUML로 그려 세 칸으로 합친다.
+- PlantUML 칸: 다중도 글자가 화살촉이나 선에 닿는지 SVG 좌표로 세어, 닿은 글자에 빨간 원을 두고 그 수를 설명에 쓴다.
+- Mermaid 칸: 상속 삼각형 끝이 Payment 상자 밑변에서 떨어져 있는지 SVG에서 재어, 떨어져 있으면 그 자리에 빨간 원을 둔다. 닿아
+  있으면 설명과 맞지 않으므로 그리지 않고 멈춘다. 다중도 글자가 선에 닿지 않는다는 설명은 그린 그림을 눈으로 보고 쓴 것이다.
+- cysUML 칸: 검사에 합격해야 한다.
+
+PlantUML(Java·Graphviz)과 mermaid-cli가 있어야 돌아가므로 CI에서는 돌리지 않고 손으로 돌린다. 버전을 올리는 PR에서
+readme_images.py로 README 그림을 다시 그려도 이 그림은 다시 그리지 않는다. 대신 그림 아래에 그린 도구 넷의 버전을 적는다.
+
+실행: uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli를 npm으로 설치한 폴더> [Chrome 실행 파일]
+mermaid-cli는 설치할 때 내려받은 브라우저로 그린다. 내려받지 않았으면 이미 있는 Chrome의 실행 파일 경로를 셋째 인자로 준다.
+"""
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from importlib.metadata import version
+from pathlib import Path
+
+import anyio
+from mcp import Client
+from PIL import Image, ImageDraw, ImageFont
+
+from cysuml import server
+from cysuml.report import Report
+
+ROOT = Path(__file__).resolve().parent.parent
+IMAGES = ROOT / "docs" / "images"
+FONTS = ROOT / "src" / "cysuml" / "fonts"
+NAME = "vs-auto-layout"
+RED, GREEN, GREY = (220, 30, 30), (30, 120, 50), (90, 90, 90)
+# 세 칸의 클래스 글자 높이가 비슷해지게 눈으로 맞춘 배율 — PlantUML은 dpi 220 PNG, Mermaid는 -s 2 PNG, cysUML은 그린 그대로에 곱한다
+SCALE_PU, SCALE_MM, SCALE_CY = 0.62, 0.72, 1.0
+
+
+def run(*args: str) -> str:
+    done = subprocess.run(args, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise SystemExit(f"{' '.join(args)} 실패:\n{done.stdout}{done.stderr}")
+    return done.stdout + done.stderr
+
+
+def plantuml_labels(svg: str) -> tuple[int, list[tuple[float, float]]]:
+    """다중도 글자 수와, 그 가운데 화살촉이나 선에 닿은 글자의 가운데 자리(SVG 좌표)."""
+    boxes = []
+    for attrs, text in re.findall(r"<text([^>]*)>([^<]*)</text>", svg):
+        if not re.fullmatch(r"[0-9.*]+", text):  # 다중도만 — 관계 이름·클래스 글자는 숫자와 . * 만으로 되지 않는다
+            continue
+        a = {k: float(v) for k, v in re.findall(r'([\w-]+)="([\d.]+)"', attrs)}
+        size = a["font-size"]
+        width = a.get("textLength", size * 0.56 * len(text))  # textLength가 없는 글자는 글자 수로 어림한다
+        boxes.append((a["x"], a["y"] - size * 0.75, a["x"] + width, a["y"] + size * 0.2))
+    heads = []  # 화살촉·상속 삼각형·합성 마름모 — 꼭짓점 셋까지이고 한 변이 20 안쪽인 다각형
+    for points in re.findall(r'<polygon[^>]*points="([^"]+)"', svg):
+        xy = [float(v) for v in points.split(",")]
+        xs, ys = xy[0::2], xy[1::2]
+        if len(xs) <= 6 and max(xs) - min(xs) < 20 and max(ys) - min(ys) < 20:
+            heads.append((min(xs), min(ys), max(xs), max(ys)))
+    segments = []  # 선 — 곡선은 조절점을 이은 꺾은선으로 어림한다
+    for d in re.findall(r'<path[^>]*d="([^"]+)"', svg):
+        points = [(float(x), float(y)) for x, y in re.findall(r"([\d.]+),([\d.]+)", d)]
+        segments += zip(points, points[1:])
+
+    def overlaps(b, c):
+        return not (b[2] < c[0] or c[2] < b[0] or b[3] < c[1] or c[3] < b[1])
+
+    def crosses(b, p, q, n=40):
+        return any(b[0] <= p[0] + (q[0] - p[0]) * i / n <= b[2] and b[1] <= p[1] + (q[1] - p[1]) * i / n <= b[3]
+                   for i in range(n + 1))
+
+    touching = [b for b in boxes if any(overlaps(b, h) for h in heads) or any(crosses(b, p, q) for p, q in segments)]
+    return len(boxes), [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in touching]
+
+
+def mermaid_triangles(svg: str) -> tuple[list[float], tuple[float, float, float, float]]:
+    """상속 삼각형 끝과 Payment 상자 밑변 사이의 거리(삼각형마다)와, 두 삼각형을 감쌀 타원(SVG 좌표의 왼·위·오른·아래)."""
+    node = re.search(r'id="[^"]*classId-Payment-\d+"[^>]*transform="translate\(([\d.]+),\s*([\d.]+)\)"><g[^>]*>'
+                     r'<path d="M-[\d.]+ -([\d.]+)', svg)
+    used = set(re.findall(r'marker-start="url\(#([^)]*extensionStart[^)]*)\)"', svg))  # 상속 선이 실제로 쓰는 삼각형 표식
+    marker = len(used) == 1 and re.search(r'<marker[^>]*id="(' + re.escape(*used) + r')"[^>]*refX="([\d.]+)"[^>]*markerWidth="([\d.]+)"'
+                                          r'[^>]*markerHeight="([\d.]+)"[^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>\s*<polygon points="([^"]+)"', svg)
+    if node is None or not marker:
+        raise SystemExit("Mermaid SVG에서 Payment 상자나 상속 표식을 찾지 못했다 — Mermaid 판이 바뀌었으면 이 함수를 맞춘다")
+    bottom = float(node[2]) + float(node[3])
+    ref, mw, mh, vw, vh = (float(marker[i]) for i in range(2, 7))
+    # 표식은 선 시작점에 refX를 맞추고 선 방향으로 돌아간다. 다각형에서 refX보다 가장 뒤쪽 꼭짓점까지가 삼각형 끝이다
+    reach = (ref - min(float(p.split(",")[0]) for p in marker[7].split())) * min(mw / vw, mh / vh)
+    starts = re.findall(r'<path d="M([\d.]+),([\d.]+)L([\d.]+),([\d.]+)[^"]*"[^>]*marker-start="url\(#'
+                        + re.escape(marker[1]) + r'\)"', svg)
+    if len(starts) != 2 or any(x0 != x1 or float(y1) <= float(y0) for x0, y0, x1, y1 in starts):
+        raise SystemExit("Mermaid SVG의 상속 선이 둘이 아니거나 Payment 밑에서 곧게 내려가지 않는다 — 이 함수를 맞춘다")
+    xs, tips = [float(x) for x, *_ in starts], [float(y) - reach for _, y, *_ in starts]
+    return [tip - bottom for tip in tips], (min(xs) - 30, bottom - 10, max(xs) + 30, max(tips) + reach + 10)
+
+
+def view_box(svg: str) -> tuple[float, float, float]:
+    x, y, w = (float(v) for v in re.search(r'<svg[^>]*viewBox="([-\d.]+) ([-\d.]+) ([\d.]+)', svg).groups())
+    return x, y, w
+
+
+def wrap(text: str, font: ImageFont.FreeTypeFont, width: float) -> list[str]:
+    lines = [""]
+    for word in text.split(" "):
+        line = f"{lines[-1]} {word}".strip()
+        if lines[-1] and font.getlength(line) > width:
+            lines.append(word)
+        else:
+            lines[-1] = line
+    return lines
+
+
+def compose(panels: list[tuple[Image.Image, str, str, tuple]], footer: str, regular: Path, bold: Path) -> Image.Image:
+    title_font, note_font, foot_font = ImageFont.truetype(bold, 60), ImageFont.truetype(regular, 44), ImageFont.truetype(regular, 36)
+    pad, gap = 60, 110
+    notes = [wrap(note, note_font, img.width) for img, _, note, _ in panels]
+    head = pad + 80 + max(len(n) for n in notes) * 56 + 40
+    width = pad * 2 + sum(img.width for img, *_ in panels) + gap * (len(panels) - 1)
+    foot = wrap(footer, foot_font, width - pad * 2)
+    height = head + max(img.height for img, *_ in panels) + 50 + len(foot) * 48 + pad
+    canvas = Image.new("RGB", (width, height), "white")
+    c = ImageDraw.Draw(canvas)
+    x = pad
+    for i, ((img, title, _, color), lines) in enumerate(zip(panels, notes)):
+        c.text((x, pad), title, font=title_font, fill="black")
+        for j, line in enumerate(lines):
+            c.text((x, pad + 80 + j * 56), line, font=note_font, fill=color)
+        canvas.paste(img, (x, head))
+        x += img.width + gap
+        if i < len(panels) - 1:
+            c.line([(x - gap // 2, pad), (x - gap // 2, height - pad - len(foot) * 48 - 20)], fill=(210, 210, 210), width=3)
+    for j, line in enumerate(foot):
+        c.text((pad, height - pad - (len(foot) - j) * 48), line, font=foot_font, fill=GREY)
+    return canvas
+
+
+def main() -> None:
+    if len(sys.argv) not in (3, 4):
+        raise SystemExit(__doc__.split("\n\n")[-1])
+    jar, cli = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+    mmdc = cli / "node_modules" / ".bin" / "mmdc"
+    record = json.loads((IMAGES / f"{NAME}.cysuml.json").read_text(encoding="utf-8"))
+    classes, relations = len(record["classes"]), len(record["relations"])
+    multiplicities = sum(k in r for r in record["relations"] for k in ("from_multiplicity", "to_multiplicity"))
+
+    dot = run("java", "-Djava.awt.headless=true", "-jar", str(jar), "-testdot")
+    if "Installation seems OK" not in dot:
+        raise SystemExit(f"PlantUML이 Graphviz를 찾지 못했다 — 이 그림은 Graphviz로 그린다:\n{dot}")
+    versions = {
+        "plantuml": re.search(r"PlantUML version (\S+)", run("java", "-jar", str(jar), "-version"))[1],
+        "graphviz": re.search(r"graphviz version (\S+)", dot)[1],
+        "mermaid": json.loads((cli / "node_modules" / "mermaid" / "package.json").read_text())["version"],
+        "mermaid-cli": json.loads((cli / "node_modules" / "@mermaid-js" / "mermaid-cli" / "package.json").read_text())["version"],
+        "cysuml": version("cysuml"),
+    }
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        puml = (IMAGES / f"{NAME}.puml").read_text(encoding="utf-8")
+        (tmp / "pu.puml").write_text(puml, encoding="utf-8")
+        (tmp / "pu-hi.puml").write_text(puml.replace("@startuml\n", "@startuml\nskinparam dpi 220\n", 1), encoding="utf-8")
+        run("java", "-Djava.awt.headless=true", "-jar", str(jar), "-tsvg", str(tmp / "pu.puml"))
+        run("java", "-Djava.awt.headless=true", "-jar", str(jar), "-tpng", str(tmp / "pu-hi.puml"))
+        pu_svg = (tmp / "pu.svg").read_text(encoding="utf-8")
+        found, touching = plantuml_labels(pu_svg)
+        if found != multiplicities:
+            raise SystemExit(f"PlantUML SVG에서 다중도 글자를 {multiplicities}개 가운데 {found}개만 찾았다")
+
+        mm_args = [str(mmdc), "-i", str(IMAGES / f"{NAME}.mmd")]
+        if len(sys.argv) == 4:
+            (tmp / "pptr.json").write_text(json.dumps({"executablePath": sys.argv[3], "headless": "shell"}))
+            mm_args += ["-p", str(tmp / "pptr.json")]
+        run(*mm_args, "-o", str(tmp / "mm.svg"))
+        run(*mm_args, "-o", str(tmp / "mm.png"), "-b", "white", "-s", "2")
+        mm_svg = (tmp / "mm.svg").read_text(encoding="utf-8")
+        gaps, ring = mermaid_triangles(mm_svg)
+        if min(gaps) <= 0:
+            raise SystemExit(f"Mermaid 상속 삼각형이 Payment 상자에 닿는다(틈 {gaps}) — 그림 설명을 고친다")
+
+        async def draw():
+            async with Client(server.mcp) as c:
+                return await c.call_tool(record.pop("tool"), {**record, "out_dir": str(tmp)})
+
+        result = anyio.run(draw)
+        verdict = result.content[0].text
+        if result.is_error or not verdict.startswith(Report.PASSED):
+            raise SystemExit(f"cysUML 칸이 검사에 합격하지 못했다:\n{verdict}")
+
+        pu = Image.open(tmp / "pu-hi.png").convert("RGB")
+        k = pu.width * SCALE_PU / view_box(pu_svg)[2]
+        pu = pu.resize((round(pu.width * SCALE_PU), round(pu.height * SCALE_PU)), Image.LANCZOS)
+        d = ImageDraw.Draw(pu)
+        for x, y in touching:
+            r = 14 * k
+            d.ellipse([x * k - r, y * k - r, x * k + r, y * k + r], outline=RED, width=4)
+        mm = Image.open(tmp / "mm.png").convert("RGB")
+        ox, oy, ow = view_box(mm_svg)
+        k = mm.width * SCALE_MM / ow
+        mm = mm.resize((round(mm.width * SCALE_MM), round(mm.height * SCALE_MM)), Image.LANCZOS)
+        left, top, right, bottom = ring
+        ImageDraw.Draw(mm).ellipse([(left - ox) * k, (top - oy) * k, (right - ox) * k, (bottom - oy) * k], outline=RED, width=4)
+        cy = Image.open(tmp / f"{NAME}.png").convert("RGB")
+        cy = cy.resize((round(cy.width * SCALE_CY), round(cy.height * SCALE_CY)), Image.LANCZOS)
+
+    v = versions
+    texts = {
+        "": (FONTS / "LiberationSans-Regular.ttf", FONTS / "LiberationSans-Bold.ttf", [
+            ("PlantUML (auto layout)", f"Red circles: {len(touching)} of {found} multiplicities touch an arrowhead or a line", RED),
+            ("Mermaid (auto layout)", "Labels stay clear. Red circle: the inheritance triangles stop short of Payment", RED),
+            ("cysUML (the AI places, cysUML checks)", "Placed by Claude in one draw; passes the check", GREEN),
+        ], f"Same {classes} classes and {relations} relations in all three; PlantUML and Mermaid got no layout hints. "
+           f"PlantUML {v['plantuml']} with Graphviz {v['graphviz']} (class and attribute icons hidden). "
+           f"Mermaid {v['mermaid']} (mermaid-cli {v['mermaid-cli']}), default settings. cysUML {v['cysuml']}."),
+        "-ko": (FONTS / "NotoSansKR-Regular.otf", FONTS / "NotoSansKR-Bold.otf", [
+            ("PlantUML (자동 배치)", f"빨간 원: 다중도 {found}개 가운데 {len(touching)}개가 화살촉이나 선에 닿는다", RED),
+            ("Mermaid (자동 배치)", "다중도 글자는 선에 닿지 않는다. 빨간 원: 상속 삼각형이 Payment에서 떨어져 있다", RED),
+            ("cysUML (AI가 배치, cysUML이 검사)", "Claude가 한 번에 놓았고 검사에 합격했다", GREEN),
+        ], f"세 칸 모두 같은 클래스 {classes}개·관계 {relations}개이고, PlantUML과 Mermaid에는 배치 힌트를 주지 않았다. "
+           f"PlantUML {v['plantuml']}, Graphviz {v['graphviz']}(클래스·속성 아이콘만 숨김). "
+           f"Mermaid {v['mermaid']}(mermaid-cli {v['mermaid-cli']}), 기본 설정. cysUML {v['cysuml']}."),
+    }
+    for suffix, (regular, bold, captions, footer) in texts.items():
+        panels = [(img, title, note, color) for img, (title, note, color) in zip((pu, mm, cy), captions)]
+        out = IMAGES / f"{NAME}{suffix}.png"
+        compose(panels, footer, regular, bold).save(out)
+        print(f"{out.relative_to(ROOT)}: PlantUML {len(touching)}/{found}, Mermaid 틈 {[round(g, 1) for g in gaps]}")
+
+
+if __name__ == "__main__":
+    main()

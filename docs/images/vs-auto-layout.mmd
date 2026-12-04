@@ -1,0 +1,48 @@
+classDiagram
+  class Address {
+    -street: String
+    -city: String
+  }
+  class Customer {
+    -name: String
+    -email: String
+  }
+  class Shipment {
+    -trackingNo: String
+    -shippedAt: Date
+  }
+  class Order {
+    -id: long
+    -orderedAt: Date
+    +total() Money
+  }
+  class OrderLine {
+    -quantity: int
+    +subtotal() Money
+  }
+  class Product {
+    -name: String
+    -price: Money
+  }
+  class Payment {
+    <<abstract>>
+    -amount: Money
+  }
+  class Category {
+    -name: String
+  }
+  class CardPayment {
+    -cardNo: String
+  }
+  class BankTransfer {
+    -bankCode: String
+  }
+  Customer "1" --> "0..*" Order : places
+  Order *-- "1..*" OrderLine
+  OrderLine --> "1" Product
+  Order "1" --> "1..*" Payment
+  Payment <|-- CardPayment
+  Payment <|-- BankTransfer
+  Customer --> "1..*" Address
+  Product --> "1" Category
+  Order "1" --> "0..1" Shipment : ships
