@@ -7,8 +7,9 @@
 있어야 그릴 수 있어, 버전을 올릴 때 이 스크립트를 돌려도 다시 그려지지 않는다.
 
 두 README는 그림을 main의 절대 주소로 가리키고, 앞으로 낼 PyPI 판도 그 주소를 본다. README.md 예시의 file_name을 바꾸거나
-지우면 이미 낸 판의 그림이 깨지므로 바꾸지 않는다. 0.2.1~0.4.0 판의 README 맨 위에 있던 전후 그림 OLD(이름마다 .png와
-.cysuml.json, 여덟 파일)도 지금 README에서는 뺐지만 지우지 않는다. .png는 그 판의 README가 같은 주소로 보여 주고, .cysuml.json은
+지우면 이미 낸 판의 그림이 깨지므로 바꾸지 않는다. 0.2.1~0.4.0 판의 README가 보여 주던 전후 그림 OLD(이름마다 .png와
+.cysuml.json, 여덟 파일. -ko 둘은 0.3.1까지 README.md의 한국어 절에, 0.4.0에서는 README.ko.md에 있었다)도 지금 README에서는
+뺐지만 지우지 않는다. .png는 그 판의 README가 같은 주소로 보여 주고, .cysuml.json은
 그 판의 개발 절이 그림을 그린 입력 파일로 경로를 적었다(first-try.cysuml.json 등). 그 판의 글이 지금 그림을 설명하므로 다시
 그리지도 않는다. bench/run_bench.py도 fixed.cysuml.json을 문제로 읽는데, 자리를 지우고 읽으므로 검사 합격은 필요 없다. cysUML이
 그 파일을 읽을 수 있는지는 tests/test_bench.py가 본다.
