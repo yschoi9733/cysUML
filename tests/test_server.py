@@ -1262,7 +1262,7 @@ def test_calls_at_the_same_time_all_draw(tmp_path):
 
 
 # README 그림 — 그림 PNG는 Pillow·FreeType 버전에 따라 글자 가장자리 픽셀이 달라질 수 있어 바이트로 견주지 않고, 그린 입력과 검사 결과를 본다.
-# 예시·전후 그림을 읽는 법과 그 목록은 그림을 다시 그리는 스크립트의 것을 쓴다
+# 예시·불합격 그림을 읽는 법과 그 목록은 그림을 다시 그리는 스크립트의 것을 쓴다
 REDRAW = "uv run python scripts/readme_images.py"
 
 
@@ -1291,66 +1291,52 @@ def test_readme_examples_draw_pass_and_match_their_pictures(tmp_path, readme_ima
             f"README.md 예시 {b['file_name']}의 그림이 지금 예시로 그린 것이 아니다 — {REDRAW}로 다시 그린다"
 
 
-def test_readme_before_after_pictures_fail_and_pass_as_the_readme_says(tmp_path, readme_images):
-    calls = [(tool, {**args, "out_dir": str(tmp_path)}) for tool, args in readme_images.before_after()]
-    for (name, passes), (_, args), r in zip(readme_images.BEFORE_AFTER.items(), calls, run(server.mcp, *calls)[2], strict=True):
-        assert not r.is_error and text(r).startswith("Passed") == passes, (name, text(r))
-        if not passes:
-            assert text(r).startswith("Failed — 1 problem"), (name, text(r))  # README가 "이 한 건으로"·"on exactly this"라고 적었다
-            crossing = [re.sub(r"^\d+\. ", "", line) for line in text(r).splitlines() if "A line passes through a box" in line]
-            assert crossing, (name, text(r))
-            # 가려지는 선의 꺾는 점이 관계 이름 자리를 정한다(스크립트 머리말). README는 이름이 출발 상자와 가린 상자를 잇는 것처럼
-            # 보인다고 설명하므로, 그린 결과에서 이름이 선이 가린 상자에 들어가기 전 토막에 앉았는지(그 토막과 앞 토막들이 모두 가린
-            # 상자 밖), 그리고 그 토막의 가운데쯤(가운데 3분의 1)에 있는지 본다
-            index = int(re.search(r"relations\[(\d+)\]", crossing[0]).group(1))
-            drawing = classdiagram.render({k: args[k] for k in ("classes", "relations")}, args.get("scale", SCALE))
-            x0, y0, x1, y1 = drawing.layout.by_key[re.search(r"box (\S+) \(", crossing[0]).group(1)].rect
-            placed = drawing.layout.relations[index]
-            (label,) = [x for x in placed.labels if x.role == "name"]
-            assert label.segment is not None, f"{name}: 관계 이름이 선 위에 얹히지 않았다"
+# README는 불합격 그림을 비교 그림의 cysUML 칸에서 이 상자를 옮기고 그 상자로 가는 선 하나를 꺾은 것으로 소개하고, 둘을 되돌리면
+# cysUML 칸이 된다고 적었다
+MOVED = "Category"
 
-            def covered(k):
-                (px, py), (qx, qy) = placed.points[k], placed.points[k + 1]
-                return x0 < (px + qx) / 2 < x1 and y0 < (py + qy) / 2 < y1
 
-            assert not covered(label.segment), f"{name}: 관계 이름이 가린 상자 밑 토막에 앉았다"
-            assert not any(covered(k) for k in range(label.segment)), f"{name}: 관계 이름이 가린 상자를 지난 뒤 토막에 앉았다"
-            (px, py), (qx, qy) = placed.points[label.segment], placed.points[label.segment + 1]
-            t = ((label.x - px) * (qx - px) + (label.y - py) * (qy - py)) / ((qx - px) ** 2 + (qy - py) ** 2)
-            assert 1 / 3 <= t <= 2 / 3, f"{name}: 관계 이름이 앉은 토막의 가운데에서 벗어났다(토막 위 자리 {t:.2f})"
-            # 두 README 모두 첫 배치 그림 앞에 이 항목을 그대로 옮겨 보여 준다(README.ko.md도 결과는 영어 그대로)
-            readme = README_KO if name.endswith("-ko") else README
+def test_readme_failing_picture_fails_as_the_readme_says(tmp_path, readme_images):
+    calls = [(tool, {**args, "out_dir": str(tmp_path)}) for tool, args in readme_images.failing()]
+    assert calls
+    for (_, args), r in zip(calls, run(server.mcp, *calls)[2], strict=True):
+        name = args["file_name"]
+        assert not r.is_error and text(r).startswith("Failed — 1 problem"), (name, text(r))  # README가 "이 한 건으로"·"on exactly this"라고 적었다
+        crossing = [re.sub(r"^\d+\. ", "", line) for line in text(r).splitlines() if "A line passes through a box" in line]
+        assert crossing and f"box {MOVED} (" in crossing[0], (name, text(r))
+        # 두 README 모두 그림 앞에 이 항목을 그대로 옮겨 보여 준다(README.ko.md도 결과는 영어 그대로)
+        for readme in (README, README_KO):
             assert f"> {crossing[0]}" in readme.read_text(encoding="utf-8"), \
                 f"{readme.name}가 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
 
 
-def test_readme_before_after_english_and_korean_pictures_share_one_layout(readme_images):
-    # README.md와 README.ko.md는 같은 상자 이동을 말하므로, 글자(이름·속성·연산)만 다르고 나머지 입력은 같아야 한다.
-    # 글자 칸은 개수나 상자 번호로 바꾸고 나머지는 통째로 견준다
-    def layout(name):
-        record = json.loads((readme_images.IMAGES / f"{name}.cysuml.json").read_text(encoding="utf-8"))
-        index = {c["name"]: i for i, c in enumerate(record["classes"])}
-        boxes = [{**{k: v for k, v in c.items() if k not in ("name", "attributes", "operations")},
-                  "attributes": len(c.get("attributes", [])), "operations": len(c.get("operations", []))}
-                 for c in record["classes"]]
-        lines = [{**{k: v for k, v in r.items() if k != "name"}, "from": index[r["from"]], "to": index[r["to"]],
-                  "name": "name" in r} for r in record["relations"]]
-        rest = {k: v for k, v in record.items() if k not in ("file_name", "classes", "relations")}
-        return boxes, lines, rest
+def test_readme_failing_picture_moves_one_box_of_the_comparison(readme_images):
+    def load(name):
+        return json.loads((readme_images.IMAGES / f"{name}.cysuml.json").read_text(encoding="utf-8"))
 
-    pairs = [(name.removesuffix("-ko"), name) for name in readme_images.BEFORE_AFTER if name.endswith("-ko")]
-    assert pairs
-    for english, korean in pairs:
-        assert layout(english) == layout(korean), f"{english}와 {korean}의 배치가 다르다"
+    compare = load(COMPARE)
+    for name in readme_images.FAILING:
+        record = load(name)
+        rest = ("file_name", "classes", "relations")
+        assert {k: v for k, v in record.items() if k not in rest} == {k: v for k, v in compare.items() if k not in rest}, name
+        boxes = [(a, b) for a, b in zip(compare["classes"], record["classes"], strict=True) if a != b]
+        assert [a["name"] for a, _ in boxes] == [MOVED], f"{name}: 비교 그림과 다른 상자가 README가 옮겼다고 적은 {MOVED} 하나가 아니다"
+        ((a, b),) = boxes
+        assert {**a, "left": 0, "top": 0} == {**b, "left": 0, "top": 0}, f"{name}: {MOVED}의 자리 밖 칸이 비교 그림과 다르다"
+        lines = [(a, b) for a, b in zip(compare["relations"], record["relations"], strict=True) if a != b]
+        assert len(lines) == 1, f"{name}: 비교 그림과 다른 관계가 {MOVED}로 가는 선 하나가 아니다"
+        ((a, b),) = lines
+        assert MOVED in (a["from"], a["to"]) and "via" not in a and "via" in b, \
+            f"{name}: 꺾는 점을 더한 선이 꺾는 점 없던 {MOVED}의 선이 아니다"
+        assert {**a, "via": None} == {**b, "via": None}, f"{name}: {MOVED}로 가는 선의 꺾는 점 밖 칸이 비교 그림과 다르다"
 
 
 def test_readme_pictures_exist_and_cover_every_example(readme_images):
     base = "https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/"
     badges = {"https://glama.ai/mcp/servers/yschoi9733/cysUML/badges/score.svg",  # Glama와 GitHub이 그려 주는 배지라 docs/images/ 밖에 있다
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
-    korean = [n for n in readme_images.BEFORE_AFTER if n.endswith("-ko")]
-    english = [n for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] if n not in korean]
-    for path, needed in ((README, [*english, COMPARE]), (README_KO, [*korean, f"{COMPARE}-ko"])):
+    failing = readme_images.FAILING
+    for path, needed in ((README, [*EXAMPLES, *failing, COMPARE]), (README_KO, [*failing, f"{COMPARE}-ko"])):
         links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]
         # README.md는 PyPI에도 실려 절대 주소라야 그림이 나온다. README.ko.md도 같은 꼴로 맞춘다
         assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]
@@ -1360,7 +1346,8 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
         for name in names:
             redraw = COMPARE_REDRAW if name.startswith(COMPARE) else REDRAW
             assert (readme_images.IMAGES / name).is_file(), f"{path.name}가 가리키는 docs/images/{name}이 없다 — {redraw}로 그린다"
-    expected = {f"{n}{ext}" for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] for ext in (".png", ".cysuml.json")}
+    # 옛 그림(OLD)은 지금 README가 가리키지 않아도, 이미 낸 판의 README가 가리켜 남겨 둔다(그림 스크립트 머리말)
+    expected = {f"{n}{ext}" for n in [*EXAMPLES, *failing, *readme_images.OLD] for ext in (".png", ".cysuml.json")}
     expected |= {f"{COMPARE}{ext}" for ext in (".png", "-ko.png", ".puml", ".mmd", ".cysuml.json")}
     kept = {p.name for p in readme_images.IMAGES.iterdir() if not p.name.startswith(".")}
     assert kept == expected, f"docs/images/에 쓰지 않는 파일 {sorted(kept - expected)}, 빠진 파일 {sorted(expected - kept)}"

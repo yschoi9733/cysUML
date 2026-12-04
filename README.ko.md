@@ -18,19 +18,17 @@ cysUML은 그대로 그리고 그림을 검사한다. 어시스턴트가 자리�
 
 ![같은 클래스 10개 모델을 세 도구로 그린 그림: PlantUML은 다중도 10개 가운데 8개가 화살촉이나 선에 닿고, Mermaid는 다중도 글자는 선에 닿지 않지만 상속 삼각형이 Payment에서 떨어져 있고, cysUML은 어시스턴트가 한 번에 놓아 검사에 합격했다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout-ko.png)
 
-예를 들어 이어지는 그림처럼 어시스턴트가 처음에 상품을 주문항목 바로 아래, 고객과 결제를 잇는 선 위에 두면, 그 선이 상품 상자
-밑으로 지나가 가려진다. 그러면 그림이 모델에 없는 것을 말한다 — 상품은 고객·결제와 관계가 없는데, `낸다`가 고객과 상품
-사이의 관계처럼 보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고 이렇게 알려
-준다. 검사 결과는 영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
+예를 들어 위 그림의 cysUML 칸에서 Category를 Order와 Payment 사이로 올리고, Product에서 오는 선이 Category에 닿도록 그 선을
+한 번 꺾으면 아래 그림이 된다. Order에서 Payment로 가는 선이 Category 상자 밑으로 지나가 가려지고, 그림이 모델에 없는 것을
+말한다 — Category는 Order·Payment와 관계가 없는데, Order에서 Category로 가는 선과 Category에서 Payment로 가는 선이 따로 있는
+것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고, 그 상자를 옮기거나 선에 꺾는 점을 더하라고 이렇게 알려 준다. 검사 결과는
+영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
 
-> A line passes through a box: line 고객->결제 (relations[3]), box 상품 (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
+> A line passes through a box: line Order->Payment (relations[3]), box Category (245, 320, 130×78). Move that box, or add bend points (via) so the line goes around it.
 
-![첫 배치는 검사에 불합격한다: 고객에서 결제로 가는 선이 상품 상자 밑에 가려져, 낸다가 고객과 상품 사이의 관계처럼 보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/first-try-ko.png)
+![Category를 Order와 Payment 사이로 옮긴 그림은 검사에 불합격한다: Order에서 Payment로 가는 선이 Category 상자 밑에 가려져, Order에서 Category로 가는 선과 Category에서 Payment로 가는 선이 따로 있는 것처럼 보인다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/check-fails.png)
 
-어시스턴트가 알려 준 대로 상품을 주문항목 오른쪽으로 옮기고, 빈자리만큼 결제와 카드결제를 왼쪽으로 당겨 다시 그리자 검사를
-통과했다.
-
-![고친 배치는 검사를 통과한다: 상품이 주문항목 오른쪽에 있고 고객에서 결제로 가는 선이 가려지지 않는다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/fixed-ko.png)
+옮긴 Category를 제자리로 돌려놓고 더한 꺾는 점을 빼면 위 비교 그림의 cysUML 칸이 되고, 검사에 합격한다.
 
 ## 설치
 
@@ -145,7 +143,7 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 | Claude Fable 5.2 | 60번 중 52번 | 1.1\~1.2번 | $0.14\~2.41 |
 
 범위의 왼쪽은 요소 2\~8개 문제, 오른쪽은 요소 31\~36개 문제에서 잰 평균이다. 평균 그림 수는 합격한 실행만 센다. effort high에서
-모델마다 영어·한국어 README의 그림으로 만든 문제 9개(맨 위 전후 그림 넷은 영어판·한국어판을 합쳐 하나로 치고, 교류도는 빼고)는 1번,
+모델마다 잴 때 영어·한국어 README에 있던 그림으로 만든 문제 9개(그때 맨 위에 있던 전후 그림 넷은 영어판·한국어판을 합쳐 하나로 치고, 교류도는 빼고)는 1번,
 요소가 더 많은 문제 17개는 3번씩 돌려 60번이고, Haiku는 요소가 가장 많은 문제 셋을 2번씩 더 돌려 66번이다. effort low·medium
 실행까지 합치면 609번이다. 모델·effort마다 대개 3번씩 돌렸으니 작은 차이는 우연일 수 있다.
 
@@ -170,8 +168,8 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 `uvx --from git+https://github.com/yschoi9733/cysUML cysuml`로 띄운다.
 
 영어·한국어 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 영어 안내
-[Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README 맨 위의 전후 그림은
-`docs/images/first-try.cysuml.json` 같은 입력 파일로 그리므로, 그 파일을 고친 뒤 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
+[Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README 맨 위의 불합격 그림은
+입력 파일 `docs/images/check-fails.cysuml.json`으로 그리므로, 그 파일을 고친 뒤 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
 Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli 폴더>`를 따로 돌려 그린다(쓰는 법은 그 스크립트 머리말).
 
