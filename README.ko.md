@@ -18,8 +18,8 @@ cysUML은 그대로 그리고 그림을 검사한다. 어시스턴트가 자리�
 
 ![같은 클래스 10개 모델을 세 도구로 그린 그림: PlantUML은 다중도 10개 가운데 8개가 화살촉이나 선에 닿고, Mermaid는 다중도 글자는 선에 닿지 않지만 상속 삼각형이 Payment에서 떨어져 있고, cysUML은 어시스턴트가 한 번에 놓아 검사에 합격했다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout-ko.png)
 
-예를 들어 위 그림의 cysUML 칸에서 오른쪽 아래의 Category를 Order와 Payment 사이로 옮기고, Product에서 오는 선이 Category에
-닿도록 그 선을 한 번 꺾으면 아래 그림이 된다. Order에서 Payment로 가는 선이 Category 상자 밑으로 지나가 가려지고, 그림이 모델에 없는 것을
+예를 들어 위 그림의 cysUML 칸에서 오른쪽 아래의 Category를 Order와 Payment 사이로 옮기고, Product에서 오는 선이 OrderLine을
+지나지 않도록 그 선을 한 번 꺾으면 아래 그림이 된다. Order에서 Payment로 가는 선이 Category 상자 밑으로 지나가 가려지고, 그림이 모델에 없는 것을
 말한다 — Category는 Order·Payment와 관계가 없는데, Order에서 Category로 가는 선과 Category에서 Payment로 가는 선이 따로 있는
 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고, 그 상자를 옮기거나 선에 꺾는 점을 더하라고 이렇게 알려 준다. 검사 결과는
 영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.

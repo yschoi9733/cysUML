@@ -1299,7 +1299,7 @@ MOVED = "Category"
 def test_readme_failing_picture_fails_as_the_readme_says(tmp_path, readme_images):
     calls = [(tool, {**args, "out_dir": str(tmp_path)}) for tool, args in readme_images.failing()]
     assert calls
-    for (_, args), r in zip(calls, run(server.mcp, *calls)[2], strict=True):
+    for (tool, args), r in zip(calls, run(server.mcp, *calls)[2], strict=True):
         name = args["file_name"]
         assert not r.is_error and text(r).startswith("Failed — 1 problem"), (name, text(r))  # README가 "이 한 건으로"·"on exactly this"라고 적었다
         crossing = [re.sub(r"^\d+\. ", "", line) for line in text(r).splitlines() if "A line passes through a box" in line]
@@ -1308,6 +1308,11 @@ def test_readme_failing_picture_fails_as_the_readme_says(tmp_path, readme_images
         for readme in (README, README_KO):
             assert f"> {crossing[0]}" in readme.read_text(encoding="utf-8"), \
                 f"{readme.name}가 옮긴 검사 결과가 지금 결과와 다르다: {crossing[0]}"
+        # README는 MOVED로 가는 선을 OrderLine을 지나지 않게 한 번 꺾었다고 적었다 — 꺾는 점을 빼면 그 선이 OrderLine을 지나야 한다
+        straight = [{k: v for k, v in rel.items() if k != "via" or MOVED not in (rel["from"], rel["to"])}
+                    for rel in args["relations"]]
+        r = run(server.mcp, (tool, {**args, "file_name": f"{name}-straight", "relations": straight}))[2][0]
+        assert re.search(rf"A line passes through a box: line \w+->{MOVED} .*box OrderLine \(", text(r)), (name, text(r))
 
 
 def test_readme_failing_picture_moves_one_box_of_the_comparison(readme_images):
