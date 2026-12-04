@@ -4,18 +4,24 @@ AI가 배치하고 도구가 그리는, 문서용 UML 그림 MCP 서버다.
 
 [English](README.md)
 
-자동 배치 도구는 상자끼리 겹치지 않게 놓아 주지만, 자리를 도구가 정한다. 원하는 모양으로 놓게 하기 어렵고, 클래스 하나만 더해도
-그림 전체가 뒤섞일 수 있고, 글자가 선에 붙어 어수선해지기도 한다. cysUML은 반대로 간다. AI 어시스턴트가 상자 자리를 정하면
+자동 배치 도구는 상자끼리 겹치지 않게 놓아 주지만, 자리를 도구가 정해서 원하는 모양으로 놓게 하기 어렵다. PlantUML에서는
+글자가 화살촉이나 선에 붙기도 한다(아래 그림). cysUML은 반대로 간다. AI 어시스턴트가 상자 자리를 정하면
 cysUML은 그대로 그리고 그림을 검사한다. 어시스턴트가 자리를 직접 잡다 보면 실수가 생기므로, 상자끼리 겹치거나, 선이 상자나
 글자를 지나거나, 글자끼리 겹치면 불합격이고 무엇을 옮길지 알려 준다. 어시스턴트는 배치를 고쳐 합격할 때까지 다시 그린다.
 
 - 여러 UML 그림을 그린다(목록은 아래 [사용법](#사용법)). 교류도는 참여자·메시지 순서를 받아 cysUML이 배치하고, 똑같이 검사한다.
 - PNG로 낸다. 글꼴을 함께 넣어 어느 컴퓨터에서든 같은 그림이 나오고, 한글도 그린다.
 
-예를 들어 어시스턴트가 처음에 상품을 주문항목 바로 아래, 고객과 결제를 잇는 선 위에 두면, 그 선이 상품 상자 밑으로 지나가
-가려진다. 그러면 그림이 모델에 없는 것을 말한다 — 상품은 고객·결제와 관계가 없는데, `낸다`가 고객과 상품 사이의 관계처럼
-보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고 이렇게 알려 준다. 검사 결과는
-영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
+아래 그림은 클래스 10개·관계 9개인 모델 하나를 PlantUML·Mermaid·cysUML로 그린 것이다. PlantUML과 Mermaid에는 배치 힌트를
+주지 않았고, 그림 속 숫자와 표시는 이 모델 하나에서 본 것이다. 다시 그리는 스크립트는
+[scripts/compare_images.py](https://github.com/yschoi9733/cysUML/blob/main/scripts/compare_images.py)다.
+
+![같은 클래스 10개 모델을 세 도구로 그린 그림: PlantUML은 다중도 10개 가운데 8개가 화살촉이나 선에 닿고, Mermaid는 다중도 글자는 선에 닿지 않지만 상속 삼각형이 Payment에서 떨어져 있고, cysUML은 어시스턴트가 한 번에 놓아 검사에 합격했다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout-ko.png)
+
+예를 들어 이어지는 그림처럼 어시스턴트가 처음에 상품을 주문항목 바로 아래, 고객과 결제를 잇는 선 위에 두면, 그 선이 상품 상자
+밑으로 지나가 가려진다. 그러면 그림이 모델에 없는 것을 말한다 — 상품은 고객·결제와 관계가 없는데, `낸다`가 고객과 상품
+사이의 관계처럼 보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고 이렇게 알려
+준다. 검사 결과는 영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
 
 > A line passes through a box: line 고객->결제 (relations[3]), box 상품 (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
 
@@ -165,7 +171,9 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 
 영어·한국어 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 영어 안내
 [Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README 맨 위의 전후 그림은
-`docs/images/first-try.cysuml.json` 같은 입력 파일로 그리므로, 그 파일을 고친 뒤 돌린다.
+`docs/images/first-try.cysuml.json` 같은 입력 파일로 그리므로, 그 파일을 고친 뒤 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
+Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
+`uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli 폴더>`를 따로 돌려 그린다(쓰는 법은 그 스크립트 머리말).
 
 이슈와 PR은 한국어로 써도 된다. 그림 문제를 알릴 때 함께 올릴 것과 PR 제목을 쓰는 법은
 [CONTRIBUTING.md](https://github.com/yschoi9733/cysUML/blob/main/CONTRIBUTING.md)(영어)에 있다.

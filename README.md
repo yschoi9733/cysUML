@@ -9,8 +9,8 @@ An MCP server for document-ready UML diagrams: the AI lays them out, cysUML draw
 
 [한국어 안내](https://github.com/yschoi9733/cysUML/blob/main/README.ko.md)
 
-Auto-layout tools keep boxes apart, but they decide where everything goes: it is hard to get the arrangement you
-want, one more class can reshuffle the whole picture, and labels can still crowd the lines. cysUML takes the other way
+Auto-layout tools keep boxes apart, but they decide where everything goes, so it is hard to get the arrangement you
+want; with PlantUML, labels can also land on arrowheads and lines (see the picture below). cysUML takes the other way
 round: your AI assistant decides where every box goes, cysUML draws exactly that and checks the drawing. An assistant
 placing boxes itself can get it wrong, so if boxes overlap, a line runs through a box or a label, or labels overlap,
 the check fails and says what to move. The assistant fixes the layout and draws again until the check passes.
@@ -19,11 +19,17 @@ the check fails and says what to move. The assistant fixes the layout and draws 
   of participants and messages, and checked the same way.
 - PNG output. The fonts are bundled, so every machine draws the same picture, Korean text included.
 
-For example, here the assistant first put Product right under OrderLine, on the line from Customer to Payment. The
-line then passes under the Product box, which hides it, and the picture says something the model doesn't: Product is
-not related to Customer or Payment, yet it looks as if `pays` joined Customer to Product, and as if Product had its own
-line to Payment. The check fails on exactly this and tells the assistant to move that box or change the line's bend
-points:
+The picture below draws one model, 10 classes and 9 relations, with PlantUML, Mermaid and cysUML. PlantUML and Mermaid
+got no layout hints, and the counts and marks hold for this one model;
+[scripts/compare_images.py](https://github.com/yschoi9733/cysUML/blob/main/scripts/compare_images.py) redraws it.
+
+![The same 10-class model drawn three ways: PlantUML, where 8 of the 10 multiplicities touch an arrowhead or a line; Mermaid, whose multiplicities stay clear but whose inheritance triangles stop short of Payment; and cysUML, placed by the assistant in one draw and passing the check](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout.png)
+
+For example, in the pictures that follow, the assistant first put Product right under OrderLine, on the line from
+Customer to Payment. The line then passes under the Product box, which hides it, and the picture says something the
+model doesn't: Product is not related to Customer or Payment, yet it looks as if `pays` joined Customer to Product,
+and as if Product had its own line to Payment. The check fails on exactly this and tells the assistant to move that
+box or change the line's bend points:
 
 > A line passes through a box: line Customer->Payment (relations[3]), box Product (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
 
@@ -465,7 +471,10 @@ To try the latest `main` before it is released, use `uvx --from git+https://gith
 The pictures in the English and Korean READMEs live in `docs/images/` and are drawn with
 `uv run python scripts/readme_images.py`. The example pictures under [Use](#use) are drawn from the JSON examples above,
 so run it after changing one. The before/after pictures at the top of both READMEs are drawn from their input files,
-`docs/images/first-try.cysuml.json` and the like: edit those, then run it.
+`docs/images/first-try.cysuml.json` and the like: edit those, then run it. The comparison picture at the top is the
+exception: it needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
+`uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli folder>` (see the top of that script) from
+`docs/images/vs-auto-layout.*`.
 
 Issues and pull requests are welcome, in English or Korean.
 [CONTRIBUTING.md](https://github.com/yschoi9733/cysUML/blob/main/CONTRIBUTING.md) says what to include when you report

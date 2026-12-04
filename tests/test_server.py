@@ -1350,7 +1350,7 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
               "https://github.com/yschoi9733/cysUML/actions/workflows/test.yml/badge.svg?branch=main&event=push"}
     korean = [n for n in readme_images.BEFORE_AFTER if n.endswith("-ko")]
     english = [n for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] if n not in korean]
-    for path, needed in ((README, english), (README_KO, korean)):
+    for path, needed in ((README, [*english, COMPARE]), (README_KO, [*korean, f"{COMPARE}-ko"])):
         links = [link for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")) if link not in badges]
         # README.md는 PyPI에도 실려 절대 주소라야 그림이 나온다. README.ko.md도 같은 꼴로 맞춘다
         assert all(link.startswith(base) for link in links), [link for link in links if not link.startswith(base)]
@@ -1358,10 +1358,58 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
         missing, extra = {f"{n}.png" for n in needed} - set(names), set(names) - {f"{n}.png" for n in needed}
         assert not missing and not extra, f"{path.name}에 빠진 그림 {sorted(missing)}, 없어야 할 그림 {sorted(extra)}"
         for name in names:
-            assert (readme_images.IMAGES / name).is_file(), f"{path.name}가 가리키는 docs/images/{name}이 없다 — {REDRAW}로 그린다"
+            redraw = COMPARE_REDRAW if name.startswith(COMPARE) else REDRAW
+            assert (readme_images.IMAGES / name).is_file(), f"{path.name}가 가리키는 docs/images/{name}이 없다 — {redraw}로 그린다"
     expected = {f"{n}{ext}" for n in [*EXAMPLES, *readme_images.BEFORE_AFTER] for ext in (".png", ".cysuml.json")}
+    expected |= {f"{COMPARE}{ext}" for ext in (".png", "-ko.png", ".puml", ".mmd", ".cysuml.json")}
     kept = {p.name for p in readme_images.IMAGES.iterdir() if not p.name.startswith(".")}
     assert kept == expected, f"docs/images/에 쓰지 않는 파일 {sorted(kept - expected)}, 빠진 파일 {sorted(expected - kept)}"
+
+
+# README 맨 위 비교 그림 — PlantUML·Mermaid가 있어야 그려서 CI에서는 다시 그리지 않는다. 세 도구의 입력이 같은 모델인지와
+# cysUML 칸의 입력이 지금도 검사에 합격하는지만 본다
+COMPARE = "vs-auto-layout"
+COMPARE_REDRAW = "uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli를 설치한 폴더>"
+
+
+def test_readme_comparison_inputs_describe_one_model(readme_images):
+    record = json.loads((readme_images.IMAGES / f"{COMPARE}.cysuml.json").read_text(encoding="utf-8"))
+    puml = (readme_images.IMAGES / f"{COMPARE}.puml").read_text(encoding="utf-8")
+    mmd = (readme_images.IMAGES / f"{COMPARE}.mmd").read_text(encoding="utf-8")
+    # 클래스는 이름·추상 여부·속성·연산이 같아야 하고, 선언 순서가 자동 배치를 바꿀 수 있어 순서까지 같게 둔다.
+    # Mermaid는 추상을 <<abstract>> 줄로, 연산의 반환형을 `+total() Money`처럼 쌍점 없이 적는다
+    classes = [(c["name"], c.get("kind") == "abstract", c.get("attributes", []) + c.get("operations", []))
+               for c in record["classes"]]
+    assert [(name, bool(abstract), [line.strip() for line in body.splitlines()])
+            for abstract, name, body in re.findall(r"^(abstract )?class (\w+) \{\n(.*?)^\}", puml, re.M | re.S)] == classes
+    mermaid = []
+    for name, body in re.findall(r"^\s*class (\w+) \{\n(.*?)^\s*\}", mmd, re.M | re.S):
+        lines = [line.strip() for line in body.splitlines()]
+        members = [re.sub(r"\) (\w+)$", r"): \1", line) for line in lines if line != "<<abstract>>"]
+        mermaid.append((name, "<<abstract>>" in lines, members))
+    assert mermaid == classes
+    # 관계는 양 끝·종류·다중도·이름까지 같아야 한다. PlantUML과 Mermaid는 관계를 같은 글로 적는다 — `A "1" --> "0..*" B : 이름`은
+    # A에서 B로 가는 연관, `*-->`는 A 쪽 마름모와 B 쪽 화살촉의 합성, `<|--`는 B에서 A로 가는 일반화다
+    kinds = {"-->": "association", "*-->": "composition", "<|--": "generalization"}
+    expected = [(r["kind"], r["from"], r["to"], r.get("from_multiplicity"), r.get("to_multiplicity"), r.get("name"))
+                for r in record["relations"]]
+    for source in (puml, mmd):
+        relations = []
+        for line in (line.strip() for line in source.splitlines() if "--" in line):
+            match = re.fullmatch(r'(\w+)(?: "([^"]+)")? (\S+)(?: "([^"]+)")? (\w+)(?: : (\w+))?', line)
+            assert match and match[3] in kinds, f"이 테스트가 읽지 못하는 관계 줄: {line}"
+            a, ma, arrow, mb, b, name = match.groups()
+            if kinds[arrow] == "generalization":
+                a, b, ma, mb = b, a, mb, ma
+            relations.append((kinds[arrow], a, b, ma, mb, name))
+        assert relations == expected
+
+
+def test_readme_comparison_cysuml_input_passes_the_check(tmp_path, readme_images):
+    record = json.loads((readme_images.IMAGES / f"{COMPARE}.cysuml.json").read_text(encoding="utf-8"))
+    assert record["file_name"] == COMPARE
+    r = run(server.mcp, (record.pop("tool"), {**record, "out_dir": str(tmp_path)}))[2][0]
+    assert not r.is_error and text(r).startswith("Passed"), text(r)
 
 
 def test_readme_section_links_point_at_real_headings():
