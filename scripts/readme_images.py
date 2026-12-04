@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 IMAGES = ROOT / "docs" / "images"
 OLD = ["first-try", "fixed", "first-try-ko", "fixed-ko"]
+COMPARE = "vs-auto-layout"
 
 
 def readme_examples() -> list[tuple[str, dict]]:
@@ -57,9 +58,10 @@ def main() -> None:
     names = [unicodedata.normalize("NFC", args["file_name"]).casefold() for _, args in jobs]
     if len(set(names)) < len(names):
         raise SystemExit(f"README.md 예시의 file_name이 겹친다: {sorted({n for n in names if names.count(n) > 1})}")
-    old = set(names) & {n.casefold() for n in OLD}
-    if old:
-        raise SystemExit(f"README.md 예시가 옛 그림 파일을 덮어쓴다: {sorted(old)}")
+    # 옛 그림(OLD)과 scripts/compare_images.py가 그린 비교 그림(COMPARE로 시작하는 파일)은 이 스크립트가 덮어쓰면 안 된다
+    taken = sorted(n for n in names if n in {o.casefold() for o in OLD} or n.startswith(COMPARE))
+    if taken:
+        raise SystemExit(f"README.md 예시가 옛 그림이나 비교 그림 파일을 덮어쓴다: {taken}")
 
     async def go(drawn: Path) -> list[str]:
         # 멈출 일은 모아 두었다가 클라이언트를 닫은 뒤 알린다 — 그 안에서 멈추면 anyio가 예외 묶음으로 감싸 메시지가 묻힌다
