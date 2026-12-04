@@ -1376,10 +1376,18 @@ def test_readme_comparison_inputs_describe_one_model(readme_images):
     record = json.loads((readme_images.IMAGES / f"{COMPARE}.cysuml.json").read_text(encoding="utf-8"))
     puml = (readme_images.IMAGES / f"{COMPARE}.puml").read_text(encoding="utf-8")
     mmd = (readme_images.IMAGES / f"{COMPARE}.mmd").read_text(encoding="utf-8")
-    names = [c["name"] for c in record["classes"]]
-    # 선언 순서가 자동 배치를 바꿀 수 있어 세 입력의 클래스 순서까지 같게 둔다
-    assert re.findall(r"^(?:abstract )?class (\w+) \{", puml, re.M) == names
-    assert re.findall(r"^\s*class (\w+) \{", mmd, re.M) == names
+    # 클래스는 이름·추상 여부·속성·연산이 같아야 하고, 선언 순서가 자동 배치를 바꿀 수 있어 순서까지 같게 둔다.
+    # Mermaid는 추상을 <<abstract>> 줄로, 연산의 반환형을 `+total() Money`처럼 쌍점 없이 적는다
+    classes = [(c["name"], c.get("kind") == "abstract", c.get("attributes", []) + c.get("operations", []))
+               for c in record["classes"]]
+    assert [(name, bool(abstract), [line.strip() for line in body.splitlines()])
+            for abstract, name, body in re.findall(r"^(abstract )?class (\w+) \{\n(.*?)^\}", puml, re.M | re.S)] == classes
+    mermaid = []
+    for name, body in re.findall(r"^\s*class (\w+) \{\n(.*?)^\s*\}", mmd, re.M | re.S):
+        lines = [line.strip() for line in body.splitlines()]
+        members = [re.sub(r"\) (\w+)$", r"): \1", line) for line in lines if line != "<<abstract>>"]
+        mermaid.append((name, "<<abstract>>" in lines, members))
+    assert mermaid == classes
     # 관계는 양 끝·종류·다중도·이름까지 같아야 한다. PlantUML과 Mermaid는 관계를 같은 글로 적는다 — `A "1" --> "0..*" B : 이름`은
     # A에서 B로 가는 연관, `*-->`는 A 쪽 마름모와 B 쪽 화살촉의 합성, `<|--`는 B에서 A로 가는 일반화다
     kinds = {"-->": "association", "*-->": "composition", "<|--": "generalization"}

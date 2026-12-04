@@ -18,10 +18,10 @@ cysUML은 그대로 그리고 그림을 검사한다. 어시스턴트가 자리�
 
 ![같은 클래스 10개 모델을 세 도구로 그린 그림: PlantUML은 다중도 10개 가운데 8개가 화살촉이나 선에 닿고, Mermaid는 다중도 글자는 선에 닿지 않지만 상속 삼각형이 Payment에서 떨어져 있고, cysUML은 어시스턴트가 한 번에 놓아 검사에 합격했다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout-ko.png)
 
-예를 들어 어시스턴트가 처음에 상품을 주문항목 바로 아래, 고객과 결제를 잇는 선 위에 두면, 그 선이 상품 상자 밑으로 지나가
-가려진다. 그러면 그림이 모델에 없는 것을 말한다 — 상품은 고객·결제와 관계가 없는데, `낸다`가 고객과 상품 사이의 관계처럼
-보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고 이렇게 알려 준다. 검사 결과는
-영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
+예를 들어 이어지는 그림처럼 어시스턴트가 처음에 상품을 주문항목 바로 아래, 고객과 결제를 잇는 선 위에 두면, 그 선이 상품 상자
+밑으로 지나가 가려진다. 그러면 그림이 모델에 없는 것을 말한다 — 상품은 고객·결제와 관계가 없는데, `낸다`가 고객과 상품
+사이의 관계처럼 보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고 이렇게 알려
+준다. 검사 결과는 영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
 
 > A line passes through a box: line 고객->결제 (relations[3]), box 상품 (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
 
@@ -171,7 +171,9 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 
 영어·한국어 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 영어 안내
 [Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README 맨 위의 전후 그림은
-`docs/images/first-try.cysuml.json` 같은 입력 파일로 그리므로, 그 파일을 고친 뒤 돌린다.
+`docs/images/first-try.cysuml.json` 같은 입력 파일로 그리므로, 그 파일을 고친 뒤 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
+Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로 `uv run python scripts/compare_images.py`를 따로
+돌려 그린다(쓰는 법은 그 스크립트 머리말).
 
 이슈와 PR은 한국어로 써도 된다. 그림 문제를 알릴 때 함께 올릴 것과 PR 제목을 쓰는 법은
 [CONTRIBUTING.md](https://github.com/yschoi9733/cysUML/blob/main/CONTRIBUTING.md)(영어)에 있다.

@@ -471,7 +471,9 @@ To try the latest `main` before it is released, use `uvx --from git+https://gith
 The pictures in the English and Korean READMEs live in `docs/images/` and are drawn with
 `uv run python scripts/readme_images.py`. The example pictures under [Use](#use) are drawn from the JSON examples above,
 so run it after changing one. The before/after pictures at the top of both READMEs are drawn from their input files,
-`docs/images/first-try.cysuml.json` and the like: edit those, then run it.
+`docs/images/first-try.cysuml.json` and the like: edit those, then run it. The comparison picture at the top is the
+exception: it needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
+`uv run python scripts/compare_images.py` (see the top of that script) from `docs/images/vs-auto-layout.*`.
 
 Issues and pull requests are welcome, in English or Korean.
 [CONTRIBUTING.md](https://github.com/yschoi9733/cysUML/blob/main/CONTRIBUTING.md) says what to include when you report
