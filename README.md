@@ -23,13 +23,13 @@ The picture below draws one model, 10 classes and 9 relations, with PlantUML, Me
 got no layout hints, and the counts and marks hold for this one model;
 [scripts/compare_images.py](https://github.com/yschoi9733/cysUML/blob/main/scripts/compare_images.py) redraws it.
 
-![The same 10-class model drawn three ways: PlantUML, where 7 of the 10 multiplicities touch an arrowhead or a line; Mermaid, whose labels stay clear but whose inheritance triangles stop short of Payment; and cysUML, placed by the assistant in one draw and passing the check](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout.png)
+![The same 10-class model drawn three ways: PlantUML, where 8 of the 10 multiplicities touch an arrowhead or a line; Mermaid, whose multiplicities stay clear but whose inheritance triangles stop short of Payment; and cysUML, placed by the assistant in one draw and passing the check](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout.png)
 
-For example, here the assistant first put Product right under OrderLine, on the line from Customer to Payment. The
-line then passes under the Product box, which hides it, and the picture says something the model doesn't: Product is
-not related to Customer or Payment, yet it looks as if `pays` joined Customer to Product, and as if Product had its own
-line to Payment. The check fails on exactly this and tells the assistant to move that box or change the line's bend
-points:
+For example, in the pictures that follow, the assistant first put Product right under OrderLine, on the line from
+Customer to Payment. The line then passes under the Product box, which hides it, and the picture says something the
+model doesn't: Product is not related to Customer or Payment, yet it looks as if `pays` joined Customer to Product,
+and as if Product had its own line to Payment. The check fails on exactly this and tells the assistant to move that
+box or change the line's bend points:
 
 > A line passes through a box: line Customer->Payment (relations[3]), box Product (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
 

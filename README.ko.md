@@ -16,7 +16,7 @@ cysUML은 그대로 그리고 그림을 검사한다. 어시스턴트가 자리�
 주지 않았고, 그림 속 숫자와 표시는 이 모델 하나에서 본 것이다. 다시 그리는 스크립트는
 [scripts/compare_images.py](https://github.com/yschoi9733/cysUML/blob/main/scripts/compare_images.py)다.
 
-![같은 클래스 10개 모델을 세 도구로 그린 그림: PlantUML은 다중도 10개 가운데 7개가 화살촉이나 선에 닿고, Mermaid는 글자는 선에 닿지 않지만 상속 삼각형이 Payment에서 떨어져 있고, cysUML은 어시스턴트가 한 번에 놓아 검사에 합격했다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout-ko.png)
+![같은 클래스 10개 모델을 세 도구로 그린 그림: PlantUML은 다중도 10개 가운데 8개가 화살촉이나 선에 닿고, Mermaid는 다중도 글자는 선에 닿지 않지만 상속 삼각형이 Payment에서 떨어져 있고, cysUML은 어시스턴트가 한 번에 놓아 검사에 합격했다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout-ko.png)
 
 예를 들어 어시스턴트가 처음에 상품을 주문항목 바로 아래, 고객과 결제를 잇는 선 위에 두면, 그 선이 상품 상자 밑으로 지나가
 가려진다. 그러면 그림이 모델에 없는 것을 말한다 — 상품은 고객·결제와 관계가 없는데, `낸다`가 고객과 상품 사이의 관계처럼

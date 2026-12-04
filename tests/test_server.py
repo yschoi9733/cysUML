@@ -1369,7 +1369,7 @@ def test_readme_pictures_exist_and_cover_every_example(readme_images):
 # README 맨 위 비교 그림 — PlantUML·Mermaid가 있어야 그려서 CI에서는 다시 그리지 않는다. 세 도구의 입력이 같은 모델인지와
 # cysUML 칸의 입력이 지금도 검사에 합격하는지만 본다
 COMPARE = "vs-auto-layout"
-COMPARE_REDRAW = "uv run python scripts/compare_images.py"
+COMPARE_REDRAW = "uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli를 설치한 폴더>"
 
 
 def test_readme_comparison_inputs_describe_one_model(readme_images):
@@ -1380,11 +1380,19 @@ def test_readme_comparison_inputs_describe_one_model(readme_images):
     # 선언 순서가 자동 배치를 바꿀 수 있어 세 입력의 클래스 순서까지 같게 둔다
     assert re.findall(r"^(?:abstract )?class (\w+) \{", puml, re.M) == names
     assert re.findall(r"^\s*class (\w+) \{", mmd, re.M) == names
-    multiplicities = sorted(r[k] for r in record["relations"] for k in ("from_multiplicity", "to_multiplicity") if k in r)
+    # 관계는 양 끝·종류·다중도·이름까지 같아야 한다. PlantUML과 Mermaid는 관계를 같은 글로 적는다 — `A "1" --> "0..*" B : 이름`은
+    # A에서 B로 가는 연관, `*-->`는 A 쪽 마름모와 B 쪽 화살촉의 합성, `<|--`는 B에서 A로 가는 일반화다
+    kinds = {"-->": "association", "*-->": "composition", "<|--": "generalization"}
+    expected = [(r["kind"], r["from"], r["to"], r.get("from_multiplicity"), r.get("to_multiplicity"), r.get("name"))
+                for r in record["relations"]]
     for source in (puml, mmd):
-        relations = [line for line in source.splitlines() if "--" in line]
-        assert len(relations) == len(record["relations"]), relations
-        assert sorted(re.findall(r'"([^"]+)"', "\n".join(relations))) == multiplicities
+        relations = []
+        for line in (line.strip() for line in source.splitlines() if "--" in line):
+            a, ma, arrow, mb, b, name = re.fullmatch(r'(\w+)(?: "([^"]+)")? (\S+)(?: "([^"]+)")? (\w+)(?: : (\w+))?', line).groups()
+            if kinds[arrow] == "generalization":
+                a, b, ma, mb = b, a, mb, ma
+            relations.append((kinds[arrow], a, b, ma, mb, name))
+        assert relations == expected
 
 
 def test_readme_comparison_cysuml_input_passes_the_check(tmp_path, readme_images):

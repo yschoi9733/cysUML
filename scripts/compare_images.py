@@ -5,6 +5,8 @@ docs/images/의 같은 클래스 그림 입력 셋(vs-auto-layout.puml·.mmd·.c
 - Mermaid 칸: 상속 삼각형 끝이 Payment 상자 밑변에서 떨어져 있는지 SVG에서 재어, 떨어져 있으면 그 자리에 빨간 원을 둔다. 닿아
   있으면 설명과 맞지 않으므로 그리지 않고 멈춘다. 다중도 글자가 선에 닿지 않는다는 설명은 그린 그림을 눈으로 보고 쓴 것이다.
 - cysUML 칸: 검사에 합격해야 한다.
+PlantUML·Mermaid 칸은 두 도구의 기본 설정 그대로 비교하려고 글꼴도 바꾸지 않는다(운영체제·브라우저 글꼴). 그래서 다른 운영체제에서
+다시 그리면 칸 모양과 닿는 수가 달라질 수 있다.
 
 PlantUML(Java·Graphviz)과 mermaid-cli가 있어야 돌아가므로 CI에서는 돌리지 않고 손으로 돌린다. 버전을 올리는 PR에서
 readme_images.py로 README 그림을 다시 그려도 이 그림은 다시 그리지 않는다. 대신 그림 아래에 그린 도구 넷의 버전을 적는다.
@@ -53,15 +55,15 @@ def plantuml_labels(svg: str) -> tuple[int, list[tuple[float, float]]]:
         size = a["font-size"]
         width = a.get("textLength", size * 0.56 * len(text))  # textLength가 없는 글자는 글자 수로 어림한다
         boxes.append((a["x"], a["y"] - size * 0.75, a["x"] + width, a["y"] + size * 0.2))
-    heads = []  # 화살촉·상속 삼각형·합성 마름모 — 꼭짓점 셋까지이고 한 변이 20 안쪽인 다각형
+    heads = []  # 화살촉·상속 삼각형·합성 마름모 — 점이 여섯 개까지이고(PlantUML은 닫는 점까지 적는다) 가로·세로가 20 안쪽인 다각형
     for points in re.findall(r'<polygon[^>]*points="([^"]+)"', svg):
         xy = [float(v) for v in points.split(",")]
         xs, ys = xy[0::2], xy[1::2]
         if len(xs) <= 6 and max(xs) - min(xs) < 20 and max(ys) - min(ys) < 20:
             heads.append((min(xs), min(ys), max(xs), max(ys)))
-    segments = []  # 선 — 곡선은 조절점을 이은 꺾은선으로 어림한다
-    for d in re.findall(r'<path[^>]*d="([^"]+)"', svg):
-        points = [(float(x), float(y)) for x, y in re.findall(r"([\d.]+),([\d.]+)", d)]
+    segments = []
+    for d in re.findall(r'<path\s(?:[^>]*\s)?d="([^"]+)"', svg):  # \s 없이 d="를 찾으면 뒤에 오는 id="…"를 잡는다
+        points = polyline(d)
         segments += zip(points, points[1:])
 
     def overlaps(b, c):
@@ -75,13 +77,32 @@ def plantuml_labels(svg: str) -> tuple[int, list[tuple[float, float]]]:
     return len(boxes), [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in touching]
 
 
+def polyline(d: str) -> list[tuple[float, float]]:
+    """SVG 경로를 꺾은선의 점으로 편다. PlantUML 선은 M 뒤에 C(3차 베지어)·L만 쓰므로 그 둘만 받고, 곡선은 식대로 20토막으로 짚는다."""
+    points = []
+    for command, body in re.findall(r"([A-Za-z])([^A-Za-z]*)", d):
+        xy = [(float(x), float(y)) for x, y in re.findall(r"(-?[\d.]+),(-?[\d.]+)", body)]
+        if command in "ML":
+            points += xy
+        elif command == "C" and xy and len(xy) % 3 == 0 and points:
+            for c1, c2, end in zip(xy[0::3], xy[1::3], xy[2::3]):
+                start = points[-1]
+                points += [tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * e
+                                 for a, b, c, e in zip(start, c1, c2, end)) for t in (i / 20 for i in range(1, 21))]
+        else:
+            raise SystemExit(f"PlantUML 선 경로에 이 스크립트가 모르는 명령이 있다: {command}{body}")
+    return points
+
+
 def mermaid_triangles(svg: str) -> tuple[list[float], tuple[float, float, float, float]]:
     """상속 삼각형 끝과 Payment 상자 밑변 사이의 거리(삼각형마다)와, 두 삼각형을 감쌀 타원(SVG 좌표의 왼·위·오른·아래)."""
     node = re.search(r'id="[^"]*classId-Payment-\d+"[^>]*transform="translate\(([\d.]+),\s*([\d.]+)\)"><g[^>]*>'
                      r'<path d="M-[\d.]+ -([\d.]+)', svg)
     used = set(re.findall(r'marker-start="url\(#([^)]*extensionStart[^)]*)\)"', svg))  # 상속 선이 실제로 쓰는 삼각형 표식
+    # 크기를 viewBox 비율로만 셈하므로 선 굵기를 곱하지 않는 userSpaceOnUse 표식만 받는다
     marker = len(used) == 1 and re.search(r'<marker[^>]*id="(' + re.escape(*used) + r')"[^>]*refX="([\d.]+)"[^>]*markerWidth="([\d.]+)"'
-                                          r'[^>]*markerHeight="([\d.]+)"[^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>\s*<polygon points="([^"]+)"', svg)
+                                          r'[^>]*markerHeight="([\d.]+)"[^>]*markerUnits="userSpaceOnUse"[^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"'
+                                          r'[^>]*>\s*<polygon points="([^"]+)"', svg)
     if node is None or not marker:
         raise SystemExit("Mermaid SVG에서 Payment 상자나 상속 표식을 찾지 못했다 — Mermaid 판이 바뀌었으면 이 함수를 맞춘다")
     bottom = float(node[2]) + float(node[3])
@@ -90,7 +111,7 @@ def mermaid_triangles(svg: str) -> tuple[list[float], tuple[float, float, float,
     reach = (ref - min(float(p.split(",")[0]) for p in marker[7].split())) * min(mw / vw, mh / vh)
     starts = re.findall(r'<path d="M([\d.]+),([\d.]+)L([\d.]+),([\d.]+)[^"]*"[^>]*marker-start="url\(#'
                         + re.escape(marker[1]) + r'\)"', svg)
-    if len(starts) != 2 or any(x0 != x1 or float(y1) <= float(y0) for x0, y0, x1, y1 in starts):
+    if len(starts) != 2 or any(float(x0) != float(x1) or float(y1) <= float(y0) for x0, y0, x1, y1 in starts):
         raise SystemExit("Mermaid SVG의 상속 선이 둘이 아니거나 Payment 밑에서 곧게 내려가지 않는다 — 이 함수를 맞춘다")
     xs, tips = [float(x) for x, *_ in starts], [float(y) - reach for _, y, *_ in starts]
     return [tip - bottom for tip in tips], (min(xs) - 30, bottom - 10, max(xs) + 30, max(tips) + reach + 10)
@@ -208,7 +229,7 @@ def main() -> None:
     texts = {
         "": (FONTS / "LiberationSans-Regular.ttf", FONTS / "LiberationSans-Bold.ttf", [
             ("PlantUML (auto layout)", f"Red circles: {len(touching)} of {found} multiplicities touch an arrowhead or a line", RED),
-            ("Mermaid (auto layout)", "Labels stay clear. Red circle: the inheritance triangles stop short of Payment", RED),
+            ("Mermaid (auto layout)", "Multiplicities stay clear. Red circle: the inheritance triangles stop short of Payment", RED),
             ("cysUML (the AI places, cysUML checks)", "Placed by Claude in one draw; passes the check", GREEN),
         ], f"Same {classes} classes and {relations} relations in all three; PlantUML and Mermaid got no layout hints. "
            f"PlantUML {v['plantuml']} with Graphviz {v['graphviz']} (class and attribute icons hidden). "

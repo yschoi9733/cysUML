@@ -38,7 +38,7 @@ classDiagram
     -bankCode: String
   }
   Customer "1" --> "0..*" Order : places
-  Order *-- "1..*" OrderLine
+  Order *--> "1..*" OrderLine
   OrderLine --> "1" Product
   Order "1" --> "1..*" Payment
   Payment <|-- CardPayment
