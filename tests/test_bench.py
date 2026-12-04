@@ -22,7 +22,8 @@ def test_problem_is_read_and_matches_itself(pid):
 
 @pytest.mark.parametrize("pid", list(bench.PROBLEMS))
 def test_layout_fields_are_not_compared(pid):
-    # 자리가 든 README 예시 입력과, 거기서 자리를 지운 문제는 같은 그림으로 본다(자리 칸은 견주지 않는다)
+    # 자리가 든 docs/images/ 입력(README 예시와, 지금 README에는 없는 옛 전후 그림 fixed)과, 거기서 자리를 지운 문제는 같은
+    # 그림으로 본다(자리 칸은 견주지 않는다)
     drawn = json.loads((bench.EXAMPLES / f"{bench.PROBLEMS[pid]}.cysuml.json").read_text(encoding="utf-8"))
     tool, spec = bench.load_problem(pid)
     assert bench.faithful(drawn, spec, tool)
