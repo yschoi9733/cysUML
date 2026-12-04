@@ -156,8 +156,8 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 `claude mcp add cysuml-dev -- uv run --directory /path/to/cysUML cysuml`. 아직 배포하지 않은 `main`의 최신 코드를 써 보려면
 `uvx --from git+https://github.com/yschoi9733/cysUML cysuml`로 띄운다.
 
-영어·한국어 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 영어 안내
-[Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 맨 위 비교 그림만은
+영어·한국어 README의 그림은 `docs/images/`에 있다. 영어 안내 [Use](README.md#use) 절의 예시 그림은 그 절의 JSON
+예시로 `uv run python scripts/readme_images.py`가 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README 맨 위의 비교 그림은
 PlantUML(Java·Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli 폴더>`를 따로 돌려 그린다(쓰는 법은 그 스크립트 머리말).
 

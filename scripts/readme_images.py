@@ -1,4 +1,4 @@
-"""README.md와 README.ko.md의 그림을 docs/images/에 다시 그린다. 실행: uv run python scripts/readme_images.py
+"""README.md의 예시 그림을 docs/images/에 다시 그린다. 실행: uv run python scripts/readme_images.py
 
 - README.md의 JSON 예시 가운데 file_name이 있는 것은 README.md에서 읽어, 그 예시가 든 절의 "The tool is `draw_…`" 도구로 그린다.
 - 예시는 검사에 합격해야 한다. 어긋나면 docs/images/를 그대로 두고 실패로 끝낸다.

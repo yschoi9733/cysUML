@@ -454,10 +454,9 @@ claude mcp add cysuml-dev -- uv run --directory /path/to/cysUML cysuml
 
 To try the latest `main` before it is released, use `uvx --from git+https://github.com/yschoi9733/cysUML cysuml`.
 
-The pictures in the English and Korean READMEs live in `docs/images/` and are drawn with
-`uv run python scripts/readme_images.py`. The example pictures under [Use](#use) are drawn from the JSON examples above,
-so run it after changing one. The comparison picture at the top is the exception: it needs PlantUML (Java and
-Graphviz) and mermaid-cli, so it is drawn separately with
+The pictures in the English and Korean READMEs live in `docs/images/`. The example pictures under [Use](#use) are drawn
+from the JSON examples above with `uv run python scripts/readme_images.py`, so run it after changing one. The comparison
+picture at the top of both READMEs needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli folder>` (see the top of that script) from
 `docs/images/vs-auto-layout.*`.
 
