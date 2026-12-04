@@ -172,8 +172,8 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 영어·한국어 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 영어 안내
 [Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README 맨 위의 전후 그림은
 `docs/images/first-try.cysuml.json` 같은 입력 파일로 그리므로, 그 파일을 고친 뒤 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
-Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로 `uv run python scripts/compare_images.py`를 따로
-돌려 그린다(쓰는 법은 그 스크립트 머리말).
+Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
+`uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli 폴더>`를 따로 돌려 그린다(쓰는 법은 그 스크립트 머리말).
 
 이슈와 PR은 한국어로 써도 된다. 그림 문제를 알릴 때 함께 올릴 것과 PR 제목을 쓰는 법은
 [CONTRIBUTING.md](https://github.com/yschoi9733/cysUML/blob/main/CONTRIBUTING.md)(영어)에 있다.

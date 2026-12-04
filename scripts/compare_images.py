@@ -37,6 +37,7 @@ NAME = "vs-auto-layout"
 RED, GREEN, GREY = (220, 30, 30), (30, 120, 50), (90, 90, 90)
 # 세 칸의 클래스 글자 높이가 비슷해지게 눈으로 맞춘 배율 — PlantUML은 dpi 220 PNG, Mermaid는 -s 2 PNG, cysUML은 그린 그대로에 곱한다
 SCALE_PU, SCALE_MM, SCALE_CY = 0.62, 0.72, 1.0
+NUMBER = r"-?[\d.]+(?:[eE][-+]?\d+)?"  # SVG 좌표 하나
 
 
 def find(pattern: str, text: str, what: str) -> re.Match:
@@ -98,7 +99,9 @@ def mermaid_labels(svg: str) -> tuple[int, int]:
             _, _, vw, vh = (float(v) for v in a["viewBox"].split())
             scale = min(float(a["markerWidth"]) / vw, float(a["markerHeight"]) / vh)
         shape = " ".join(re.findall(r'(?:points|\sd)="([^"]+)"', body))
-        corners = [(float(x), float(y)) for x, y in re.findall(r"(-?[\d.]+),\s*(-?[\d.]+)", shape)]
+        corners = [(float(x), float(y)) for x, y in re.findall(rf"({NUMBER}),\s*({NUMBER})", shape)]
+        if re.search(r"[A-DF-KN-Ya-df-y]", shape) or len(corners) < 3:  # 꼭짓점을 x,y 쌍으로만 읽으므로 M·L·Z 밖의 명령은 못 받는다
+            corners = []  # 쓰는 표식이면 아래에서 멈춘다
         markers[name] = (float(a["refX"]), float(a["refY"]), scale, corners)
     heads, lines = [], []
     for tag in re.findall(r'<path\s[^>]*data-edge="true"[^>]*>', svg):
@@ -114,6 +117,8 @@ def mermaid_labels(svg: str) -> tuple[int, int]:
             # orient="auto": 표식의 x축이 그 끝의 선 방향을 따르고 (refX, refY)가 선 끝에 온다
             ux, uy = (toward[0] - at[0], toward[1] - at[1]) if side == "start" else (at[0] - toward[0], at[1] - toward[1])
             length = (ux * ux + uy * uy) ** 0.5
+            if length == 0:
+                raise SystemExit("Mermaid 선의 끝 토막 길이가 0이라 표식 방향을 정하지 못했다 — 이 함수를 맞춘다")
             ux, uy = ux / length, uy / length
             heads.append([(at[0] + scale * ((x - ref_x) * ux - (y - ref_y) * uy), at[1] + scale * ((x - ref_x) * uy + (y - ref_y) * ux))
                           for x, y in corners])
@@ -156,8 +161,8 @@ def polyline(d: str) -> list[tuple[float, float]]:
     """SVG 경로를 꺾은선의 점으로 편다. 두 도구의 선은 M 뒤에 L, C(3차 베지어)나 Q(2차 베지어)만 쓰므로(모두 절대 좌표) 그것만
     받고, 곡선은 식대로 20토막으로 짚는다."""
     points = []
-    for command, body in re.findall(r"([A-Za-z])([^A-Za-z]*)", d):
-        xy = [(float(x), float(y)) for x, y in re.findall(r"(-?[\d.]+),(-?[\d.]+)", body)]
+    for command, body in re.findall(r"([A-DF-Za-df-z])([^A-DF-Za-df-z]*)", d):  # e·E는 명령이 아니라 지수 표기다
+        xy = [(float(x), float(y)) for x, y in re.findall(rf"({NUMBER}),({NUMBER})", body)]
         if command not in "MLCQ":
             raise SystemExit(f"선 경로에 이 스크립트가 모르는 명령이 있다: {command}{body}")
         group = {"M": 1, "L": 1, "C": 3, "Q": 2}[command]
@@ -298,12 +303,13 @@ def main() -> None:
             raise SystemExit(f"cysUML 칸이 검사에 합격하지 못했다:\n{verdict}")
 
         pu = Image.open(tmp / "pu-hi.png").convert("RGB")
-        k = pu.width * SCALE_PU / view_box(pu_svg)[2]
+        ox, oy, ow = view_box(pu_svg)
+        k = pu.width * SCALE_PU / ow
         pu = pu.resize((round(pu.width * SCALE_PU), round(pu.height * SCALE_PU)), Image.LANCZOS)
         d = ImageDraw.Draw(pu)
         for x, y in touching:
             r = 14 * k
-            d.ellipse([x * k - r, y * k - r, x * k + r, y * k + r], outline=RED, width=4)
+            d.ellipse([(x - ox) * k - r, (y - oy) * k - r, (x - ox) * k + r, (y - oy) * k + r], outline=RED, width=4)
         mm = Image.open(tmp / "mm.png").convert("RGB")
         ox, oy, ow = view_box(mm_svg)
         k = mm.width * SCALE_MM / ow
@@ -312,6 +318,16 @@ def main() -> None:
         ImageDraw.Draw(mm).ellipse([(left - ox) * k, (top - oy) * k, (right - ox) * k, (bottom - oy) * k], outline=RED, width=4)
         cy = Image.open(tmp / f"{NAME}.png").convert("RGB")
         cy = cy.resize((round(cy.width * SCALE_CY), round(cy.height * SCALE_CY)), Image.LANCZOS)
+
+    # 두 README는 본문과 그림 설명 글에 이 수들을 글로 적어 둔다. 수가 바뀌었으면 README와 어긋난 그림을 남기지 않게 그리기 전에 멈춘다
+    said = {"README.md": [f"{classes} classes and {relations} relations", f"same {classes}-class model",
+                          f"{len(touching)} of the {found} multiplicities"],
+            "README.ko.md": [f"클래스 {classes}개·관계 {relations}개", f"같은 클래스 {classes}개 모델",
+                             f"다중도 {found}개 가운데 {len(touching)}개"]}
+    stale = [f"{name}: {text}" for name, texts in said.items() for text in texts
+             if text not in (ROOT / name).read_text(encoding="utf-8")]
+    if stale:
+        raise SystemExit("README에 이 글이 없어 그림을 바꾸지 않았다 — 새로 센 수에 맞게 README를 고친 뒤 다시 돌린다:\n" + "\n".join(stale))
 
     v = versions
     NB = "\u00a0"  # 줄바꿈 없는 공백 — wrap이 도구 이름과 버전 사이에서 줄을 바꾸지 않게
@@ -336,15 +352,6 @@ def main() -> None:
         out = IMAGES / f"{NAME}{suffix}.png"
         compose(panels, footer, regular, bold).save(out)
         print(f"{out.relative_to(ROOT)}: PlantUML {len(touching)}/{found}, Mermaid 틈 {[round(g, 1) for g in gaps]}")
-    # 두 README는 본문과 그림 설명 글에 이 수들을 글로 적어 둔다. 다시 그려 수가 바뀌었으면 그 글도 고쳐야 한다
-    said = {"README.md": [f"{classes} classes and {relations} relations", f"same {classes}-class model",
-                          f"{len(touching)} of the {found} multiplicities"],
-            "README.ko.md": [f"클래스 {classes}개·관계 {relations}개", f"같은 클래스 {classes}개 모델",
-                             f"다중도 {found}개 가운데 {len(touching)}개"]}
-    stale = [f"{name}: {text}" for name, texts in said.items() for text in texts
-             if text not in (ROOT / name).read_text(encoding="utf-8")]
-    if stale:
-        raise SystemExit("그림은 그렸지만 README에 이 글이 없다 — 다시 그린 그림의 수에 맞게 README를 고친다:\n" + "\n".join(stale))
 
 
 if __name__ == "__main__":

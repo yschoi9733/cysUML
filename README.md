@@ -473,7 +473,8 @@ The pictures in the English and Korean READMEs live in `docs/images/` and are dr
 so run it after changing one. The before/after pictures at the top of both READMEs are drawn from their input files,
 `docs/images/first-try.cysuml.json` and the like: edit those, then run it. The comparison picture at the top is the
 exception: it needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
-`uv run python scripts/compare_images.py` (see the top of that script) from `docs/images/vs-auto-layout.*`.
+`uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli folder>` (see the top of that script) from
+`docs/images/vs-auto-layout.*`.
 
 Issues and pull requests are welcome, in English or Korean.
 [CONTRIBUTING.md](https://github.com/yschoi9733/cysUML/blob/main/CONTRIBUTING.md) says what to include when you report
