@@ -14,7 +14,8 @@
 두 README는 그림을 main의 절대 주소로 가리키고, 앞으로 낼 PyPI 판도 그 주소를 본다. 그림 파일 이름(불합격 그림 이름과 README.md
 예시의 file_name)을 바꾸거나 지우면 이미 낸 판의 그림이 깨지므로 바꾸지 않는다. 같은 까닭으로 0.2.1~0.4.0 판의 README가 맨 위에
 보이던 전후 그림 OLD(이름마다 .png와 .cysuml.json, 여덟 파일)도 지우지 않는다. 그 판의 글이 지금 그림을 설명하므로 다시 그리지도
-않는다. bench/run_bench.py도 fixed.cysuml.json을 문제로 읽는다.
+않는다. bench/run_bench.py도 fixed.cysuml.json을 문제로 읽는데, 자리를 지우고 읽으므로 검사 합격은 필요 없다. cysUML이 그
+파일을 읽을 수 있는지는 tests/test_bench.py가 본다.
 """
 import json
 import re
