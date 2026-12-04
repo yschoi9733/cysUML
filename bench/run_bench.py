@@ -42,8 +42,9 @@ FIELDS = ["model", "effort", "problem", "run", "tool", "passed", "first_pass_dra
           "cost_usd", "duration_s", "wall_s", "turns", "subtype", "is_error", "exit", "timed_out",
           "input_tokens", "cache_read_tokens", "cache_write_tokens", "output_tokens"]
 
-# 같은 그림의 한국어판·고친 판은 하나로 친다(fixed가 first-try의 합격판 — 둘 다 0.4.0까지 README 맨 위에 있던 전후 그림이라
-# 지금 README에는 없고 docs/images/에만 남았다). 교류도(checkout)는 도구가 배치하니 뺀다.
+# readme 묶음은 측정 당시 두 README에 있던 그림이다. 같은 그림의 한국어판·고친 판은 하나로 친다(fixed가 first-try의
+# 합격판 — 둘 다 0.4.0까지 README 맨 위에 있던 전후 그림이라 지금 README에는 없고 docs/images/에만 남았다).
+# 교류도(checkout)는 도구가 배치하니 뺀다.
 PROBLEMS = {
     "order": "order",
     "classes": "fixed",
@@ -56,7 +57,7 @@ PROBLEMS = {
     "order-flow": "order-flow",
 }
 
-# 자리 없이 쓴 문제 묶음(README 예시만으로는 모델 차이가 안 보여서 더함). problems_<묶음>.json을 --problems <묶음>으로 고른다.
+# 자리 없이 쓴 문제 묶음(readme 묶음만으로는 모델 차이가 안 보여서 더함). problems_<묶음>.json을 --problems <묶음>으로 고른다.
 SETS = {"readme": list(PROBLEMS)}
 WRITTEN: dict = {}
 for _f in sorted(Path(__file__).parent.glob("problems_*.json")):
