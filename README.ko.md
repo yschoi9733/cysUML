@@ -18,20 +18,6 @@ cysUML은 그대로 그리고 그림을 검사한다. 어시스턴트가 자리�
 
 ![같은 클래스 10개 모델을 세 도구로 그린 그림: PlantUML은 다중도 10개 가운데 8개가 화살촉이나 선에 닿고, Mermaid는 다중도 글자는 선에 닿지 않지만 상속 삼각형이 Payment에서 떨어져 있고, cysUML은 어시스턴트가 한 번에 놓아 검사에 합격했다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout-ko.png)
 
-예를 들어 이어지는 그림처럼 어시스턴트가 처음에 상품을 주문항목 바로 아래, 고객과 결제를 잇는 선 위에 두면, 그 선이 상품 상자
-밑으로 지나가 가려진다. 그러면 그림이 모델에 없는 것을 말한다 — 상품은 고객·결제와 관계가 없는데, `낸다`가 고객과 상품
-사이의 관계처럼 보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다. 검사는 바로 이 한 건으로 불합격시키고 이렇게 알려
-준다. 검사 결과는 영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
-
-> A line passes through a box: line 고객->결제 (relations[3]), box 상품 (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
-
-![첫 배치는 검사에 불합격한다: 고객에서 결제로 가는 선이 상품 상자 밑에 가려져, 낸다가 고객과 상품 사이의 관계처럼 보이고 상품에서 결제로 가는 선이 따로 있는 것처럼 보인다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/first-try-ko.png)
-
-어시스턴트가 알려 준 대로 상품을 주문항목 오른쪽으로 옮기고, 빈자리만큼 결제와 카드결제를 왼쪽으로 당겨 다시 그리자 검사를
-통과했다.
-
-![고친 배치는 검사를 통과한다: 상품이 주문항목 오른쪽에 있고 고객에서 결제로 가는 선이 가려지지 않는다](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/fixed-ko.png)
-
 ## 설치
 
 [uv](https://docs.astral.sh/uv/)가 있어야 한다. 아래 한 줄이 [PyPI](https://pypi.org/project/cysuml/)에서 cysUML을 받아
@@ -53,7 +39,7 @@ uvx cysuml
 ## 사용법
 
 어시스턴트에게 "cysUML로 주문 도메인 클래스도를 그려 줘"나 "결제 흐름을 cysUML 교류도로 그려 줘"처럼 부탁한다. 배치 요령은
-서버가 어시스턴트에게 알려 준다.
+서버가 어시스턴트에게 알려 준다. 검사 결과는 영어로 오고, 어시스턴트가 대화하는 언어로 풀어 전한다.
 
 - **클래스도**는 `draw_class_diagram`으로 그린다. 어시스턴트가 상자의 왼쪽 위 자리와, 필요하면 관계선의 꺾는 점을 준다. 결과로
   검사 결과, 상자마다 그린 자리와 크기, 저장한 그림·입력 파일 경로, 그림을 돌려준다. 상자끼리 겹치거나, 선이 상자·글자·다른 선의 화살촉을
@@ -145,9 +131,12 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 | Claude Fable 5.2 | 60번 중 52번 | 1.1\~1.2번 | $0.14\~2.41 |
 
 범위의 왼쪽은 요소 2\~8개 문제, 오른쪽은 요소 31\~36개 문제에서 잰 평균이다. 평균 그림 수는 합격한 실행만 센다. effort high에서
-모델마다 영어·한국어 README의 그림으로 만든 문제 9개(맨 위 전후 그림 넷은 영어판·한국어판을 합쳐 하나로 치고, 교류도는 빼고)는 1번,
-요소가 더 많은 문제 17개는 3번씩 돌려 60번이고, Haiku는 요소가 가장 많은 문제 셋을 2번씩 더 돌려 66번이다. effort low·medium
-실행까지 합치면 609번이다. 모델·effort마다 대개 3번씩 돌렸으니 작은 차이는 우연일 수 있다.
+모델마다 문제 9개는 1번, 요소가 더 많은 문제 17개는 3번씩 돌려 60번이고, Haiku는 요소가 가장 많은 문제 셋을 2번씩 더 돌려
+66번이다. 문제 9개는 측정 당시 README에 있던 그림으로 만들었다. 영어 안내 Use 절의 예시 가운데 교류도를 뺀 8개와 전후
+그림 1개다. 전후 그림은 영어 안내와 한국어 절 첫머리에 둘씩 모두 넷이었고(0.2.1 판
+[README](https://github.com/yschoi9733/cysUML/blob/v0.2.1/README.md)에서 볼 수 있다), 넷 모두 같은 모델을 그려 고친 배치
+하나로 쳤다.
+effort low·medium 실행까지 합치면 609번이다. 모델·effort마다 대개 3번씩 돌렸으니 작은 차이는 우연일 수 있다.
 
 - 비용을 아끼려면 Haiku 5.5를 effort high로 쓴다. 66번 중 63번 합격했지만(놓친 셋은 모두 그림을 바꿨다) 가장 여러 번 고쳐
   그렸다. effort를 낮춰도 비용은 거의 같았고 4번 불합격했다.
@@ -169,10 +158,9 @@ Claude 모델 넷에 자리를 지운 문제 26개(그림 7종, 요소 2\~36개)
 `claude mcp add cysuml-dev -- uv run --directory /path/to/cysUML cysuml`. 아직 배포하지 않은 `main`의 최신 코드를 써 보려면
 `uvx --from git+https://github.com/yschoi9733/cysUML cysuml`로 띄운다.
 
-영어·한국어 README의 그림은 `docs/images/`에 있고 `uv run python scripts/readme_images.py`로 그린다. 영어 안내
-[Use](README.md#use) 절의 예시 그림은 그 절의 JSON 예시로 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README 맨 위의 전후 그림은
-`docs/images/first-try.cysuml.json` 같은 입력 파일로 그리므로, 그 파일을 고친 뒤 돌린다. 맨 위 비교 그림만은 PlantUML(Java·
-Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
+영어·한국어 README의 그림은 `docs/images/`에 있다. 영어 안내 [Use](README.md#use) 절의 예시 그림은 그 절의 JSON
+예시로 `uv run python scripts/readme_images.py`가 그리므로, 예시를 고쳤으면 다시 돌린다. 두 README 맨 위의 비교 그림은
+PlantUML(Java·Graphviz)과 mermaid-cli가 있어야 그릴 수 있어, `docs/images/vs-auto-layout.*`로
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli 폴더>`를 따로 돌려 그린다(쓰는 법은 그 스크립트 머리말).
 
 이슈와 PR은 한국어로 써도 된다. 그림 문제를 알릴 때 함께 올릴 것과 PR 제목을 쓰는 법은

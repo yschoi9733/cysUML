@@ -25,21 +25,6 @@ got no layout hints, and the counts and marks hold for this one model;
 
 ![The same 10-class model drawn three ways: PlantUML, where 8 of the 10 multiplicities touch an arrowhead or a line; Mermaid, whose multiplicities stay clear but whose inheritance triangles stop short of Payment; and cysUML, placed by the assistant in one draw and passing the check](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/vs-auto-layout.png)
 
-For example, in the pictures that follow, the assistant first put Product right under OrderLine, on the line from
-Customer to Payment. The line then passes under the Product box, which hides it, and the picture says something the
-model doesn't: Product is not related to Customer or Payment, yet it looks as if `pays` joined Customer to Product,
-and as if Product had its own line to Payment. The check fails on exactly this and tells the assistant to move that
-box or change the line's bend points:
-
-> A line passes through a box: line Customer->Payment (relations[3]), box Product (190, 240, 130×93). Move that box, or fix the bend points (via) so the line goes around it.
-
-![First try, which fails the check: the line from Customer to Payment is hidden under the Product box, so pays looks like a relation between Customer and Product, and Product seems to have its own line to Payment](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/first-try.png)
-
-The assistant moved Product to the right of OrderLine, pulled Payment and CardPayment left into the room it left,
-drew again, and the check passed:
-
-![Fixed layout, which passes the check: Product sits to the right of OrderLine, and the line from Customer to Payment runs clear](https://raw.githubusercontent.com/yschoi9733/cysUML/main/docs/images/fixed.png)
-
 ## Install
 
 You need [uv](https://docs.astral.sh/uv/). This one line downloads cysUML from [PyPI](https://pypi.org/project/cysuml/)
@@ -430,10 +415,13 @@ effort:
 | Claude Fable 5.2 | 52 of 60 runs | 1.1–1.2 | $0.14–2.41 |
 
 The left end of each range is for diagrams of 2–8 elements, the right end for 31–36 elements. Average draws count only
-the runs that passed. At high effort, each model ran the 9 diagrams in the English and Korean READMEs once (the four
-before-and-after pictures, two in each, count as one diagram, and the sequence diagram is left out) and 17 larger ones
-three times (60 runs); Haiku ran each of the three largest twice more (66). With the low- and medium-effort runs, that
-makes 609. Most diagrams ran three times per model and effort, so small differences may be chance.
+the runs that passed. At high effort, each model ran 9 diagrams once and 17 larger ones three times (60 runs); Haiku
+ran each of the three largest twice more (66). The 9 were the diagrams in the README at the time: the 8 examples under
+Use other than the sequence diagram, and one before-and-after picture. There were four before-and-after pictures, two
+at the start of the English guide and two at the start of the Korean section, but all four draw the same model, so
+they counted as one, the fixed layout; the [0.2.1 README](https://github.com/yschoi9733/cysUML/blob/v0.2.1/README.md)
+still shows all four. With the low- and medium-effort runs, that makes 609. Most diagrams ran three times per model
+and effort, so small differences may be chance.
 
 - To keep costs low, use Haiku 5.5 at high effort. It passed 63 of 66 runs (the 3 misses changed the diagram) but
   redrew the most; lower effort cost about the same and failed 4 runs.
@@ -468,11 +456,9 @@ claude mcp add cysuml-dev -- uv run --directory /path/to/cysUML cysuml
 
 To try the latest `main` before it is released, use `uvx --from git+https://github.com/yschoi9733/cysUML cysuml`.
 
-The pictures in the English and Korean READMEs live in `docs/images/` and are drawn with
-`uv run python scripts/readme_images.py`. The example pictures under [Use](#use) are drawn from the JSON examples above,
-so run it after changing one. The before/after pictures at the top of both READMEs are drawn from their input files,
-`docs/images/first-try.cysuml.json` and the like: edit those, then run it. The comparison picture at the top is the
-exception: it needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
+The pictures in the English and Korean READMEs live in `docs/images/`. The example pictures under [Use](#use) are drawn
+from the JSON examples above with `uv run python scripts/readme_images.py`, so run it after changing one. The comparison
+picture at the top of both READMEs needs PlantUML (Java and Graphviz) and mermaid-cli, so it is drawn separately with
 `uv run python scripts/compare_images.py <plantuml.jar> <mermaid-cli folder>` (see the top of that script) from
 `docs/images/vs-auto-layout.*`.
 

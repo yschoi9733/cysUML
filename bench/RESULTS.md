@@ -18,7 +18,7 @@ effort는 Claude Code `--effort`로 주는 값으로, 모델이 얼마나 깊게
 
 | 묶음 | 문제 | 문제 수 | 요소 수 | 내용 |
 |---|---|---|---|---|
-| readme | `docs/images/`의 입력 파일 | 9 | 2\~8 | README 맨 위 고친 배치 그림과 Use 절 예시 8개(교류도 빼고). `run_bench.py`가 돌릴 때 자리를 지운다 |
+| readme | `docs/images/`의 입력 파일 | 9 | 2\~8 | 잴 때 README 맨 위에 있던 고친 배치 그림(`fixed`)과 Use 절 예시 8개(교류도 빼고). `run_bench.py`가 돌릴 때 자리를 지운다 |
 | hard | `problems_hard.json` | 8 | 11\~14 | 상속과 실체화 섞기, 패키지·노드·상태 중첩, 되돌아가는 흐름, 소켓 |
 | xl | `problems_xl.json` | 6 | 14\~23 | 클래스 22개·관계 26개, 패키지 3단 중첩 등 |
 | xxl | `problems_xxl.json` | 3 | 31\~36 | 클래스 36개·관계 44개, 액티비티 노드 31개, 패키지 4단 중첩 |
