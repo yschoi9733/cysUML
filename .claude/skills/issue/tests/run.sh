@@ -2116,10 +2116,12 @@ if [ -n "$PR_AT" ] && [ -n "$BODY_AT" ] && [ "$PR_AT" -lt "$BODY_AT" ]; then ok;
 # 리뷰하고, 라운드마다가 아니라 게이트가 닫힌 뒤에 push 한다. 옛 순서(반영 커밋을 먼저 push 하고 PR 번호를 겨냥해 리뷰, 게이트 뒤 P3 는
 # 리뷰 없이 push)가 돌아오면 리뷰 전의 코드가 PR 에 실린다. 파일 목록은 로컬 `--no-renames --name-only` 로 받는다 —
 # 옛 `git diff --stat`(긴 경로를 `.../` 로 줄임)·`gh pr diff`(push 전 반영 커밋이 없음) 대조가 돌아오면 목록이 어긋난다.
-for want in '**PR 에는 리뷰를 마친 코드만 올린다**' 'push 하는 코드는 마지막 라운드가 본 코드와 같아야 한다' '반영 커밋을 **push 하지 않은 채**' '**`/code-review high origin/main...HEAD`** 로 로컬 변경을 리뷰하고' '첫 라운드 전에 `git fetch origin "refs/heads/main"` 으로' '**상한·안전장치로 멈추면** push 하지 않고' '**ff 로 붙이거나 합친 뒤 더 도는 라운드는 4단계 루프 그대로다**' '게이트 뒤 P3 를 반영하면 한 라운드' '상한에 닿은 라운드에서 게이트가' '`git -c core.quotePath=false diff --no-renames --name-only origin/main...HEAD`'; do
+# 리뷰 없이 실리는 코드(사람이 그렇게 답했거나 상한에서 ff 로 붙였다)도 기본 게이트는 거친다 — 갈래마다 적으면 한
+# 갈래가 빠지기 쉬워(셀프 리뷰에서 세 번 나왔다) 4단계에 한 번 둔다. 옛 순서는 references 에 다시 들어와도 잡는다.
+for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없이 PR 에 실리는 코드도 기본 게이트(3단계)는 거친다**' 'push 하는 코드는 마지막 라운드가 본 코드와 같아야 한다' '반영 커밋을 **push 하지 않은 채**' '**`/code-review high origin/main...HEAD`** 로 로컬 변경을 리뷰하고' '첫 라운드 전에 `git fetch origin "refs/heads/main"` 으로' '**상한·안전장치로 멈추면** push 하지 않고' '**ff 로 붙이거나 합친 뒤 더 도는 라운드는 4단계 루프 그대로다**' '게이트 뒤 P3 를 반영하면 한 라운드' '상한에 닿은 라운드에서 게이트가' '`git -c core.quotePath=false diff --no-renames --name-only origin/main...HEAD`'; do
   if LC_ALL=C grep -Fq -- "$want" "$SKILL_DIR/SKILL.md"; then ok; else bad "문서: 리뷰를 마친 코드만 push 한다" "$want"; fi
 done
-OUT=$(LC_ALL=C grep -nE '반영 커밋을 \*\*push한 뒤\*\*|name-only` 로 받은 목록과 한다는 것뿐이다|push 하지 않음\(<커밋>\)|돌리지 않아도 되고, 대신 이렇게 보이게 한다|라운드마다 push 하므로|그 확인이 잡으려던 기준선 어긋남이 생기지 않는다|gh pr diff [^ ]+ --name-only|diff [^`]*--stat[^`]*origin/main' "$SKILL_DIR/SKILL.md")
+OUT=$(LC_ALL=C grep -nE '반영 커밋을 \*\*push한 뒤\*\*|name-only` 로 받은 목록과 한다는 것뿐이다|push 하지 않음\(<커밋>\)|돌리지 않아도 되고, 대신 이렇게 보이게 한다|라운드마다 push 하므로|그 확인이 잡으려던 기준선 어긋남이 생기지 않는다|gh pr diff [^ ]+ --name-only|diff [^`]*--stat[^`]*origin/main' "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md)
 if [ -z "$OUT" ]; then ok; else bad "문서: 리뷰 전에 push 하던 옛 순서가 남지 않았다" "$OUT"; fi
 
 # 셈 기록 — 셈은 이슈 워크트리의 scratchpad/ 파일 한 줄에 두고 round-count.sh 로 읽는다. 쓰는 명령은 문서에
