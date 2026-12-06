@@ -2122,7 +2122,7 @@ if [ -n "$PR_AT" ] && [ -n "$BODY_AT" ] && [ "$PR_AT" -lt "$BODY_AT" ]; then ok;
 # 두 검사 모두 줄을 이어 붙인 글에서 찾는다 — 줄 단위면 문단을 다시 감싸기만 해도 문구 검사가 깨지고, 옛 문장이 다른
 # 자리에서 줄이 나뉘어 돌아오면 놓친다.
 SKILL_JOINED=$(LC_ALL=C tr '\n' ' ' < "$SKILL_DIR/SKILL.md" | LC_ALL=C tr -s ' ')
-for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없이 PR 에 실리는 코드도 기본 게이트(3단계)는 거친다**' 'push 하는 코드는 마지막 라운드가 본 코드와 같아야 한다' '반영 커밋을 **push 하지 않은 채**' '**`/code-review high origin/main...HEAD`** 로 로컬 변경을 리뷰하고' '첫 라운드 전에 `git fetch origin "refs/heads/main"` 으로' '**상한·안전장치로 멈추면** push 하지 않고' '**ff 로 붙이거나 합친 뒤 더 도는 라운드는 4단계 루프 그대로다**' '게이트 뒤 P3 를 반영하면 한 라운드' '상한에 닿은 라운드에서 게이트가' '`git -c core.quotePath=false diff --no-renames --name-only origin/main...HEAD`'; do
+for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없이 PR 에 실리는 코드도 기본 게이트(3단계)는 거친다**' 'push 하는 코드는 마지막 라운드가 본 코드와 같아야 한다' '반영 커밋을 **push 하지 않은 채**' '**`/code-review high origin/main...HEAD`** 로 로컬 변경을 리뷰하고' '첫 라운드 전에 `git fetch origin "refs/heads/main"` 으로' '**상한·안전장치로 멈추면** push 하지 않고' '**ff 로 붙이거나 합친 뒤 더 도는 라운드는 4단계 루프 그대로다**' '게이트 뒤 P3 를 반영하면 한 라운드' '게이트를 닫은 라운드 뒤에 P3 를 반영했으면 push 하기 전에 리뷰를 한 라운드 더 돈다' '상한에 닿은 라운드에서 게이트가' '`git -c core.quotePath=false diff --no-renames --name-only origin/main...HEAD`'; do
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 리뷰를 마친 코드만 push 한다" "$want"; fi
 done
 OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
