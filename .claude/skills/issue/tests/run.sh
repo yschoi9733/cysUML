@@ -2126,7 +2126,7 @@ for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없�
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 리뷰를 마친 코드만 push 한다" "$want"; fi
 done
 OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
-  LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '반영 커밋을 \*\*push한 뒤\*\*|name-only` 로 받은 목록과 한다는 것뿐이다|push 하지 않음\(<커밋>\)|돌리지 않아도 되고, 대신 이렇게 보이게 한다|라운드마다 push 하므로|그 확인이 잡으려던 기준선 어긋남이 생기지 않는다|gh pr diff [^ ]+ --name-only|diff [^`.]*--stat[^`.]*origin/main|PR을 직접 겨냥한다|push 전에 돌리면 낡은 코드를 리뷰한다' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
+  LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '반영 커밋을 \*\*push한 뒤\*\*|name-only` 로 받은 목록과 한다는 것뿐이다|push 하지 않음\(<커밋>\)|돌리지 않아도 되고, 대신 이렇게 보이게 한다|라운드마다 push 하므로|그 확인이 잡으려던 기준선 어긋남이 생기지 않는다|gh pr diff[^`.]*--name-only|diff [^`.]*--stat[^`.]*origin/main|diff [^`.]*origin/main[^` ]* --stat|PR을 직접 겨냥한다|push 전에 돌리면 낡은 코드를 리뷰한다' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
 done)
 if [ -z "$OUT" ]; then ok; else bad "문서: 리뷰 전에 push 하던 옛 순서가 남지 않았다" "$OUT"; fi
 
