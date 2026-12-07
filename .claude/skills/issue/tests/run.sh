@@ -2124,7 +2124,9 @@ if [ -n "$PR_AT" ] && [ -n "$BODY_AT" ] && [ "$PR_AT" -lt "$BODY_AT" ]; then ok;
 # 두 검사 모두 줄을 이어 붙인 글에서 찾는다 — 줄 단위면 문단을 다시 감싸기만 해도 문구 검사가 깨지고, 옛 문장이 다른
 # 자리에서 줄이 나뉘어 돌아오면 놓친다. 옛 명령 꼴은 백틱이나 문장 끝(마침표 뒤 공백)을 넘지 않게 찾는다 — 이어 붙인
 # 글이라 경계가 없으면 여러 문장에 걸쳐 잡고, 마침표마다 끊으면 `.claude`·URL 같은 인자가 든 꼴을 놓친다. 줄임표(`...`)는
-# 문장 끝으로 보지 않는다 — `--stat ... origin/main` 처럼 인자를 줄여 적은 꼴도 잡는다.
+# 문장 끝으로 보지 않는다 — `--stat ... origin/main` 처럼 인자를 줄여 적은 꼴도 잡는다. 마침표 바로 뒤에 괄호·별표가
+# 붙은 끝(`.)`·`.**`)도 문장 끝으로 보지 않아 다음 문장까지 잡을 수 있다 — 넘치게 잡으면 이 검사가 실패해 드러나고
+# 조용히 지나가지 않으니 받아들인 한계다.
 SKILL_JOINED=$(LC_ALL=C tr '\n' ' ' < "$SKILL_DIR/SKILL.md" | LC_ALL=C tr -s ' ')
 for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없이 PR 에 실리는 코드도 기본 게이트(3단계)는 거친다**' '붙이거나 합친 원격 커밋이 있으면 `git fetch origin "refs/heads/main"` 으로 `origin/main` 을 새로 받은 뒤' '그 fetch 나 게이트가 실패하면 push 도, PR 생성·갱신과 본문 갱신도 하지 않고 멈추고 보고한다' 'push 하는 코드는 마지막 라운드가 본 코드와 같아야 한다' '반영 커밋을 **push 하지 않은 채**' '**`/code-review high origin/main...HEAD`** 로 로컬 변경을 리뷰하고' '첫 라운드 전에 `git fetch origin "refs/heads/main"` 으로' '**상한·안전장치로 멈추면** push 하지 않고' '**ff 로 붙이거나 합친 뒤 더 도는 라운드는 4단계 루프 그대로다**' '게이트 뒤 P3 를 반영하면 한 라운드' '게이트를 닫은 라운드 뒤에 P3 를 반영했으면 push 하기 전에 리뷰를 한 라운드 더 돈다' '상한에 닿은 라운드에서 게이트가' '`git -c core.quotePath=false diff --no-renames --name-only origin/main...HEAD`'; do
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 리뷰를 마친 코드만 push 한다" "$want"; fi
