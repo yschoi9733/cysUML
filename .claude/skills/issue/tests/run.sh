@@ -2112,6 +2112,24 @@ PR_AT=$(LC_ALL=C grep -n '이 브랜치의 PR이 이미 있는지 본다' "$SKIL
 BODY_AT=$(LC_ALL=C grep -n '^- \*\*본문 파일은 ' "$SKILL_DIR/SKILL.md" | head -n 1 | cut -d: -f1)
 if [ -n "$PR_AT" ] && [ -n "$BODY_AT" ] && [ "$PR_AT" -lt "$BODY_AT" ]; then ok; else bad "문서: 5단계는 PR 이 있는지 본 뒤에 본문 파일을 만든다" "PR 확인 ${PR_AT}줄, 본문 파일 ${BODY_AT}줄"; fi
 
+# PR 에는 리뷰를 마친 코드만 올린다 — 게이트 뒤 반영한 P3 는 push 전에 한 라운드 더 보고, 6단계 재리뷰는 로컬 변경을
+# 리뷰하고, 라운드마다가 아니라 게이트가 닫힌 뒤에 push 한다. 옛 순서(반영 커밋을 먼저 push 하고 PR 번호를 겨냥해 리뷰, 게이트 뒤 P3 는
+# 리뷰 없이 push)가 돌아오면 리뷰 전의 코드가 PR 에 실린다. 파일 목록은 로컬 `--no-renames --name-only` 로 받는다 —
+# 옛 `git diff --stat`(긴 경로를 `.../` 로 줄임)·`gh pr diff`(push 전 반영 커밋이 없음) 대조가 돌아오면 목록이 어긋난다.
+# 리뷰 없이 실리는 코드(사람이 그렇게 답했거나 상한에서 ff 로 붙였다)도 기본 게이트는 거친다 — 갈래마다 적은 문장은 한
+# 갈래가 빠지기 쉬워(셀프 리뷰에서 세 번 나왔다) 4단계에 중심 규칙을 하나 두고 갈래들이 그것을 가리킨다. 여기서는 그 중심
+# 규칙만 본다 — 갈래 쪽 문장이 어긋나는 것은 이 검사로 못 잡는다. 옛 순서는 references 에 다시 들어와도 잡는다.
+# 두 검사 모두 줄을 이어 붙인 글에서 찾는다 — 줄 단위면 문단을 다시 감싸기만 해도 문구 검사가 깨지고, 옛 문장이 다른
+# 자리에서 줄이 나뉘어 돌아오면 놓친다.
+SKILL_JOINED=$(LC_ALL=C tr '\n' ' ' < "$SKILL_DIR/SKILL.md" | LC_ALL=C tr -s ' ')
+for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없이 PR 에 실리는 코드도 기본 게이트(3단계)는 거친다**' 'push 하는 코드는 마지막 라운드가 본 코드와 같아야 한다' '반영 커밋을 **push 하지 않은 채**' '**`/code-review high origin/main...HEAD`** 로 로컬 변경을 리뷰하고' '첫 라운드 전에 `git fetch origin "refs/heads/main"` 으로' '**상한·안전장치로 멈추면** push 하지 않고' '**ff 로 붙이거나 합친 뒤 더 도는 라운드는 4단계 루프 그대로다**' '게이트 뒤 P3 를 반영하면 한 라운드' '게이트를 닫은 라운드 뒤에 P3 를 반영했으면 push 하기 전에 리뷰를 한 라운드 더 돈다' '상한에 닿은 라운드에서 게이트가' '`git -c core.quotePath=false diff --no-renames --name-only origin/main...HEAD`'; do
+  if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 리뷰를 마친 코드만 push 한다" "$want"; fi
+done
+OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
+  LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '반영 커밋을 \*\*push한 뒤\*\*|name-only` 로 받은 목록과 한다는 것뿐이다|push 하지 않음\(<커밋>\)|돌리지 않아도 되고, 대신 이렇게 보이게 한다|라운드마다 push 하므로|그 확인이 잡으려던 기준선 어긋남이 생기지 않는다|gh pr diff[^`.]*--name-only|diff [^`.]*--stat[^`.]*origin/main|diff [^`.]*origin/main[^` ]* --stat|PR을 직접 겨냥한다|push 전에 돌리면 낡은 코드를 리뷰한다' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
+done)
+if [ -z "$OUT" ]; then ok; else bad "문서: 리뷰 전에 push 하던 옛 순서가 남지 않았다" "$OUT"; fi
+
 # 셈 기록 — 셈은 이슈 워크트리의 scratchpad/ 파일 한 줄에 두고 round-count.sh 로 읽는다. 쓰는 명령은 문서에
 # 있고(스크립트는 판정만 한다), 그 파일 이름은 스크립트가 읽는 이름·ignored-check.sh 가 지워도 되는 것으로 치는 이름과
 # 같아야 한다 — 하나만 바뀌면 셈을 못 잇거나 머지 정리가 매번 멈춘다. 쓰기는 git config 가 아니다 — 격리 세션의 명령
