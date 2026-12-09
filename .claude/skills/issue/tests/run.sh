@@ -2138,7 +2138,7 @@ if [ -n "$PR_AT" ] && [ -n "$BODY_AT" ] && [ "$PR_AT" -lt "$BODY_AT" ]; then ok;
 # 붙은 끝(`.)`·`.**`)도 문장 끝으로 보지 않아 다음 문장까지 잡을 수 있다 — 넘치게 잡으면 이 검사가 실패해 드러나고
 # 조용히 지나가지 않으니 받아들인 한계다.
 SKILL_JOINED=$(LC_ALL=C tr '\n' ' ' < "$SKILL_DIR/SKILL.md" | LC_ALL=C tr -s ' ')
-for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없이 PR 에 실리는 코드도 기본 게이트(3단계)는 거친다**' '**세션이 원격 커밋을 합치는 것은 물어서 합치라는 답을 받았을 때뿐이다**' '어느 쪽이든 `git fetch origin "refs/heads/main"` 으로 `origin/main` 을 새로 받는다' '고친 파일이 아니라 이 브랜치 범위(`origin/main...HEAD` 목록)의 파일에 해당하는 게이트를 돌린다' '**push 하지 않은 커밋이 있는 채 멈추거나 물으면 그 목록을 보고에 붙인다**' 'push 하는 코드는 마지막 라운드가 본 코드와 같아야 한다' '반영 커밋을 **push 하지 않은 채**' '**`/code-review high origin/main...HEAD`** 로 로컬 변경을 리뷰하고' '첫 라운드 전에 `git fetch origin "refs/heads/main"` 으로' '**상한·안전장치로 멈추면** push 하지 않고' '**붙이지도 합치지도 않고 멈춰서 묻는다**' '**4단계 루프를 처음부터 다시 돈다.**' '처음부터 다시 도는 루프는 이 재리뷰 루프이고' '게이트 뒤 P3 를 반영하면 한 라운드' '게이트를 닫은 라운드 뒤에 P3 를 반영했으면 push 하기 전에 리뷰를 한 라운드 더 돈다' '상한에 닿은 라운드에서 게이트가' '`git -c core.quotePath=false diff --no-renames --name-only origin/main...HEAD`'; do
+for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없이 PR 에 실리는 코드도 기본 게이트(3단계)는 거친다**' '**세션이 원격 커밋을 합치는 것은 물어서 합치라는 답을 받았을 때뿐이다**' '어느 쪽이든 `git fetch origin "refs/heads/main"` 으로 `origin/main` 을 새로 받는다' '고친 파일이 아니라 이 브랜치 범위(`origin/main...HEAD` 목록)의 파일에 해당하는 게이트를 돌린다' '**push 하지 않은 커밋이 있는 채 멈추거나 물으면 그 목록을 보고에 붙인다**' 'push 하는 코드는 마지막 라운드가 본 코드와 같아야 한다' '반영 커밋을 **push 하지 않은 채**' '**`/code-review high --max-findings default origin/main...HEAD`** 로 로컬 변경을 리뷰하고' '첫 라운드 전에 `git fetch origin "refs/heads/main"` 으로' '**상한·안전장치로 멈추면** push 하지 않고' '**붙이지도 합치지도 않고 멈춰서 묻는다**' '**4단계 루프를 처음부터 다시 돈다.**' '처음부터 다시 도는 루프는 이 재리뷰 루프이고' '게이트 뒤 P3 를 반영하면 한 라운드' '게이트를 닫은 라운드 뒤에 P3 를 반영했으면 push 하기 전에 리뷰를 한 라운드 더 돈다' '상한에 닿은 라운드에서 게이트가' '`git -c core.quotePath=false diff --no-renames --name-only origin/main...HEAD`'; do
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 리뷰를 마친 코드만 push 한다" "$want"; fi
 done
 # 읽을 파일이 없으면(references 가 옮겨져 glob 이 글자 그대로 남는 등) 검사가 소리 없이 꺼지지 않게 실패로 낸다.
@@ -2147,6 +2147,23 @@ OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
   LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '반영 커밋을 \*\*push한 뒤\*\*|name-only` 로 받은 목록과 한다는 것뿐이다|push 하지 않음\(<커밋>\)|돌리지 않아도 되고, 대신 이렇게 보이게 한다|라운드마다 push 하므로|그 확인이 잡으려던 기준선 어긋남이 생기지 않는다|gh pr diff([^`.]|\.\.\.|\.[^ `])*--name-only|diff ([^`.]|\.\.\.|\.[^ `])*--stat([^`.]|\.\.\.|\.[^ `])*origin/main|diff ([^`.]|\.\.\.|\.[^ `])*origin/main([^`.]|\.\.\.|\.[^ `])*--stat|PR ?을 직접 겨냥한다|push 전에 돌리면 낡은 코드를 리뷰한다' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
 done)
 if [ -z "$OUT" ]; then ok; else bad "문서: 리뷰 전에 push 하던 옛 순서가 남지 않았다" "$OUT"; fi
+# 셀프 리뷰 명령은 건수 상한까지 준 꼴로만 적는다 — 4단계나 6단계 한쪽에서만 `--max-findings default` 가 빠지면 앞서 준
+# 건수 상한이 그 단계의 라운드에 끼어든다. 1단계가 PR 번호와 닫힌 이슈를 거르는 칸(`state`·`url`)과 두 갈래도 문구로
+# 본다 — 명령에서 칸만 빠지면 받지도 않은 값으로 가리라고 적힌 채 남는다. 위 검사처럼 줄을 이어 붙인 글에서 찾는다.
+# 닫힌 이슈로 진행한 사실과 건수 상한을 기본으로 되돌린 사실을 보고에 적는다는 문장, 이슈를 읽을 때마다 확인한다는
+# 문장도 함께 본다 — 보고 목록에서 빠지면 그 사실은 어디에도 남지 않는다.
+# 둘째 검사는 SKILL.md 와 references 에서 `/code-review` 뒤에 백틱을 넘지 않고 `...HEAD` 가 오는 명령을 뽑아, 그 꼴과
+# 글자가 다른 것(레벨이나 플래그가 없거나 `default` 가 아닌 값, 다른 기준의 범위)을 실패로 낸다. `...HEAD` 뒤에
+# 다음 백틱 전까지 붙은 글자(`HEAD~1`, 뒤에 덧붙인 플래그)도 함께 뽑아 견주고, 끝 공백은 뗀다. 코드 블록에 적은
+# 명령도 잡는다. 범위를 `...HEAD` 꼴로 적지 않은 명령은 못 잡는다.
+for want in '**매 라운드 `/code-review high --max-findings default origin/main...HEAD` 로 돌린다**' 'gh issue view <번호> --json title,body,labels,milestone,comments,state,url' '`url` 에 `/pull/` 이 들어 있으면 PR 번호다' '그 번호가 맞다는 답이어도 진행하지 않는다' '그 밖에 `state` 가 `OPEN` 이 아니면 닫힌 이슈다' '이 확인은 이 단계에서 이슈를 읽을 때마다 한다' '1단계에서 맞다는 답을 받아 진행한 닫힌 이슈' '리뷰를 돌린 실행은 건수 상한을 기본으로 되돌렸다고' '기본으로 되돌린 `/code-review` 건수 상한' '멈춘 보고에도 건수 상한을 기본으로 되돌렸다고 적는다'; do
+  if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 열린 이슈 확인과 리뷰 건수 상한" "$want"; fi
+done
+OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
+  [ -f "$f" ] || { printf '%s: 읽을 파일이 없다\n' "$f"; continue; }
+  LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '/code-review[^`]*\.\.\.HEAD[^`]*' | LC_ALL=C sed 's/ *$//' | LC_ALL=C grep -vxF -- '/code-review high --max-findings default origin/main...HEAD' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
+done)
+if [ -z "$OUT" ]; then ok; else bad "문서: 범위를 준 셀프 리뷰 명령은 건수 상한을 기본으로 준 꼴뿐이다" "$OUT"; fi
 # push 가 거부되면 세션이 스스로 원격 커밋을 붙이거나 합쳐 이어 가던 옛 갈래와, 그렇게 붙인 커밋에만 걸던 규칙(브랜치
 # 범위 게이트, 실패하면 고치지 않고 멈춤, "안 거쳤다" 기록, 상한에서 기록으로 갈음)이 돌아오지 않았는지 본다. 그 문장들은
 # 고칠 때마다 셀프 리뷰가 새 빈틈을 찾아(스킬 이슈 네 건이 모두 여기서 나왔다) 덜어 냈다. 다른 사본에서 문단째 옮겨 오면
