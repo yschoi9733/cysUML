@@ -2147,6 +2147,17 @@ OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
   LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '반영 커밋을 \*\*push한 뒤\*\*|name-only` 로 받은 목록과 한다는 것뿐이다|push 하지 않음\(<커밋>\)|돌리지 않아도 되고, 대신 이렇게 보이게 한다|라운드마다 push 하므로|그 확인이 잡으려던 기준선 어긋남이 생기지 않는다|gh pr diff([^`.]|\.\.\.|\.[^ `])*--name-only|diff ([^`.]|\.\.\.|\.[^ `])*--stat([^`.]|\.\.\.|\.[^ `])*origin/main|diff ([^`.]|\.\.\.|\.[^ `])*origin/main([^`.]|\.\.\.|\.[^ `])*--stat|PR ?을 직접 겨냥한다|push 전에 돌리면 낡은 코드를 리뷰한다' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
 done)
 if [ -z "$OUT" ]; then ok; else bad "문서: 리뷰 전에 push 하던 옛 순서가 남지 않았다" "$OUT"; fi
+# 셀프 리뷰 명령은 건수 상한까지 준 꼴로만 적는다 — 4단계나 6단계 한쪽에서만 `--max-findings default` 가 빠지면 앞서 준
+# 건수 상한이 그 단계의 라운드에 끼어든다. 1단계가 PR 번호와 닫힌 이슈를 거르는 칸(`state`·`url`)과 두 갈래도 문구로
+# 본다 — 명령에서 칸만 빠지면 받지도 않은 값으로 가리라고 적힌 채 남는다. 위 검사처럼 줄을 이어 붙인 글에서 찾는다.
+for want in '**매 라운드 `/code-review high --max-findings default origin/main...HEAD` 로 돌린다**' 'gh issue view <번호> --json title,body,labels,milestone,comments,state,url' '`url` 에 `/pull/` 이 들어 있으면 PR 번호다' '`state` 가 `OPEN` 이 아니면 닫힌 이슈다'; do
+  if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 열린 이슈 확인과 리뷰 건수 상한" "$want"; fi
+done
+OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
+  [ -f "$f" ] || { printf '%s: 읽을 파일이 없다\n' "$f"; continue; }
+  LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE 'code-review high origin/main' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
+done)
+if [ -z "$OUT" ]; then ok; else bad "문서: 건수 상한 없는 셀프 리뷰 명령이 남지 않았다" "$OUT"; fi
 # push 가 거부되면 세션이 스스로 원격 커밋을 붙이거나 합쳐 이어 가던 옛 갈래와, 그렇게 붙인 커밋에만 걸던 규칙(브랜치
 # 범위 게이트, 실패하면 고치지 않고 멈춤, "안 거쳤다" 기록, 상한에서 기록으로 갈음)이 돌아오지 않았는지 본다. 그 문장들은
 # 고칠 때마다 셀프 리뷰가 새 빈틈을 찾아(스킬 이슈 네 건이 모두 여기서 나왔다) 덜어 냈다. 다른 사본에서 문단째 옮겨 오면
