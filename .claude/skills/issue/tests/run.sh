@@ -2150,14 +2150,16 @@ if [ -z "$OUT" ]; then ok; else bad "문서: 리뷰 전에 push 하던 옛 순�
 # 셀프 리뷰 명령은 건수 상한까지 준 꼴로만 적는다 — 4단계나 6단계 한쪽에서만 `--max-findings default` 가 빠지면 앞서 준
 # 건수 상한이 그 단계의 라운드에 끼어든다. 1단계가 PR 번호와 닫힌 이슈를 거르는 칸(`state`·`url`)과 두 갈래도 문구로
 # 본다 — 명령에서 칸만 빠지면 받지도 않은 값으로 가리라고 적힌 채 남는다. 위 검사처럼 줄을 이어 붙인 글에서 찾는다.
-# 둘째 검사는 SKILL.md 와 references 에서 한 백틱 안에 `/code-review high` 와 `origin/main` 이 함께 든 명령을 모두 뽑아,
-# 그 꼴과 글자가 다른 것(플래그가 없거나 `default` 가 아닌 값)을 실패로 낸다.
-for want in '**매 라운드 `/code-review high --max-findings default origin/main...HEAD` 로 돌린다**' 'gh issue view <번호> --json title,body,labels,milestone,comments,state,url' '`url` 에 `/pull/` 이 들어 있으면 PR 번호다' '그 번호가 맞다는 답이어도 진행하지 않는다' '그 밖에 `state` 가 `OPEN` 이 아니면 닫힌 이슈다'; do
+# 닫힌 이슈로 진행한 사실과 건수 상한을 기본으로 되돌린 사실을 보고에 적는다는 문장, 이슈를 읽을 때마다 확인한다는
+# 문장도 함께 본다 — 보고 목록에서 빠지면 그 사실은 어디에도 남지 않는다.
+# 둘째 검사는 SKILL.md 와 references 에서 한 백틱 안에 `/code-review` 와 `origin/main` 이 함께 든 명령을 모두 뽑아,
+# 그 꼴과 글자가 다른 것(레벨이나 플래그가 없거나 `default` 가 아닌 값)을 실패로 낸다.
+for want in '**매 라운드 `/code-review high --max-findings default origin/main...HEAD` 로 돌린다**' 'gh issue view <번호> --json title,body,labels,milestone,comments,state,url' '`url` 에 `/pull/` 이 들어 있으면 PR 번호다' '그 번호가 맞다는 답이어도 진행하지 않는다' '그 밖에 `state` 가 `OPEN` 이 아니면 닫힌 이슈다' '이 확인은 이 단계에서 이슈를 읽을 때마다 한다' '1단계에서 맞다는 답을 받아 진행한 닫힌 이슈' '리뷰를 돌린 실행은 건수 상한을 기본으로 되돌렸다고' '기본으로 되돌린 `/code-review` 건수 상한' '멈춘 보고에도 건수 상한을 기본으로 되돌렸다고 적는다'; do
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 열린 이슈 확인과 리뷰 건수 상한" "$want"; fi
 done
 OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
   [ -f "$f" ] || { printf '%s: 읽을 파일이 없다\n' "$f"; continue; }
-  LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '`/code-review high[^`]*origin/main[^`]*`' | LC_ALL=C grep -vxF -- '`/code-review high --max-findings default origin/main...HEAD`' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
+  LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '`/code-review[^`]*origin/main[^`]*`' | LC_ALL=C grep -vxF -- '`/code-review high --max-findings default origin/main...HEAD`' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
 done)
 if [ -z "$OUT" ]; then ok; else bad "문서: 범위를 준 셀프 리뷰 명령은 건수 상한을 기본으로 준 꼴뿐이다" "$OUT"; fi
 # push 가 거부되면 세션이 스스로 원격 커밋을 붙이거나 합쳐 이어 가던 옛 갈래와, 그렇게 붙인 커밋에만 걸던 규칙(브랜치
