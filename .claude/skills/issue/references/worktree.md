@@ -81,7 +81,8 @@
   커밋으로 계산하고, `git push origin --delete "<브랜치>"` 는 `dst refspec … matches more than one` 으로 죽는다.
   `refs/heads/` 를 붙이면 전부 브랜치로 간다. 지금 이 레포의 태그는 배포할 때 다는
   `v<버전>` 꼴뿐이라 이 스킬이 만드는 브랜치 이름(`<타입>/<번호>-<기능>`)과 겹치지 않아 당장 터지지는 않지만,
-  브랜치 이름이 이슈 번호에서 나와 사람이 고르지 않으므로 규칙으로 막아 둔다.
+  태그는 다른 꼴로도 달 수 있고 이 규칙은 사람이 만든 브랜치(이어받은 이름, PR 의 `headRefName`)에도 걸리므로
+  규칙으로 막아 둔다.
   **`git worktree add "<경로>" "<브랜치>"` 와 `git branch -D "<브랜치>"` 에는 붙이지 않는다** — 둘은 맨 이름을
   브랜치로 보고(실측), `worktree add` 에 `refs/heads/<브랜치>` 를 주면 오히려 **detached** 로 열린다(실측).
   `ls-remote --heads`·`for-each-ref refs/heads/…`·`gh pr list --head` 도 이미 브랜치만 본다. (같은 이름의
