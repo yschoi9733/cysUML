@@ -29,8 +29,10 @@
 #     round-count.sh. PR 이 머지될 때까지 남겨 두는 파일이라, 사람이 보게 하면 머지 정리가 매번 멈춘다. 지운 워크트리를
 #     다시 붙이면 기록이 없어 SKILL.md 대로 셈을 사람에게 묻는다)
 #   - scratchpad/issue-round-log.md·scratchpad/issue-rereview-round-log.md 파일(/issue 셀프 리뷰의 라운드 기록 — SKILL.md
-#     4단계 "라운드 기록 파일". 셈 기록처럼 PR 이 머지될 때까지 남겨 두는 파일이고, 그 내용은 PR 본문에 옮겨 실려 있다.
-#     지운 워크트리를 다시 붙이면 기록이 없어 SKILL.md 대로 그때부터 새로 적는다)
+#     4단계 "라운드 기록 파일". 셈 기록처럼 PR 이 머지될 때까지 남겨 두는 파일이라, 사람이 보게 하면 머지 정리가 매번
+#     멈춘다. 내용은 PR 본문에 옮겨 싣는 것이지만 실렸는지는 보지 않는다 — 기록의 꼴을 판정하지 않으려는 것이고, 싣지
+#     못한 라운드가 남은 채 머지된 PR 이면 그 라운드도 함께 지워진다. 지운 워크트리를 다시 붙이면 기록이 없어 SKILL.md
+#     대로 그때부터 새로 적는다)
 #   - 최상위 .idea 디렉터리와 최상위 *.iml 파일(개발자가 PR 의 코드를 보려고 워크트리를 JetBrains IDE(PyCharm 등)로
 #     열면 생긴다 — IDE 가 다시 만든다). 다만 .idea 안에 팀이 남기려고 만드는 폴더(runConfigurations·inspectionProfiles·
 #     dictionaries·scopes·fileTemplates·codeStyles — 프로젝트 파일로 저장한 실행 구성·설정)나 사람이 만든 작업이
