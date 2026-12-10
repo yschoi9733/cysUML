@@ -1158,6 +1158,40 @@ has "ignored: 셈 기록 이름의 디렉터리" "keep scratchpad/issue-rounds/"
 has "ignored: 셈 기록 이름의 링크" "keep scratchpad/issue-rereview-rounds"
 has "ignored: 더 깊은 자리의 셈 기록 이름" "keep scratchpad/sub/"
 rm -rf "$IG/scratchpad"
+# 라운드 기록 두 파일(SKILL.md 4단계 "라운드 기록 파일")도 PR 이 머지될 때까지 남겨 두는 파일이라 지워도 되는 것으로
+# 친다 — 그 내용은 PR 본문에 옮겨 실려 있고, 사람이 보게 하면 머지 정리가 매번 멈춘다. 기록은 SKILL.md 의 명령과 같은
+# 꼴(printf '%s\n' '<줄>' '<줄>' >> 파일)로 덧붙인다. 셈 기록처럼 이름이 같아도 일반 파일이 아니거나 더 깊은 자리면
+# 사람이 본다.
+mkdir -p "$IG/scratchpad"
+printf '%s\n' '## 1/10 라운드 — 본 커밋 abc1234' '- SKILL.md — `$0` 이 "치환"된다 (리뷰 심각도: high)' >> "$IG/scratchpad/issue-round-log.md"
+printf '%s\n' '- 판정: P2, 반영함(def5678)' >> "$IG/scratchpad/issue-round-log.md"
+printf '%s\n' '# 재리뷰 — 리뷰 지적 반영' '## 재리뷰 1/10 라운드 — 본 커밋 def5678' '- 지적 없음' >> "$IG/scratchpad/issue-rereview-round-log.md"
+if [ "$(cat "$IG/scratchpad/issue-round-log.md")" = '## 1/10 라운드 — 본 커밋 abc1234
+- SKILL.md — `$0` 이 "치환"된다 (리뷰 심각도: high)
+- 판정: P2, 반영함(def5678)' ]; then ok; else bad "ignored: 라운드 기록은 덧붙인 줄이 글자 그대로 차례로 쌓인다" "$(cat "$IG/scratchpad/issue-round-log.md")"; fi
+run "$R" "$S/ignored-check.sh" "$IG"
+check "ignored: scratchpad 의 라운드 기록 파일만 있으면" CLEAN
+printf '%s\n' "counted=1 cap=10 streak=0" > "$IG/scratchpad/issue-rounds"
+printf '%s\n' "counted=1 cap=10 streak=0" > "$IG/scratchpad/issue-rereview-rounds"
+run "$R" "$S/ignored-check.sh" "$IG"
+check "ignored: 셈 기록과 라운드 기록 네 파일이 함께 있으면" CLEAN
+touch "$IG/scratchpad/notes.md"
+run "$R" "$S/ignored-check.sh" "$IG"
+check "ignored: 라운드 기록 옆의 메모" KEEP
+has "ignored: 라운드 기록 옆의 메모 줄" "keep scratchpad/notes.md"
+hasnt "ignored: 라운드 기록 파일은 keep 줄에 없다" "keep scratchpad/issue-round-log.md"
+hasnt "ignored: 재리뷰 라운드 기록 파일도 keep 줄에 없다" "keep scratchpad/issue-rereview-round-log.md"
+rm -rf "$IG/scratchpad"
+mkdir -p "$IG/scratchpad/issue-round-log.md" "$IG/scratchpad/sub"
+touch "$IG/scratchpad/issue-round-log.md/x"
+printf '%s\n' '## 1/10 라운드 — 본 커밋 abc1234' >> "$IG/scratchpad/sub/issue-round-log.md"
+ln -s "$IG/scratchpad/sub/issue-round-log.md" "$IG/scratchpad/issue-rereview-round-log.md"
+run "$R" "$S/ignored-check.sh" "$IG"
+check "ignored: 라운드 기록 이름의 디렉터리·링크·깊은 자리" KEEP
+has "ignored: 라운드 기록 이름의 디렉터리" "keep scratchpad/issue-round-log.md/"
+has "ignored: 라운드 기록 이름의 링크" "keep scratchpad/issue-rereview-round-log.md"
+has "ignored: 더 깊은 자리의 라운드 기록 이름" "keep scratchpad/sub/"
+rm -rf "$IG/scratchpad"
 # - 로 시작하는 이름도 빈 디렉터리로 잘못 읽지 않는다(ls 옵션으로 읽히면 출력이 비어 '빈 디렉터리'가 된다).
 mkdir -p "$IG/-results"
 touch "$IG/-results/r.json"
@@ -2110,7 +2144,7 @@ if [ -z "$OUT" ]; then ok; else bad "문서: 옛 완결 기준(미검증 후보�
 # 라운드 기록을 PR 갱신·6단계 재리뷰·멈춤 보고에도 남기는 규칙. 옛 순서(본문 파일을 PR 확인보다 먼저)가
 # 돌아오면 갱신 갈래가 기존 본문을 받기 전에 파일을 쓴다. 문구는 규칙 머리만 보되, 기존 본문을 받는 명령은 격리
 # 세션에서 실행해 본 그대로라 통째로 본다.
-for want in '어느 단계에서 어떤 이유로 멈추든 그 보고에도 싣는다' '**이어받은 실행의 셈**' '셈을 PR 본문 기록에서 읽어 잇지는 않는다' '**갱신 갈래는 기존 본문에서 시작한다**' 'gh pr view <번호> --json body --jq '"'"'.body | gsub("\r"; "") | sub("\n+$"; "")'"'"' > "<파일>"' '`gh pr view` 가 0 이 아닌 종료 코드로 끝나면 그 파일을 지우고' '**본문을 쓸 때마다 이번 실행의 라운드 가운데 PR 에 아직 없는 것을 모두 싣는다**' '**기존 라운드 기록 칸은 고치지 않고**' '본문이 길다고 거부하면 멈추고 보고한다' '**이 재리뷰도 4단계 루프 그대로다**' '**셈은 반영 지시마다 새로 센다**'; do
+for want in '어느 단계에서 어떤 이유로 멈추든 그 보고에도 싣는다' '**이어받은 실행의 셈**' '셈을 PR 본문 기록에서 읽어 잇지는 않는다' '**갱신 갈래는 기존 본문에서 시작한다**' 'gh pr view <번호> --json body --jq '"'"'.body | gsub("\r"; "") | sub("\n+$"; "")'"'"' > "<파일>"' '`gh pr view` 가 0 이 아닌 종료 코드로 끝나면 그 파일을 지우고' '**본문을 쓸 때마다 라운드 기록 파일의 라운드 가운데 PR 에 아직 없는 것을 모두 싣는다**' '**기존 라운드 기록 칸은 고치지 않고**' '본문이 길다고 거부하면 멈추고 보고한다' '**이 재리뷰도 4단계 루프 그대로다**' '**셈은 반영 지시마다 새로 센다**'; do
   if LC_ALL=C grep -Fq -- "$want" "$SKILL_DIR/SKILL.md"; then ok; else bad "문서: 라운드 기록을 이어받기·PR 갱신·재리뷰·멈춤 보고로 잇는다" "$want"; fi
 done
 OUT=$(LC_ALL=C grep -n '갈림길보다 먼저 만든다' "$SKILL_DIR/SKILL.md")
@@ -2197,6 +2231,24 @@ done
 if LC_ALL=C grep -Fqx -- '    .claude/settings.local.json | scratchpad/issue-rounds | scratchpad/issue-rereview-rounds)' "$S/ignored-check.sh"; then ok; else bad "문서: ignored-check.sh 가 셈 기록 두 파일을 지워도 되는 것으로 친다" "regenerable()"; fi
 OUT=$(LC_ALL=C grep -nE '셈을 함께 알려|4단계 셈 모름|git config --replace-all' "$SKILL_DIR/SKILL.md")
 if [ -z "$OUT" ]; then ok; else bad "문서: 옛 인계 문구와 브랜치 설정 쓰기가 남지 않았다" "$OUT"; fi
+
+# 라운드 기록 파일 — 라운드 기록은 셈 기록 옆의 파일에 덧붙여 두고 PR 본문과 보고에는 거기서 옮긴다. 기록이 대화에만
+# 있으면 대화가 요약될 때 앞 라운드의 지적 내용이 사라져 PR 본문에 건수만 실린다(실제로 그랬다). 덧붙이는 명령은 격리
+# 세션에서 실행해 본 그대로라 통째로 보고, 그 파일 이름은 ignored-check.sh 가 지워도 되는 것으로 치는 이름과 같아야
+# 한다 — 어긋나면 머지 정리가 매번 멈춘다. 덧붙이는 때 둘, 지우지 않는다는 규칙, PR 에 실은 자리를 적는 줄, 이어받은
+# 실행과 5·6단계가 그 파일을 쓰는 문장은 머리 문구로 본다. PR 에 실을 라운드를 대화의 기억("이번 실행의 라운드")으로
+# 고르던 옛 문장이 돌아오면 요약된 라운드가 다시 빠진다. 위 검사처럼 줄을 이어 붙인 글에서 찾는다.
+for want in '- **라운드 기록 파일** — ' 'printf '"'"'%s\n'"'"' '"'"'<줄>'"'"' '"'"'<줄>'"'"' >> "<워크트리 루트>/scratchpad/issue-round-log.md"' 'printf '"'"'%s\n'"'"' '"'"'<줄>'"'"' '"'"'<줄>'"'"' >> "<워크트리 루트>/scratchpad/issue-rereview-round-log.md"' '**리뷰 실행이 끝나면** 셈 기록을 쓴 바로 뒤에, 반영하기 전에 덧붙인다' '**반영을 마치면**(반영 커밋을 만든 뒤' '줄 안에는 작은따옴표를 쓰지 않는다' '**이 파일은 덧붙이기만 하고 바꿔 쓰거나 지우지 않는다**' '**PR 본문에 라운드를 실었으면 그 파일에 `PR #<번호> 본문에 여기까지 실음` 한 줄을 덧붙인다**' 'PR 본문과 보고(멈춘 보고도)에는 그 파일을 Read 해 거기서 옮긴다' '**이어받은 실행은 셈 기록을 읽을 때 라운드 기록 파일도 Read 한다**' '앞 실행의 라운드 기록이 없다고 보고에 적은 뒤 이번 실행의 라운드부터 새로 적는다' '두 파일을 Read 해 거기서 옮긴다' '`PR #<번호> 본문에 여기까지 실음` 줄 뒤에 적힌 것이 그것이다' '`issue-rereview-round-log.md`)에 4단계처럼 덧붙인다' '무엇을 반영하라는 지시인지 적은 구분 줄을 먼저 덧붙이고'; do
+  if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 라운드 기록은 워크트리의 라운드 기록 파일에 둔다" "$want"; fi
+done
+if LC_ALL=C grep -Fqx -- '    scratchpad/issue-round-log.md | scratchpad/issue-rereview-round-log.md)' "$S/ignored-check.sh"; then ok; else bad "문서: ignored-check.sh 가 라운드 기록 두 파일을 지워도 되는 것으로 친다" "regenerable()"; fi
+OUT=$(LC_ALL=C grep -oF -- '이번 실행의 라운드 가운데 PR 에 아직 없는 것을 모두 싣는다' <<< "$SKILL_JOINED")
+if [ -z "$OUT" ]; then ok; else bad "문서: PR 에 실을 라운드를 대화의 기억으로 고르던 옛 문장이 남지 않았다" "$OUT"; fi
+# 게이트 결과는 게이트 명령의 종료 코드로 본다 — 출력을 자르는 파이프를 붙이거나 커밋을 한 줄에 이으면 실패한 게이트가
+# 통과로 보인 채 커밋된다(실제로 그랬다). 3단계의 규칙과, 4단계 "반영 후에는" 항목이 그것을 가리키는 문장을 문구로 본다.
+for want in '**게이트 결과는 게이트 명령의 종료 코드로 확인한다**' '게이트 명령은 파이프 없이 단독 명령으로 친다' '게이트 명령과 커밋을 한 줄에 잇지도 않는다' '3단계 "게이트 결과는 게이트 명령의 종료 코드로 확인한다"대로 본다'; do
+  if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 게이트는 종료 코드로 확인한다" "$want"; fi
+done
 
 # 번호 없는 머지 정리는 컨테이너의 링크도 모은다 — -type d 만 보면 디렉터리를 가리키는 링크 잔재를 놓친다(residue.sh 와
 # 같은 이유, 위 "머지 정리 find" 테스트). 고아 디렉터리를 지우기 직전의 재확인과 재개 판정은 other-more 줄까지 본다 —

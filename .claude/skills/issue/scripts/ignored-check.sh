@@ -28,6 +28,9 @@
 #   - scratchpad/issue-rounds·scratchpad/issue-rereview-rounds 파일(/issue 셀프 리뷰의 셈 기록 — SKILL.md 4단계 "셈 기록",
 #     round-count.sh. PR 이 머지될 때까지 남겨 두는 파일이라, 사람이 보게 하면 머지 정리가 매번 멈춘다. 지운 워크트리를
 #     다시 붙이면 기록이 없어 SKILL.md 대로 셈을 사람에게 묻는다)
+#   - scratchpad/issue-round-log.md·scratchpad/issue-rereview-round-log.md 파일(/issue 셀프 리뷰의 라운드 기록 — SKILL.md
+#     4단계 "라운드 기록 파일". 셈 기록처럼 PR 이 머지될 때까지 남겨 두는 파일이고, 그 내용은 PR 본문에 옮겨 실려 있다.
+#     지운 워크트리를 다시 붙이면 기록이 없어 SKILL.md 대로 그때부터 새로 적는다)
 #   - 최상위 .idea 디렉터리와 최상위 *.iml 파일(개발자가 PR 의 코드를 보려고 워크트리를 JetBrains IDE(PyCharm 등)로
 #     열면 생긴다 — IDE 가 다시 만든다). 다만 .idea 안에 팀이 남기려고 만드는 폴더(runConfigurations·inspectionProfiles·
 #     dictionaries·scopes·fileTemplates·codeStyles — 프로젝트 파일로 저장한 실행 구성·설정)나 사람이 만든 작업이
@@ -46,7 +49,7 @@
 # 이름만으로 넘기지 않는다. 같은 이름이 다른 자리에 있으면 사람이 만든 것일 수 있다 — 깊은 곳의 .venv·.pytest_cache·
 # .idea(.gitignore 가 어느 깊이든 무시한다), 최상위가 아닌 *.iml, scratchpad/ 에 남긴 메모(이전 리뷰에서 실측).
 # 최상위 scratchpad/ 는 한 줄로만 나오므로 안을 들여다보고 하나씩 가린다(5단계가 거기 둔 PR 본문 파일은 다 쓰면
-# 지우므로, 위 셈 기록 두 파일 밖에 남은 것은 사람이 본다).
+# 지우므로, 위 셈 기록 두 파일과 라운드 기록 두 파일 밖에 남은 것은 사람이 본다).
 #
 # 종료 코드: 0 판정함 · 2 사용법 · 3 환경 실패(git 이 "레포가 아니다" 밖의 이유로 실패했다 — 소유권 문제 등)
 
@@ -155,6 +158,10 @@ regenerable() {
       return
       ;;
     .claude/settings.local.json | scratchpad/issue-rounds | scratchpad/issue-rereview-rounds)
+      plain_file "$q"
+      return
+      ;;
+    scratchpad/issue-round-log.md | scratchpad/issue-rereview-round-log.md)
       plain_file "$q"
       return
       ;;
