@@ -105,7 +105,7 @@ probe=$tmpd/probe
 # 워크트리에서 커밋 중인 다른 세션과 잠금을 다투면 안 된다.
 git --no-optional-locks status --porcelain=v1 -z -unormal --ignored=matching > "$out" || die_env "git status 실패: $d"
 
-# 링크가 아닌 일반 파일·디렉터리일 때만 참 — 링크는 이름이 맞아도 다시 만들 수 있는 것으로 치지 않는다.
+# 링크가 아닌 일반 파일·디렉터리일 때만 참 — 링크는 이름이 맞아도 지워도 되는 것으로 치지 않는다.
 plain_file() { [ -f "$1" ] && [ ! -L "$1" ]; }
 plain_dir() { [ -d "$1" ] && [ ! -L "$1" ]; }
 
@@ -137,7 +137,8 @@ only_pyc() {
   return 0
 }
 
-# $1 슬래시를 뗀 상대경로. 지워도 되는 것으로 치는 자리(머리말의 목록)면 참 — 파일·디렉터리 구분은 git 이 낸 모양이 아니라 plain_file·
+# $1 슬래시를 뗀 상대경로. 지워도 되는 것으로 치는 자리(머리말의 목록)면 참(함수 이름은 그 목록이 다시 만들 수 있는
+# 것뿐이던 때의 것이다) — 파일·디렉터리 구분은 git 이 낸 모양이 아니라 plain_file·
 # plain_dir 가 디스크에서 본다.
 regenerable() {
   local q=$1
