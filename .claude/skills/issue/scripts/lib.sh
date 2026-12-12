@@ -55,7 +55,7 @@ die_env() { echo "실패: $*" >&2; exit 3; }
 # 직후의 확인이 막는다(머리말. 그 확인을 두기 전에는 부르는 쪽마다 반환값을 0·1·그 밖으로 갈랐다). `$(...)` 안에서
 # 부르면 die_env 가 그 서브셸만 끝내고 REV_OUT 도 바깥에 남지 않는다 — 서브셸이 꼭 필요하면(skill-repo.sh) 서브셸의
 # 종료 코드를 받아 바깥에서 가른다.
-# stdout 과 stderr 를 따로 받으려고 실패했을 때만 같은 인자로 한 번 더 부른다 — 임시 파일에 받으면 임시 디렉터리에
+# stdout 과 stderr 를 따로 받으려고 실패했을 때만 같은 인자로 한 번 더 부른다 — 임시 파일에 받으면 임시 폴더에
 # 못 쓰는 환경에서 판정 전에 멈추고, 그 멈춤이 "git 이 깨졌다"로 읽힌다. 그 사이 상태가 바뀌어 두 번째가 성공하면
 # 오류 문구가 비어 "레포가 아니다"로 읽히지 않으니 멈추는 쪽으로 간다. 두 번째가 "레포가 아니다"로 실패하면 그것을
 # 따른다 — 그 사이 .git 이 사라진 것이니 지금은 레포 밖이 맞다. 오류 문구는 LC_ALL=C 로 고정한다.
@@ -74,7 +74,7 @@ rev_parse() {
 # git 이 "레포가 아니다"로 실패했으면 참 — <git stderr> 는 LC_ALL=C 로 부른 git 의 것이다. 레포 밖은
 # "not a git repository (or any of the parent directories)"(파일 시스템 경계에서 멈췄으면 "(or any parent up to
 # mount point …)")로 실패하고, 지워진 등록을 가리키는 .git 파일은 "not a git repository: <경로>"로 실패하므로(git
-# 2.54.0 실측 — 경로 자리가 "(null)" 이기도 하다) 괄호까지 본다. git 이 레포로 보지 않는 .git(빈 디렉터리 등)은 git
+# 2.54.0 실측 — 경로 자리가 "(null)" 이기도 하다) 괄호까지 본다. git 이 레포로 보지 않는 .git(빈 폴더 등)은 git
 # 이 그 위로 올라가 같은 문구로 끝나므로 문구로는 가를 수 없다 — 그 자리는 레포 밖으로 읽힌다.
 git_err_not_repo() {
   case "$1" in *'not a git repository (or any'*) return 0 ;; esac
@@ -175,7 +175,7 @@ has_non_ascii() {
 wt_dump() {
   local out=$1 dir
   dir=$(dirname "$out")
-  mkdir -p "$dir" || die_env "디렉터리를 만들 수 없다: $dir"
+  mkdir -p "$dir" || die_env "폴더를 만들 수 없다: $dir"
   git worktree list --porcelain -z > "$out" || die_env "git worktree list 실패"
   [ -s "$out" ] || die_env "git worktree list 가 아무것도 내지 않았다"
 }

@@ -9,22 +9,22 @@
 #   잔재를 놓치고 CLEAN 을 내므로 사용법 오류로 멈춘다.
 #
 # 이름 판별식: (^|/)<번호>-  또는  (^|/)[a-z-]+\+<번호>-
-#   규약 브랜치(fix/278-x), 평탄화한 디렉터리(fix+278-x), 옛 EnterWorktree 이름(worktree-fix+278-x)을
+#   규약 브랜치(fix/278-x), 평탄화한 폴더(fix+278-x), 옛 EnterWorktree 이름(worktree-fix+278-x)을
 #   잡고, 1278-x·feat/300-fix+278-x 는 안 잡는다. 앞자리 0 이 든 이름(fix/07-x — 번호를 0 째로 받던 옛 실행이 만들 수
 #   있었다)도 잡지 않는다(알려진 한계). branch-issue.sh 도 그 이름을 규약 밖으로 보고, 0 을 허용하면 docs/01-intro 같은
 #   남의 이름까지 1번 이슈 잔재로 잡는다.
 # 세 가지를 훑는다:
 #   - 브랜치(로컬·원격)
-#   - .claude/worktrees 아래 디렉터리. 등록 여부는 이름이 아니라 등록된 경로와 같은 디렉터리인지(-ef)로
+#   - .claude/worktrees 아래 폴더. 등록 여부는 이름이 아니라 등록된 경로와 같은 폴더인지(-ef)로
 #     본다 — 이름으로 맞추면 레포 밖에 같은 이름이 있을 때 진짜 고아를 놓친다. 등록이 없는 타입 이름
-#     디렉터리(feat·fix·refactor·docs·chore — branch-issue.sh 가 받는 타입과 같다)는 옛 중첩 잔재(fix/278-x)로 보고 한
+#     폴더(feat·fix·refactor·docs·chore — branch-issue.sh 가 받는 타입과 같다)는 옛 중첩 잔재(fix/278-x)로 보고 한
 #     단계 더 본다. test 는 넣지 않는다 — 이 레포 타입 라벨이 아니라 이 사본이 test/ 를 만들 일이 없고, 흔한 이름이라(EnterWorktree(name:
 #     test) 등) 안으로 내려가면 그 체크아웃의 조각이 고아 후보로 나온다.
 #     .claude 나 .claude/worktrees 가 링크를 거치면 실제 경로로 바꿔 훑는다 — 그 안의 고아는 실제 경로로 나와 레포 밖으로
 #     판정된다(지우기 전에 확인받는다). 옛 타입 폴더가 링크면 따라가지 않고 그 링크만 보고한다(안의 잔재는 놓친다 —
 #     알려진 한계).
-#   - 등록 목록의 경로 마지막 조각. 위 디렉터리 스캔에 안 걸리는 등록 — .claude/worktrees 밖에 등록된
-#     것, 디렉터리가 지워지고 등록만 남은 것 — 을 잡는다. 디렉터리와 브랜치가 사라진 채 등록만 남으면
+#   - 등록 목록의 경로 마지막 조각. 위 폴더 스캔에 안 걸리는 등록 — .claude/worktrees 밖에 등록된
+#     것, 폴더가 지워지고 등록만 남은 것 — 을 잡는다. 폴더와 브랜치가 사라진 채 등록만 남으면
 #     앞의 두 스캔이 모두 빈손인데, 그대로 두면 git worktree add 가 "missing but already registered"
 #     로 실패한다.
 #
@@ -33,21 +33,21 @@
 #   branch <이름>        이 이슈의 브랜치. 로컬·원격의 같은 이름은 한 줄이고 origin/ 은 뗀다. 명령에 넣을 수 없는
 #                        이름이면 branch-escaped <%q 표기> 로 낸다(lib.sh branch_unsafe — 경로 줄의 -escaped 보다
 #                        기준이 좁다)
-#   worktree <경로>      이 이슈 이름의 등록된 워크트리 (위치·디렉터리 유무와 무관, 한 번씩). 경로는 등록된
-#                        바이트 그대로다 — find.sh 의 path 줄과 같고, 디렉터리 스캔이 잡은 표기(링크 경로,
+#   worktree <경로>      이 이슈 이름의 등록된 워크트리 (위치·폴더 유무와 무관, 한 번씩). 경로는 등록된
+#                        바이트 그대로다 — find.sh 의 path 줄과 같고, 폴더 스캔이 잡은 표기(링크 경로,
 #                        다른 정규화)로 내지 않는다
 #   link <경로>          .claude/worktrees 아래 심볼릭 링크 중 이 이슈 이름이고 등록된 워크트리를 가리키는 것.
 #   link-target <경로>   바로 위 link 줄이 가리키는 등록 경로(본 체크아웃일 수도 있다). 그 등록이 이 이슈 이름이면
 #                        worktree 줄에도 나오고, 다른 이슈 것이거나 본 체크아웃이면 worktree 줄에는 안 나온다 —
 #                        링크 이름만으로 남의 등록을 이 이슈 잔재로 올리지 않는다.
 #                        링크 경로에 git worktree remove 를 치면 링크가 아니라 가리키는 워크트리가 지워지고
-#                        (rc 0, 실측), rm -rf 는 끝에 / 가 붙으면 가리키는 디렉터리를 비운다(실측) — 링크 자체는
+#                        (rc 0, 실측), rm -rf 는 끝에 / 가 붙으면 가리키는 폴더를 비운다(실측) — 링크 자체는
 #                        rm <링크> 로만 치운다
-#   orphan <경로>        .claude/worktrees 아래 등록 없는 디렉터리 중 이 이슈 것(컨테이너가 링크를 거치면 실제 경로)
-#   other-orphan <경로>  등록 없는 디렉터리 중 이 이슈와 무관한 것 (보고만 한다)
+#   orphan <경로>        .claude/worktrees 아래 등록 없는 폴더 중 이 이슈 것(컨테이너가 링크를 거치면 실제 경로)
+#   other-orphan <경로>  등록 없는 폴더 중 이 이슈와 무관한 것 (보고만 한다)
 #
-# 종료 코드: 0 판정함 · 2 사용법(인자 개수, <이슈 번호>가 앞자리 0 없는 1 이상의 정수가 아니다) · 3 환경 실패(.claude·.claude/worktrees 나 그 안의 옛 중첩 디렉터리를 읽지 못한 경우,
-# .claude 나 .claude/worktrees 가 디렉터리가 아닌 경우(끊긴 링크·파일) 포함)
+# 종료 코드: 0 판정함 · 2 사용법(인자 개수, <이슈 번호>가 앞자리 0 없는 1 이상의 정수가 아니다) · 3 환경 실패(.claude·.claude/worktrees 나 그 안의 옛 중첩 폴더를 읽지 못한 경우,
+# .claude 나 .claude/worktrees 가 폴더가 아닌 경우(끊긴 링크·파일) 포함)
 
 builtin unset -f -- $(builtin compgen -A function) || { echo "실패: 부른 셸에서 물려받은 함수를 지우지 못했다(lib.sh 머리말)" >&2; exit 3; }
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh" || exit 3
@@ -70,7 +70,7 @@ trap 'rm -f "$list" "$scan" "$subs"' EXIT
 wt_dump "$list"
 wt_load "$list"
 root=${WT_PATH[0]}
-[ -d "$root" ] || die_env "레포 루트가 디렉터리가 아니다: $root"
+[ -d "$root" ] || die_env "레포 루트가 폴더가 아니다: $root"
 
 verdict=CLEAN
 kinds=()
@@ -101,7 +101,7 @@ done <<EOF
 $matched
 EOF
 
-# 인자와 같은 디렉터리(-ef)로 등록된 레코드가 있으면 참이고 그 번호를 REG_HIT 에 담는다. -ef 는 링크를 따라가므로
+# 인자와 같은 폴더(-ef)로 등록된 레코드가 있으면 참이고 그 번호를 REG_HIT 에 담는다. -ef 는 링크를 따라가므로
 # 등록된 워크트리를 가리키는 링크도 여기서 잡힌다.
 registered_dir() {
   local i
@@ -119,8 +119,8 @@ matches_issue() {
   printf '%s\n' "$1" | LC_ALL=C grep -Eq "$re"
 }
 
-# 같은 등록을 worktree 줄로 이미 냈으면 참. 디렉터리 스캔(링크로도, 실제 디렉터리로도 닿을 수 있다)과
-# 등록 목록 루프가 같은 등록을 두 번 내지 않게 한다. 바이트가 같으면 -ef 없이도 같은 것이고, 디렉터리가
+# 같은 등록을 worktree 줄로 이미 냈으면 참. 폴더 스캔(링크로도, 실제 폴더로도 닿을 수 있다)과
+# 등록 목록 루프가 같은 등록을 두 번 내지 않게 한다. 바이트가 같으면 -ef 없이도 같은 것이고, 폴더가
 # 없는 등록(prunable)은 -ef 가 늘 거짓이라 바이트 비교가 먼저다.
 reported_worktree() {
   local k
@@ -165,7 +165,7 @@ container="$root/.claude/worktrees"
 # 컨테이너 자리를 볼 수 없으면 멈춘다 — 없는 것으로 치면 CLEAN 이 나온다. 둘 다 없는 것은 정상이다.
 for p in "$root/.claude" "$container"; do
   if { [ -e "$p" ] || [ -L "$p" ]; } && [ ! -d "$p" ]; then
-    die_env "컨테이너 자리가 디렉터리가 아니다(끊긴 링크이거나 파일이다) — 사람이 직접 확인해야 한다: $p"
+    die_env "컨테이너 자리가 폴더가 아니다(끊긴 링크이거나 파일이다) — 사람이 직접 확인해야 한다: $p"
   fi
 done
 # .claude 를 열 수 없으면 .claude/worktrees 는 -e 도 거짓이라 위 검사에 안 걸린다.
@@ -179,10 +179,10 @@ if [ -d "$container" ]; then
     container=$(CDPATH='' cd -P "$container" && pwd -P) ||
       die_env "끝까지 읽지 못했다 — 사람이 직접 확인해야 한다: $root/.claude/worktrees"
   fi
-  # find 가 실패하면(읽을 수 없는 디렉터리) 판정하지 않는다. 그대로 두면 목록이 비어 CLEAN 이 나오고, 2단계는
+  # find 가 실패하면(읽을 수 없는 폴더) 판정하지 않는다. 그대로 두면 목록이 비어 CLEAN 이 나오고, 2단계는
   # CLEAN 을 "이 이슈의 잔재가 없다"로 믿고 새 워크트리로 간다. /bin/bash(3.2)는 프로세스 치환의 종료 코드를
   # 받을 수 없어 파일로 받는다(orphan-check.sh 와 같은 방식).
-  # -type l 도 받는다 — 디렉터리를 가리키는 심볼릭 링크는 -type d 에 안 걸려서, 그런 잔재가 있으면
+  # -type l 도 받는다 — 폴더를 가리키는 심볼릭 링크는 -type d 에 안 걸려서, 그런 잔재가 있으면
   # "이 이슈 것은 없다"(CLEAN)로 끝나 버린다. 아래 -ef 판정은 링크를 따라가므로 분류는 그대로다.
   find "$container" -mindepth 1 -maxdepth 1 \( -type d -o -type l \) -print0 > "$scan" ||
     die_env "끝까지 읽지 못했다 — 사람이 직접 확인해야 한다: $container"
@@ -211,7 +211,7 @@ if [ -d "$container" ]; then
   done < "$scan"
 fi
 
-# 디렉터리 스캔이 이미 낸 워크트리는 다시 내지 않는다(report_worktree 가 가린다). 디렉터리가 없는 등록
+# 폴더 스캔이 이미 낸 워크트리는 다시 내지 않는다(report_worktree 가 가린다). 폴더가 없는 등록
 # (등록만 남음)은 스캔이 낼 수 없었으므로 여기서 처음 나온다.
 for ((i = 1; i < WT_N; i++)); do
   p=${WT_PATH[$i]}
