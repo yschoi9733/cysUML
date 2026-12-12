@@ -110,7 +110,7 @@ git -C "$CC/fix+8-switched" switch -q -c fix/8-elsewhere || setup_fail "switch"
 mkdir -p "$C/fix+9-orphan"
 touch "$C/fix+9-orphan/.DS_Store"
 mkdir -p "$C/fix+10-work"
-touch "$C/fix+10-work/draft.py"
+touch "$C/fix+10-work/draft.txt"
 mkdir -p "$C/fix/11-nested/app"
 mkdir -p "$C/unrelated-dir"
 add "$CC/wip-\$USER-old" fix/12-unsafe
@@ -858,7 +858,7 @@ mkdir -p "$C/fix+57-editor/.vscode"
 touch "$C/fix+57-editor/.vscode/settings.json"
 run "$R" "$S/orphan-check.sh" "$C/fix+57-editor"
 check "orphan: 편집기 흔적(.vscode)도 다른 파일로 친다" OTHER_FILES
-# JetBrains IDE(PyCharm 등)가 열고 있던 워크트리를 지우면 .idea/ 를 되살릴 수 있다 — 흔적으로 치지 않고 사람이 본다.
+# JetBrains IDE 가 열고 있던 워크트리를 지우면 .idea/ 를 되살릴 수 있다 — 흔적으로 치지 않고 사람이 본다.
 mkdir -p "$C/fix+56-ide/.idea"
 touch "$C/fix+56-ide/.idea/workspace.xml"
 run "$R" "$S/orphan-check.sh" "$C/fix+56-ide"
@@ -866,7 +866,7 @@ check "orphan: IDE 흔적(.idea)도 다른 파일로 친다" OTHER_FILES
 has "orphan: .idea 목록" "other .idea"
 run "$R" "$S/orphan-check.sh" "$C/fix+10-work"
 check "orphan: 작업 파일이 있음" OTHER_FILES
-has "orphan: 작업 파일 목록" "other draft.py"
+has "orphan: 작업 파일 목록" "other draft.txt"
 run "$R" "$S/orphan-check.sh" "$C/fix+5-unique"
 check "orphan: 등록된 워크트리" REGISTERED
 run "$R" "$S/orphan-check.sh" "$R"
@@ -891,7 +891,7 @@ check "orphan: .DS_Store 가 디렉터리" OTHER_FILES
 # root 는 000 디렉터리도 읽으므로 이 검사는 root 가 아닐 때만 한다.
 if [ "$(id -u)" -ne 0 ]; then
   mkdir -p "$C/fix+59-locked-top"
-  touch "$C/fix+59-locked-top/work.py"
+  touch "$C/fix+59-locked-top/work.txt"
   chmod 000 "$C/fix+59-locked-top"
   run "$R" "$S/orphan-check.sh" "$C/fix+59-locked-top"
   chmod 755 "$C/fix+59-locked-top"
@@ -899,7 +899,7 @@ if [ "$(id -u)" -ne 0 ]; then
   hasnt "orphan: 그때 EMPTY 를 내지 않는다" "EMPTY"
   has "orphan: 그때 못 읽은 폴더를 짚는다" "실패: 끝까지 읽지 못했다 — 사람이 직접 확인해야 한다: $C/fix+59-locked-top"
   mkdir -p "$C/fix+60-locked-sub/sub"
-  touch "$C/fix+60-locked-sub/sub/work.py"
+  touch "$C/fix+60-locked-sub/sub/work.txt"
   chmod 000 "$C/fix+60-locked-sub/sub"
   run "$R" "$S/orphan-check.sh" "$C/fix+60-locked-sub"
   chmod 755 "$C/fix+60-locked-sub/sub"
@@ -907,12 +907,12 @@ if [ "$(id -u)" -ne 0 ]; then
   # 하위 폴더를 못 읽어도 메시지는 넘긴 폴더를 짚는다 — 사람이 볼 자리는 그 폴더다.
   has "orphan: 하위를 못 읽어도 넘긴 폴더를 짚는다" "실패: 끝까지 읽지 못했다 — 사람이 직접 확인해야 한다: $C/fix+60-locked-sub"
 fi
-# 되살아난 테스트 캐시 디렉터리도 사람이 본다 — 하위 디렉터리는 그 자체로 다른 파일이다.
-mkdir -p "$C/fix+58-cache/.pytest_cache"
-touch "$C/fix+58-cache/.pytest_cache/.DS_Store"
+# 되살아난 캐시 디렉터리도 사람이 본다 — 하위 디렉터리는 그 자체로 다른 파일이다.
+mkdir -p "$C/fix+58-cache/.cache"
+touch "$C/fix+58-cache/.cache/.DS_Store"
 run "$R" "$S/orphan-check.sh" "$C/fix+58-cache"
 check "orphan: 하위 디렉터리가 있으면 .DS_Store 뿐이어도 다른 파일" OTHER_FILES
-has "orphan: 하위 디렉터리 목록" "other .pytest_cache"
+has "orphan: 하위 디렉터리 목록" "other .cache"
 # 지운 워크트리 자리를 Finder 로 열면 .DS_Store 가 다시 써지며 디렉터리가 되살아난다.
 add "$CC/fix+17-revived" fix/17-revived
 rm -rf "$CC/fix+17-revived"
@@ -925,8 +925,8 @@ run "$R" "$S/orphan-check.sh" "$T/outside-orphan"
 check "orphan: 컨테이너 밖" EMPTY
 has "orphan: 컨테이너 밖 표시" "container out"
 # 다른 파일이 21개를 넘으면 세기를 멈추고 20+ 로 자른다.
-mkdir -p "$C/fix+54-src/src/cysuml"
-for ((n = 0; n < 30; n++)); do : > "$C/fix+54-src/src/cysuml/f$n.py"; done
+mkdir -p "$C/fix+54-src/src/app"
+for ((n = 0; n < 30; n++)); do : > "$C/fix+54-src/src/app/f$n.txt"; done
 run "$R" "$S/orphan-check.sh" "$C/fix+54-src"
 check "orphan: 다른 파일 21개째에서 세기를 멈춤" OTHER_FILES
 has "orphan: 20+ 표시" "other-more 20+"
@@ -945,11 +945,12 @@ rm -rf "$C/fix+67-twenty"
 
 # ---------------------------------------------------------------- ignored-check.sh
 # remove 가 묻지 않고 지우는 무시 대상 중 지워도 되는 것으로 치지 않는 것만 KEEP 으로 낸다(스크립트 머리말의 목록). 무시 패턴은 이 레포 .gitignore 를
-# 그대로 쓰고 시험용 줄(-*/)만 덧붙인다 — 손으로 옮겨 적으면 실제 파일이 바뀌어도 테스트가 모른다.
+# 그대로 쓰고 시험용 줄(-*/·/keep-probe/·*.keep-probe)만 덧붙인다 — 손으로 옮겨 적으면 실제 파일이 바뀌어도 테스트가 모른다.
+# 여기서는 어느 레포에나 있는 자리만 본다. 이 레포의 게이트가 만드는 자리는 이 절 끝에서 부르는 repo/tests.sh 가 본다.
 IG="$CC/fix+61-ign"
 add "$IG" fix/61-ign
 cat "$HERE/../../../../.gitignore" > "$IG/.gitignore" || setup_fail "레포 .gitignore 복사"
-printf '%s\n' '-*/' >> "$IG/.gitignore"
+printf '%s\n' '-*/' '/keep-probe/' '*.keep-probe' >> "$IG/.gitignore"
 # 이 스킬은 레포 .gitignore 가 이 셋을 무시한다고 전제한다 — 5단계 PR 본문 파일과 제거 절차 스냅숏을 두는 scratchpad/,
 # 워크트리 컨테이너 .claude/worktrees/, 하네스 허용 설정. scratchpad/ 가 빠지면 본 체크아웃 status 가 더러워지고, 그
 # 안의 파일이 추적 밖 파일이 되어 아래 scratchpad 검사들도 CLEAN 으로 빠진다(SKILL.md 5단계).
@@ -958,110 +959,21 @@ for want in scratchpad/x .claude/worktrees/x .claude/settings.local.json; do
     bad "ignored: 레포 .gitignore 가 스킬이 쓰는 자리를 무시한다" "$want 가 무시되지 않는다 — 레포 .gitignore 에 줄을 더한다"
   fi
 done
-# 게이트(uv sync·uv run pytest)·JetBrains IDE·하네스가 만드는 자리는 다시 만들 수 있다 — 어느 깊이든 __pycache__,
-# 최상위 .venv·.pytest_cache, 최상위 .idea·*.iml.
-mkdir -p "$IG/__pycache__" "$IG/src/cysuml/__pycache__" "$IG/.venv/bin" "$IG/.pytest_cache/v/cache" "$IG/.idea" "$IG/.claude"
-touch "$IG/__pycache__/conftest.cpython-312.pyc" "$IG/src/cysuml/__pycache__/draw.cpython-312.pyc" "$IG/.venv/bin/python" \
-  "$IG/.pytest_cache/v/cache/nodeids" "$IG/.idea/workspace.xml" "$IG/cysUML.iml" "$IG/.DS_Store" \
-  "$IG/.claude/settings.local.json"
+# JetBrains IDE·하네스가 만드는 자리는 다시 만들 수 있다.
+mkdir -p "$IG/src" "$IG/.idea" "$IG/.claude"
+touch "$IG/.idea/workspace.xml" "$IG/.DS_Store" "$IG/.claude/settings.local.json"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 게이트·JetBrains IDE·하네스가 만드는 자리뿐" CLEAN
-# .ruff_cache·*.egg-info 는 게이트가 늘 만든다고 실측한 자리가 아니다 — 최상위·src/ 바로 아래여도 사람이 본다.
-mkdir -p "$IG/.ruff_cache/0.1" "$IG/cysuml.egg-info" "$IG/src/cysuml.egg-info"
-touch "$IG/.ruff_cache/0.1/r" "$IG/cysuml.egg-info/PKG-INFO" "$IG/src/cysuml.egg-info/PKG-INFO"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: .ruff_cache·egg-info" KEEP
-has "ignored: .ruff_cache 줄" "keep .ruff_cache/"
-has "ignored: 최상위 egg-info 줄" "keep cysuml.egg-info/"
-has "ignored: src 아래 egg-info 줄" "keep src/cysuml.egg-info/"
-rm -rf "$IG/.ruff_cache" "$IG/cysuml.egg-info" "$IG/src/cysuml.egg-info"
-# __pycache__ 라도 *.pyc 밖의 것이 들었으면 사람이 본다 — 이름만 보고 넘기지 않는다.
-printf 'memo\n' > "$IG/src/cysuml/__pycache__/notes.txt"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: pyc 밖의 것이 든 __pycache__" KEEP
-has "ignored: 그 __pycache__ 줄" "keep src/cysuml/__pycache__/"
-rm -f "$IG/src/cysuml/__pycache__/notes.txt"
-# 바이트코드를 쓰다 끊긴 임시 파일(<이름>.pyc.<숫자>)은 다시 만들 수 있다 — import 와 pytest 를 SIGKILL 로 끊어 본 이름
-# 꼴 그대로다.
-: > "$IG/src/cysuml/__pycache__/draw.cpython-310.pyc.4429462048" || setup_fail "ignored 끊긴 import 임시 파일"
-: > "$IG/__pycache__/test_canvas.cpython-310-pytest-9.2.0.pyc.53332" || setup_fail "ignored 끊긴 pytest 임시 파일"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 끊긴 바이트코드 임시 파일" CLEAN
-rm -f "$IG/src/cysuml/__pycache__/draw.cpython-310.pyc.4429462048" "$IG/__pycache__/test_canvas.cpython-310-pytest-9.2.0.pyc.53332"
-# 꼴이 비슷해도 .pyc. 뒤가 숫자만이 아니거나 비었거나, .pyc. 앞이 비었으면 사람이 본다.
-for n in draw.cpython-310.pyc. draw.cpython-310.pyc.12a draw.cpython-310.pyc.tmp draw.cpython-310.pyc.1.2 .pyc.123 draw.pyc12; do
-  : > "$IG/src/cysuml/__pycache__/$n" || setup_fail "ignored 임시 파일 꼴이 아닌 이름 $n"
-  run "$R" "$S/ignored-check.sh" "$IG"
-  check "ignored: 임시 파일 꼴이 아닌 이름($n)" KEEP
-  has "ignored: 그 __pycache__ 줄($n)" "keep src/cysuml/__pycache__/"
-  rm -f "$IG/src/cysuml/__pycache__/$n"
-done
-# *.pyc 이름이든 임시 파일 이름이든 링크·디렉터리면 사람이 본다.
-for n in draw.cpython-312.pyc.123 link.cpython-312.pyc; do
-  ln -s draw.cpython-312.pyc "$IG/src/cysuml/__pycache__/$n" || setup_fail "ignored 링크 $n"
-  run "$R" "$S/ignored-check.sh" "$IG"
-  check "ignored: __pycache__ 안의 링크($n)" KEEP
-  rm -f "$IG/src/cysuml/__pycache__/$n"
-done
-mkdir "$IG/src/cysuml/__pycache__/draw.cpython-312.pyc.124" || setup_fail "ignored 임시 파일 이름 디렉터리"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 임시 파일 이름의 디렉터리" KEEP
-rmdir "$IG/src/cysuml/__pycache__/draw.cpython-312.pyc.124"
-# 안에 *.pyc 만 든 하위 디렉터리여도 사람이 본다.
-mkdir "$IG/src/cysuml/__pycache__/sub" || setup_fail "ignored __pycache__ 하위 디렉터리"
-: > "$IG/src/cysuml/__pycache__/sub/draw.cpython-312.pyc"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 하위 디렉터리가 든 __pycache__" KEEP
-rm -rf "$IG/src/cysuml/__pycache__/sub"
-# 최상위 build/·dist/ 는 게이트가 만드는 자리가 아니고, .gitignore 에 걸려 사람이 둔 스크립트가 숨을 수 있다 — 사람이
-# 본다(이전 리뷰에서 나온 기준이다).
-mkdir -p "$IG/build/lib" "$IG/dist"
-touch "$IG/build/lib/deploy-helper.sh" "$IG/dist/cysuml-0.1.0.tar.gz"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 최상위 build·dist" KEEP
-has "ignored: 최상위 build 줄" "keep build/"
-has "ignored: 최상위 dist 줄" "keep dist/"
-hasnt "ignored: .venv 는 목록에 없다" "keep .venv/"
-hasnt "ignored: __pycache__ 는 목록에 없다" "keep src/cysuml/__pycache__/"
-hasnt "ignored: .idea 는 목록에 없다" "keep .idea/"
-rm -rf "$IG/build" "$IG/dist"
-# 사람이 만든 무시 대상은 다른 곳에 없을 수 있다 — remove 가 묻지 않고 지우므로 사람이 본다. 최상위 그림 출력 폴더,
-# 편집기 설정, __pycache__ 밖의 *.pyc 가 그렇다.
-mkdir -p "$IG/diagrams"
-touch "$IG/diagrams/class.png"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 그림 출력 폴더" KEEP
-has "ignored: 그림 출력 폴더 줄" "keep diagrams/"
-rm -rf "$IG/diagrams"
-# 그림 출력 폴더·빌드 산출물 폴더는 최상위만 무시한다 — 같은 이름의 소스 하위 패키지(src/cysuml/diagrams/ 등)가 조용히
-# 커밋에서 빠지면 안 된다.
-for want in diagrams build dist; do
-  if git -C "$IG" -c core.excludesFile=/dev/null check-ignore -q --no-index -- "src/cysuml/$want/x.py"; then
-    bad "ignored: 깊은 $want 는 무시하지 않는다" "src/cysuml/$want/ 가 무시된다 — .gitignore 의 $want 줄을 /$want/ 로 둔다"
-  else ok; fi
-done
+check "ignored: JetBrains IDE·하네스가 만드는 자리뿐" CLEAN
 # 비밀 값 파일은 다른 곳에 없을 수 있다 — 사람이 본다.
-printf 'OPENAI_API_KEY=x\n' > "$IG/.env"
-printf 'OPENAI_API_KEY=y\n' > "$IG/.env.local"
+printf 'API_KEY=x\n' > "$IG/.env"
 run "$R" "$S/ignored-check.sh" "$IG"
 check "ignored: 비밀 값 파일" KEEP
 has "ignored: .env 줄" "keep .env"
-has "ignored: .env.local 줄" "keep .env.local"
-rm -f "$IG/.env" "$IG/.env.local"
-mkdir -p "$IG/.vscode"
-printf '{}\n' > "$IG/.vscode/settings.json"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 편집기 설정" KEEP
-has "ignored: 편집기 설정 줄" "keep .vscode/"
-rm -rf "$IG/.vscode"
-: > "$IG/src/legacy.pyc"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: __pycache__ 밖의 pyc" KEEP
-has "ignored: __pycache__ 밖의 pyc 줄" "keep src/legacy.pyc"
-rm -f "$IG/src/legacy.pyc"
+hasnt "ignored: .idea 는 목록에 없다" "keep .idea/"
+rm -f "$IG/.env"
 # .idea 안에 팀이 남기려고 만드는 폴더(프로젝트 파일로 저장한 실행 구성 등)가 있으면 사람이 본다.
 mkdir -p "$IG/.idea/runConfigurations"
-touch "$IG/.idea/runConfigurations/pytest.xml"
+touch "$IG/.idea/runConfigurations/dev.xml"
 run "$R" "$S/ignored-check.sh" "$IG"
 check "ignored: 실행 구성이 든 .idea" KEEP
 has "ignored: .idea 줄" "keep .idea/"
@@ -1110,23 +1022,13 @@ check "ignored: scratchpad 에 남은 것이 많다" KEEP
 has "ignored: scratchpad 20+ 표시" "keep-more 20+"
 if [ "$(printf '%s\n' "$OUT" | LC_ALL=C grep -c '^keep ')" -eq 20 ]; then ok; else bad "ignored: scratchpad keep 줄은 20개" "$OUT"; fi
 rm -rf "$IG/scratchpad"
-# 이름만으로 넘기지 않는다 — .venv·.pytest_cache·.ruff_cache·.idea·*.egg-info·*.iml 은 어느 깊이든 무시된다. 게이트·IDE
-# 가 만드는 최상위 자리가 아니면 사람이 본다.
-mkdir -p "$IG/tools/.venv/bin" "$IG/tools/.pytest_cache" "$IG/tools/.ruff_cache" "$IG/tools/.idea" \
-  "$IG/tools/x.egg-info" "$IG/src/cysuml/sub.egg-info" "$IG/lib"
-touch "$IG/tools/.venv/bin/python" "$IG/tools/.pytest_cache/c" "$IG/tools/.ruff_cache/c" "$IG/tools/.idea/workspace.xml" \
-  "$IG/tools/x.egg-info/PKG-INFO" "$IG/src/cysuml/sub.egg-info/PKG-INFO" "$IG/lib/other.iml" "$IG/src/x.iml"
+# 이름만으로 넘기지 않는다 — .idea 는 어느 깊이든 무시된다. IDE 가 만드는 최상위 자리가 아니면 사람이 본다.
+mkdir -p "$IG/tools/.idea"
+touch "$IG/tools/.idea/workspace.xml"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 엉뚱한 자리의 .venv·캐시·.idea·egg-info·iml" KEEP
-has "ignored: 깊은 .venv 줄" "keep tools/.venv/"
-has "ignored: 깊은 .pytest_cache 줄" "keep tools/.pytest_cache/"
-has "ignored: 깊은 .ruff_cache 줄" "keep tools/.ruff_cache/"
+check "ignored: 엉뚱한 자리의 .idea" KEEP
 has "ignored: 깊은 .idea 줄" "keep tools/.idea/"
-has "ignored: 다른 폴더 아래 egg-info 줄" "keep tools/x.egg-info/"
-has "ignored: src 보다 깊은 egg-info 줄" "keep src/cysuml/sub.egg-info/"
-has "ignored: 하위 폴더 iml 줄" "keep lib/other.iml"
-has "ignored: src 아래 iml 줄" "keep src/x.iml"
-rm -rf "$IG/tools" "$IG/lib" "$IG/src/cysuml/sub.egg-info" "$IG/src/x.iml"
+rm -rf "$IG/tools"
 # scratchpad/ 에 남은 것은 5단계가 본문 파일을 지우고 간 뒤의 것이라 사람이 본다(이전 리뷰에서 재현).
 mkdir -p "$IG/scratchpad"
 touch "$IG/scratchpad/notes.md"
@@ -1228,25 +1130,18 @@ printf '.idea-link\n' >> "$IG/.gitignore"
 run "$R" "$S/ignored-check.sh" "$IG"
 check "ignored: 무시된 링크는 KEEP" KEEP
 rm -f "$IG/.idea-link"
-# 다시 만들 수 있는 이름(최상위 *.iml)이어도 링크면 사람이 본다 — 링크 대상은 일반 파일이라 -f 만으로는 못 가린다.
-printf 'x\n' > "$T/iml-target"
-ln -s "$T/iml-target" "$IG/link.iml"
-run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 링크인 iml" KEEP
-has "ignored: 링크인 iml 줄" "keep link.iml"
-rm -f "$IG/link.iml" "$T/iml-target"
 # 스크립트가 그 워크트리 안에서 git 을 부르므로 cwd 가 레포 밖이어도 같다.
-mkdir -p "$IG/diagrams"
-touch "$IG/diagrams/class.png"
+mkdir -p "$IG/keep-probe"
+touch "$IG/keep-probe/x"
 run "$T" "$S/ignored-check.sh" "$IG"
 check "ignored: cwd 가 레포 밖이어도 판정" KEEP
-has "ignored: 그림 출력 폴더 줄(레포 밖 cwd)" "keep diagrams/"
+has "ignored: 무시된 폴더 줄(레포 밖 cwd)" "keep keep-probe/"
 # 상대경로 인자는 작업 디렉터리 기준으로 푼다 — CDPATH 가 걸리면 cd 가 그쪽 같은 이름으로 가고 그 자리를 stdout 에 찍어
 # 첫 줄이 판정 키워드가 아니게 됐다(skill-repo.sh 와 같은 이유).
 mkdir -p "$T/ign-cdpath/fix+61-ign"
 run "$C" -c 'CDPATH="$1" bash "$2" fix+61-ign' _ "$T/ign-cdpath" "$S/ignored-check.sh"
 check "ignored: CDPATH 가 있어도 작업 디렉터리 기준" KEEP
-has "ignored: CDPATH 쪽이 아니라 그 워크트리를 판정" "keep diagrams/"
+has "ignored: CDPATH 쪽이 아니라 그 워크트리를 판정" "keep keep-probe/"
 rm -rf "$T/ign-cdpath"
 # - 로 시작하는 상대경로도 판정한다 — cd 가 옵션(-66…)이나 OLDPWD(- 하나)로 읽어 들어가지 못했다.
 add "$CC/-66-dash" fix/66-dash
@@ -1258,11 +1153,12 @@ check "ignored: - 하나인 상대경로" CLEAN
 g worktree remove -- "$CC/-66-dash"
 g worktree remove -- "$CC/-"
 g branch -D fix/66-dash fix/68-lone-dash
-for ((n = 0; n < 25; n++)); do : > "$IG/k$n.pyc"; done
+for ((n = 0; n < 25; n++)); do : > "$IG/k$n.keep-probe"; done
 run "$R" "$S/ignored-check.sh" "$IG"
 check "ignored: 많아도 KEEP" KEEP
 has "ignored: 20+ 표시" "keep-more 20+"
 if [ "$(printf '%s\n' "$OUT" | LC_ALL=C grep -c '^keep ')" -eq 20 ]; then ok; else bad "ignored: keep 줄은 20개" "$OUT"; fi
+rm -rf "$IG/keep-probe" "$IG"/*.keep-probe
 # .git 이 없으면 git 이 상위 레포(본 체크아웃)를 보므로 판정하지 않는다.
 run "$R" "$S/ignored-check.sh" "$C/fix+9-orphan"
 check "ignored: .git 없는 디렉터리" NOT_WORKTREE
@@ -1272,6 +1168,37 @@ run "$R" "$S/ignored-check.sh" "$C/nope"
 check "ignored: 없음" MISSING
 run "$R" "$S/ignored-check.sh"
 check_rc "ignored: 인자 없음" 2
+# repo/ignored.sh 를 불러오지 못하거나(파일이 없음·문법 오류) repo_regenerable 이 없으면 판정하지 않고 멈춘다 — 이 레포의
+# 판정이 빠진 채 CLEAN·KEEP 을 내면 안 된다. 부른 셸이 같은 이름의 함수를 export 해 두었어도 그것으로 때우지 않는다.
+mkdir -p "$T/norepo/scripts" "$T/norepo/repo"
+cp "$S"/*.sh "$T/norepo/scripts/"
+run "$R" "$T/norepo/scripts/ignored-check.sh" "$IG"
+check_rc "ignored: repo/ignored.sh 가 없으면 환경 실패" 3
+hasnt "ignored: 그때 CLEAN 을 내지 않는다" "CLEAN"
+has "ignored: 그때 무엇을 못 불러왔는지 짚는다" "실패: repo/ignored.sh 를 불러오지 못했다"
+printf '%s\n' 'repo_regenerable() {' > "$T/norepo/repo/ignored.sh"
+run "$R" "$T/norepo/scripts/ignored-check.sh" "$IG"
+check_rc "ignored: repo/ignored.sh 가 깨졌으면 환경 실패" 3
+hasnt "ignored: 깨졌을 때 CLEAN 을 내지 않는다" "CLEAN"
+: > "$T/norepo/repo/ignored.sh"
+run "$R" -c 'repo_regenerable() { return 0; }; export -f repo_regenerable; bash "$1" "$2"' _ "$T/norepo/scripts/ignored-check.sh" "$IG"
+check_rc "ignored: repo_regenerable 이 없으면 환경 실패" 3
+hasnt "ignored: 함수가 없을 때 CLEAN 을 내지 않는다" "CLEAN"
+has "ignored: 함수가 없다고 짚는다" "실패: repo/ignored.sh 에 repo_regenerable 함수가 없다"
+cp "$HERE/../repo/ignored.sh" "$T/norepo/repo/ignored.sh" || setup_fail "repo/ignored.sh 복사"
+run "$R" "$T/norepo/scripts/ignored-check.sh" "$IG"
+check "ignored: repo/ 째로 옮긴 사본은 판정한다" CLEAN
+
+# ---------------------------------------------------------------- repo/tests.sh
+# 이 레포의 게이트가 만드는 자리의 판정(repo/ignored.sh). 위에서 쓴 워크트리 "$IG" 와 이 파일의 함수를 그대로 쓴다 — 넘길 때
+# "$IG" 는 CLEAN 이고, 돌려받을 때도 CLEAN 이어야 한다(repo/tests.sh 가 끝까지 돌고 제 것을 치웠다는 뜻).
+run "$R" "$S/ignored-check.sh" "$IG"
+check "repo: 넘기기 전 CLEAN" CLEAN
+REPO_TESTS_DONE=
+. "$HERE/../repo/tests.sh" || setup_fail "repo/tests.sh 를 끝까지 돌리지 못했다"
+if [ "$REPO_TESTS_DONE" = yes ]; then ok; else bad "repo: repo/tests.sh 가 끝까지 돌았다" "마지막 줄의 REPO_TESTS_DONE=yes 에 닿지 않았다"; fi
+run "$R" "$S/ignored-check.sh" "$IG"
+check "repo: 돌려받은 뒤 CLEAN" CLEAN
 
 # ---------------------------------------------------------------- detached-check.sh
 run "$R" "$S/detached-check.sh" fix/3-detached
@@ -1974,11 +1901,39 @@ has_prefix "round-count: 깨진 .git 파일의 stderr" "실패: git 오류(레�
 
 # ---------------------------------------------------------------- 문서
 SKILL_DIR=$(cd "$HERE/.." && pwd -P)
-DOCS=("$SKILL_DIR/SKILL.md" "$SKILL_DIR/references/worktree.md" "$SKILL_DIR/references/merge-cleanup.md")
+DOCS=("$SKILL_DIR/SKILL.md" "$SKILL_DIR/references/worktree.md" "$SKILL_DIR/references/merge-cleanup.md" "$SKILL_DIR/repo/repo.md")
 for f in "${DOCS[@]}"; do
   if [ -f "$f" ]; then ok; else bad "문서: 파일이 있다" "$f"; fi
 done
 cat "${DOCS[@]}" > "$T/docs.txt" 2>/dev/null
+
+# 이 레포에만 맞는 것은 repo/ 에만 둔다(SKILL.md "이 스킬을 고칠 때") — 공통 파일은 다른 레포의 사본과 글자까지 같아야
+# 그대로 복사할 수 있다. 공통 파일에 이 레포의 이름이 있으면 실패로 낸다. 이름은 repo/repo.md 의 "레포 이름" 절에서
+# 받고(못 받으면 검사가 소리 없이 꺼지지 않게 실패), 대소문자를 가리지 않는다. 이름이 아닌 레포 사정(폴더·명령)은 못 잡는다.
+REPO_NAME=$(LC_ALL=C sed -n 's/^- 레포 이름: `\([^`]*\)`$/\1/p' "$SKILL_DIR/repo/repo.md")
+case "$REPO_NAME" in
+  '' | *$'\n'*) bad "문서: repo/repo.md 에 레포 이름 줄이 하나 있다" "받은 값: [$REPO_NAME]" ;;
+  *)
+    ok
+    OUT=$(cd "$SKILL_DIR" && find . -path ./repo -prune -o -type f -print0 | LC_ALL=C xargs -0 grep -inF -- "$REPO_NAME" /dev/null)
+    if [ -z "$OUT" ]; then ok; else bad "문서: 공통 파일에 이 레포의 이름이 없다(repo/ 로 옮긴다)" "$OUT"; fi
+    ;;
+esac
+# 공통 문서가 가리키는 repo/repo.md 의 절(`repo/repo.md` 뒤에 따옴표로 적은 이름)은 다 있고, 그 문서의 절은 어딘가에서
+# 가리킨다 — 다른 사본에서 공통 파일을 복사해 왔을 때 새로 가리킨 절을 만들지 않으면 여기서 잡는다. 줄이 나뉜 곳도 보게
+# 줄을 이어 붙인 글에서 찾는다.
+repo_sections() {
+  LC_ALL=C cat "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md | LC_ALL=C tr '\n' ' ' | LC_ALL=C tr -s ' ' |
+    LC_ALL=C grep -oE '`repo/repo\.md` "[^"]*"' | LC_ALL=C sed 's/^`repo\/repo\.md` "\(.*\)"$/\1/' | LC_ALL=C sort -u
+}
+WANT=$(repo_sections)
+HAVE=$(LC_ALL=C sed -n 's/^## //p' "$SKILL_DIR/repo/repo.md" | LC_ALL=C sort -u)
+if [ -n "$WANT" ] && [ "$WANT" = "$HAVE" ]; then ok; else bad "문서: 공통 문서가 가리키는 repo/repo.md 의 절과 그 문서의 절이 같다" "가리킨 절:
+$WANT
+있는 절:
+$HAVE"; fi
+# 제거 절차가 뜨는 사본에 repo/ 가 빠지면 사본의 ignored-check.sh 가 종료 코드 3 으로 멈춘다.
+if LC_ALL=C grep -Fq -- 'cp -R "<스킬 디렉터리>/scripts" "<스킬 디렉터리>/references" "<스킬 디렉터리>/repo" "<스킬 디렉터리>/SKILL.md" "<mktemp 가 낸 경로>/"' "$SKILL_DIR/references/worktree.md"; then ok; else bad "문서: 제거 절차의 사본에 repo/ 가 든다" "worktree.md"; fi
 
 # 스킬을 부를 때 SKILL.md 본문의 달러+숫자·달러+ARGUMENTS 자리는 인자로 치환된다.
 OUT=$(LC_ALL=C grep -nE '\$[0-9]|\$\{?ARGUMENTS' "$SKILL_DIR/SKILL.md")
@@ -2173,7 +2128,7 @@ for want in '**PR 에는 리뷰를 마친 코드만 올린다**' '**리뷰 없�
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 리뷰를 마친 코드만 push 한다" "$want"; fi
 done
 # 읽을 파일이 없으면(references 가 옮겨져 glob 이 글자 그대로 남는 등) 검사가 소리 없이 꺼지지 않게 실패로 낸다.
-OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
+OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md "$SKILL_DIR"/repo/*.md; do
   [ -f "$f" ] || { printf '%s: 읽을 파일이 없다\n' "$f"; continue; }
   LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '반영 커밋을 \*\*push한 뒤\*\*|name-only` 로 받은 목록과 한다는 것뿐이다|push 하지 않음\(<커밋>\)|돌리지 않아도 되고, 대신 이렇게 보이게 한다|라운드마다 push 하므로|그 확인이 잡으려던 기준선 어긋남이 생기지 않는다|gh pr diff([^`.]|\.\.\.|\.[^ `])*--name-only|diff ([^`.]|\.\.\.|\.[^ `])*--stat([^`.]|\.\.\.|\.[^ `])*origin/main|diff ([^`.]|\.\.\.|\.[^ `])*origin/main([^`.]|\.\.\.|\.[^ `])*--stat|PR ?을 직접 겨냥한다|push 전에 돌리면 낡은 코드를 리뷰한다' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
 done)
@@ -2190,7 +2145,7 @@ if [ -z "$OUT" ]; then ok; else bad "문서: 리뷰 전에 push 하던 옛 순�
 for want in '**매 라운드 `/code-review high --max-findings default origin/main...HEAD` 로 돌린다**' 'gh issue view <번호> --json title,body,labels,milestone,comments,state,url' '`url` 에 `/pull/` 이 들어 있으면 PR 번호다' '그 번호가 맞다는 답이어도 진행하지 않는다' '그 밖에 `state` 가 `OPEN` 이 아니면 닫힌 이슈다' '이 확인은 이 단계에서 이슈를 읽을 때마다 한다' '1단계에서 맞다는 답을 받아 진행한 닫힌 이슈' '리뷰를 돌린 실행은 건수 상한을 기본으로 되돌렸다고' '기본으로 되돌린 `/code-review` 건수 상한' '멈춘 보고에도 건수 상한을 기본으로 되돌렸다고 적는다'; do
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 열린 이슈 확인과 리뷰 건수 상한" "$want"; fi
 done
-OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
+OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md "$SKILL_DIR"/repo/*.md; do
   [ -f "$f" ] || { printf '%s: 읽을 파일이 없다\n' "$f"; continue; }
   LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE '/code-review[^`]*\.\.\.HEAD[^`]*' | LC_ALL=C sed 's/ *$//' | LC_ALL=C grep -vxF -- '/code-review high --max-findings default origin/main...HEAD' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
 done)
@@ -2216,7 +2171,7 @@ done
 # 남아 제목 줄을 줄 단위로 찾으면 놓친다. 그 명령이 실패하면 멈춘다는 구절도 같은 문구로 본다 — 빠지면 실패해 빈 출력이
 # 제목 줄이 없는 PR 로 읽혀 같은 자리에서 묻는 단계를 건너뛴다.
 # 위 검사처럼 줄을 이어 붙인 글에서 찾는다.
-OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
+OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md "$SKILL_DIR"/repo/*.md; do
   [ -f "$f" ] || { printf '%s: 읽을 파일이 없다\n' "$f"; continue; }
   LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE 'authorAssociation|소유자·구성원·협력자|(^|[^A-Za-z])(OWNER|MEMBER|COLLABORATOR)([^A-Za-z]|$)' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
 done)
@@ -2237,7 +2192,7 @@ if [ -z "$OUT" ]; then ok; else bad "문서: 읽은 적 없는 대화만 이슈�
 # 말("고치지 않고 멈춘다", "그대로 잇는다")은 옛 문장의 앞뒤를 붙여 좁혔다 — 넓게 두면 관계없는 문장이 이 이름으로 실패한다.
 # "ff 로 붙인…"·"붙이거나 합친"·"기록으로 갈음" 꼴은 좁히지 않고 통째로 막는다 — 옛 문장마다 앞뒤가 달라 좁히면 놓친다.
 # 맞는 문장이 이 검사에 걸리면 낱말을 바꿔 쓴다 — 남겨 둔 따라잡기는 문서에서 "따라잡은"·"붙기만 한"·"붙였든"으로 적는다.
-OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md; do
+OUT=$(for f in "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md "$SKILL_DIR"/repo/*.md; do
   [ -f "$f" ] || { printf '%s: 읽을 파일이 없다\n' "$f"; continue; }
   LC_ALL=C tr '\n' ' ' < "$f" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -oE 'ff ?로 붙인 커밋|ff ?로 붙이는 원격 커밋|ff ?로 붙였거나|ff ?로 붙인 뒤|붙이거나 합친|기록으로 갈음|ff-only "origin/<브랜치>". 가 되면 그대로 잇는다|5·6단계의 .merge --ff-only|ff ?로 붙였으면|ff ?로 붙인 원격 커밋|가르지 않고, 고치지 않은 채 멈|실패하면 고치지 않고 (아래대로 )?멈춘다' | while IFS= read -r m; do printf '%s: %s\n' "${f##*/}" "$m"; done
 done)
