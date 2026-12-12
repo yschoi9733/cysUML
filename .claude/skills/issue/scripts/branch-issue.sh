@@ -10,9 +10,9 @@
 # 대화 기억 대신 서 있는 자리로 가린다 — 대화는 요약되면 사라진다.
 #
 # 이슈 워크트리로 치는 것은 셋이 모두 맞을 때다.
-#   - cwd 가 <레포 루트>의 레포 안이다 — 공유 .git(--git-common-dir)이 <레포 루트>/.git 과 같은 디렉터리다(same-repo.sh
+#   - cwd 가 <레포 루트>의 레포 안이다 — 공유 .git(--git-common-dir)이 <레포 루트>/.git 과 같은 폴더다(same-repo.sh
 #     와 같은 방법. 비교는 -ef 라 NFC/NFD 표기와 무관하다). 다른 레포에 같은 이름의 브랜치가 있어도 걸리지 않는다.
-#   - 연결 워크트리다 — --git-dir 과 --git-common-dir 이 다른 디렉터리다(isolation-check.sh 와 같은 방법). 본 체크아웃이
+#   - 연결 워크트리다 — --git-dir 과 --git-common-dir 이 다른 폴더다(isolation-check.sh 와 같은 방법). 본 체크아웃이
 #     우연히 그 이름의 브랜치에 있으면 이 스킬이 만든 워크트리가 아니다.
 #   - 브랜치 이름이 이 스킬의 규약 `<타입>/<번호>-<슬러그>` 다(SKILL.md 1단계 — 슬러그는 영어 소문자·숫자·`-` 만). 옛 이름 꼴 `<타입>+<번호>-<슬러그>`·
 #     `worktree-<타입>+<번호>-<슬러그>` 도 친다 — 이어받기가 push 된 옛 이름을 일부러 그대로 두고, 7단계도 그 꼴에서
@@ -29,11 +29,11 @@
 #     SAME       이슈 워크트리 안이고 브랜치의 번호가 <이슈번호>와 같다. 다음 줄들은 FOUND 와 같다
 #     DIFFERENT  이슈 워크트리 안인데 번호가 다르다. 다음 줄들은 FOUND 와 같다
 #     NONE       위와 같다
-#   CWD_GONE     작업 디렉터리가 이미 지워졌다
+#   CWD_GONE     작업 폴더가 이미 지워졌다
 #   reason 은 not-in-repo(레포 밖) · other-repo(다른 레포) · main-checkout(본 체크아웃이나 그 하위) · detached ·
 #   not-convention(규약 밖 이름이거나 명령에 넣을 수 없는 이름) · dangling(브랜치 ref 가 지워져 등록과 폴더만 남았다 —
 #   앞선 정리가 branch -D 까지 하고 멈춘 자리다. 이슈 작업을 이어 할 자리가 아니라 묻는다) 중 하나다.
-# 종료 코드: 0 판정함 · 2 사용법(인자 개수, <레포 루트>/.git 디렉터리가 없다, <이슈번호>가 1 이상의 정수가 아니다)
+# 종료 코드: 0 판정함 · 2 사용법(인자 개수, <레포 루트>/.git 폴더가 없다, <이슈번호>가 1 이상의 정수가 아니다)
 # · 3 환경 실패(git 이 "레포가 아니다" 밖의 이유로 실패했다 — lib.sh rev_parse)
 
 builtin unset -f -- $(builtin compgen -A function) || { echo "실패: 부른 셸에서 물려받은 함수를 지우지 못했다(lib.sh 머리말)" >&2; exit 3; }
@@ -46,7 +46,7 @@ declare -F die_usage die_env rev_parse git_err_not_repo git_err_line lower_ascii
 if [ $# -lt 1 ] || [ $# -gt 2 ] || [ -z "$1" ]; then
   die_usage "branch-issue.sh <레포 루트> [<이슈번호>]"
 fi
-[ -d "$1/.git" ] || die_usage "본 체크아웃 루트가 아니다(.git 디렉터리가 없다): $1"
+[ -d "$1/.git" ] || die_usage "본 체크아웃 루트가 아니다(.git 폴더가 없다): $1"
 want=
 if [ $# -eq 2 ]; then
   case "$2" in
@@ -71,7 +71,7 @@ fi
 dirs=$REV_OUT
 # 한 번 불러 두 줄로 받는다(isolation-check.sh 와 같은 이유).
 case "$dirs" in
-  *$'\n'*$'\n'*) die_env "git 디렉터리 경로에 개행이 있어 판정하지 못했다" ;;
+  *$'\n'*$'\n'*) die_env "git 폴더 경로에 개행이 있어 판정하지 못했다" ;;
   *$'\n'*) ;;
   *) die_env "git rev-parse 가 두 줄을 내지 않았다: $dirs" ;;
 esac

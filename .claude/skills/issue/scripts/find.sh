@@ -11,14 +11,14 @@
 #   branch  branch 줄이 refs/heads/<브랜치> 다 (규약 밖 이름이 브랜치를 쥔 경우를 잡는다)
 # <브랜치>는 바이트 그대로 비교한다 — git 출력에서 옮겨 쓴다. 이름·경로 비교만 NFC·ASCII 대소문자를
 # 무시하므로, 대소문자만 다른 브랜치명으로 부르면 이름으로 잡힌 레코드가 MISMATCH 로 나온다(안전한 쪽).
-# 후보가 하나여도 같은 디렉터리에 표기(NFC/NFD)만 다른 등록이 또 있으면 AMBIGUOUS 다 — 절대경로 remove 는
+# 후보가 하나여도 같은 폴더에 표기(NFC/NFD)만 다른 등록이 또 있으면 AMBIGUOUS 다 — 절대경로 remove 는
 # 모델이 친 NFC 바이트와 같은 쪽을 지우므로, 고른 레코드가 아닌 쌍둥이가 지워질 수 있다.
 #
 # stdout 첫 줄
 #   MAIN_HOLDS           본 체크아웃이 refs/heads/<브랜치> 를 쥐고 있다 (늘 먼저 본다)
 #   FOUND                대상이 하나로 좁혀졌고, 그 레코드가 브랜치를 쥐고 있거나 detached 다
 #   MISMATCH             대상이 하나인데 다른 브랜치를 쥐고 있다
-#   AMBIGUOUS            대상 후보가 둘 이상이다 — 같은 디렉터리의 쌍둥이 등록이면 match same-dir 가 붙는다
+#   AMBIGUOUS            대상 후보가 둘 이상이다 — 같은 폴더의 쌍둥이 등록이면 match same-dir 가 붙는다
 #   DETACHED_CANDIDATES  <경로> 없이 불렀고 후보가 없는데, origin/main 에 없는 커밋에 선 detached 연결
 #                        워크트리가 있다. origin/main 에 이미 있는 커밋에 선 것은 이 브랜치의 커밋 위가
 #                        아니라서 뺀다. HEAD 를 못 읽거나 origin/main 이 없으면 남긴다(안전한 쪽)

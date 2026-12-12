@@ -39,22 +39,22 @@ for n in draw.cpython-310.pyc. draw.cpython-310.pyc.12a draw.cpython-310.pyc.tmp
   has "ignored: 그 __pycache__ 줄($n)" "keep src/cysuml/__pycache__/"
   rm -f "$IG/src/cysuml/__pycache__/$n"
 done
-# *.pyc 이름이든 임시 파일 이름이든 링크·디렉터리면 사람이 본다.
+# *.pyc 이름이든 임시 파일 이름이든 링크·폴더면 사람이 본다.
 for n in draw.cpython-312.pyc.123 link.cpython-312.pyc; do
   ln -s draw.cpython-312.pyc "$IG/src/cysuml/__pycache__/$n" || setup_fail "ignored 링크 $n"
   run "$R" "$S/ignored-check.sh" "$IG"
   check "ignored: __pycache__ 안의 링크($n)" KEEP
   rm -f "$IG/src/cysuml/__pycache__/$n"
 done
-mkdir "$IG/src/cysuml/__pycache__/draw.cpython-312.pyc.124" || setup_fail "ignored 임시 파일 이름 디렉터리"
+mkdir "$IG/src/cysuml/__pycache__/draw.cpython-312.pyc.124" || setup_fail "ignored 임시 파일 이름 폴더"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 임시 파일 이름의 디렉터리" KEEP
+check "ignored: 임시 파일 이름의 폴더" KEEP
 rmdir "$IG/src/cysuml/__pycache__/draw.cpython-312.pyc.124"
-# 안에 *.pyc 만 든 하위 디렉터리여도 사람이 본다.
-mkdir "$IG/src/cysuml/__pycache__/sub" || setup_fail "ignored __pycache__ 하위 디렉터리"
+# 안에 *.pyc 만 든 하위 폴더여도 사람이 본다.
+mkdir "$IG/src/cysuml/__pycache__/sub" || setup_fail "ignored __pycache__ 하위 폴더"
 : > "$IG/src/cysuml/__pycache__/sub/draw.cpython-312.pyc"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 하위 디렉터리가 든 __pycache__" KEEP
+check "ignored: 하위 폴더가 든 __pycache__" KEEP
 rm -rf "$IG/src/cysuml/__pycache__/sub"
 # 최상위 build/·dist/ 는 게이트가 만드는 자리가 아니고, .gitignore 에 걸려 사람이 둔 스크립트가 숨을 수 있다 — 사람이
 # 본다(이전 리뷰에서 나온 기준이다).

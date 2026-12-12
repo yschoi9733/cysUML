@@ -4,8 +4,8 @@
 # 사용: inside.sh <경로>
 #
 # cwd 에서 위로 거슬러 올라가며 inode(-ef)로 비교한다 — cwd 하나만 비교하면 하위에 서 있는
-# 경우를 놓치고, 문자열로 비교하면 NFC/NFD 표기가 달라 틀린다. 디렉터리 이름이나
-# git rev-parse --git-dir 로도 보지 않는다(고아 디렉터리에는 .git 이 없어 git 이 상위 레포를
+# 경우를 놓치고, 문자열로 비교하면 NFC/NFD 표기가 달라 틀린다. 폴더 이름이나
+# git rev-parse --git-dir 로도 보지 않는다(고아 폴더에는 .git 이 없어 git 이 상위 레포를
 # 낸다).
 #
 # stdout

@@ -1,6 +1,6 @@
 #!/bin/bash
-# /issue 판정 스크립트(scripts/) 테스트. 임시 디렉터리에 레포와 워크트리를 여러 모양으로
-# 만들어 각 스크립트를 돌리고 기대값과 맞춘다. 끝나면 임시 디렉터리를 지운다.
+# /issue 판정 스크립트(scripts/) 테스트. 임시 폴더에 레포와 워크트리를 여러 모양으로
+# 만들어 각 스크립트를 돌리고 기대값과 맞춘다. 끝나면 임시 폴더를 지운다.
 #
 # 사용: bash .claude/skills/issue/tests/run.sh
 # 실패가 하나라도 있으면 종료 코드 1.
@@ -9,7 +9,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 S=$(cd "$HERE/../scripts" && pwd -P)
 T=$(mktemp -d "${TMPDIR:-/tmp}/issue-skill-test.XXXXXX") || exit 1
 T=$(cd "$T" && pwd -P)
-# 권한 테스트가 도중에 끊겨 000 으로 남은 디렉터리도 지울 수 있게 권한부터 되돌린다.
+# 권한 테스트가 도중에 끊겨 000 으로 남은 폴더도 지울 수 있게 권한부터 되돌린다.
 trap 'chmod -R u+rwx "$T" 2>/dev/null; rm -rf "$T"' EXIT
 
 # 사용자 전역 설정(기본 브랜치·훅·서명 등)이 끼어들지 않게 한다.
@@ -72,7 +72,7 @@ g() { git -C "$R" "$@" >/dev/null 2>&1 || setup_fail "git $*"; }
 add() { g worktree add -q --no-track "$1" -b "$2" origin/main; }
 
 # ---------------------------------------------------------------- 준비
-# 한글 디렉터리가 NFD 로 저장된 상태를 만든다(클론 자리가 한글 폴더 아래일 수 있다). 같은 디렉터리를 NFC 로도 부른다.
+# 한글 폴더가 NFD 로 저장된 상태를 만든다(클론 자리가 한글 폴더 아래일 수 있다). 같은 폴더를 NFC 로도 부른다.
 NFD_GUT=$(printf '\xe1\x84\x80\xe1\x85\xae\xe1\x86\xba')
 NFC_GUT=$(printf '\xea\xb5\xbf')
 R="$T/p-$NFD_GUT/repo"
@@ -136,7 +136,7 @@ git -C "$R2" init -q -b main && git -C "$R2" commit -q --allow-empty -m init &&
 run "$R" "$S/same-repo.sh" "$R"
 check "same-repo: 본 체크아웃" SAME_REPO
 run "$RC_" "$S/same-repo.sh" "$R"
-check "same-repo: 같은 디렉터리를 NFC 표기로 연 cwd" SAME_REPO
+check "same-repo: 같은 폴더를 NFC 표기로 연 cwd" SAME_REPO
 run "$R/.claude" "$S/same-repo.sh" "$R"
 check "same-repo: 본 체크아웃 하위(--git-common-dir 이 상대경로로 나오는 자리)" SAME_REPO
 run "$CC/fix+5-unique" "$S/same-repo.sh" "$R"
@@ -153,16 +153,16 @@ printf 'gitdir: %s\n' "$T/same-repo-nowhere/.git/worktrees/x" > "$T/same-repo-br
 run "$T/same-repo-broken" "$S/same-repo.sh" "$R"
 check_rc "same-repo: 깨진 .git 파일은 환경 실패" 3
 hasnt "same-repo: 그때 NOT_IN_REPO 를 내지 않는다" "NOT_IN_REPO"
-# SKILL.md "시작하기 전에"가 이 문구로 "작업 디렉터리의 git 이 깨졌다"를 가린다.
+# SKILL.md "시작하기 전에"가 이 문구로 "작업 폴더의 git 이 깨졌다"를 가린다.
 has_prefix "same-repo: 그 stderr 는 git 오류다" "실패: git 오류(레포 밖이 아니다): fatal: "
-# 임시 디렉터리에 못 써도 판정을 낸다 — 판정 전에 임시 파일을 만들면 그 실패가 "git 이 깨졌다"(종료 코드 3)로
+# 임시 폴더에 못 써도 판정을 낸다 — 판정 전에 임시 파일을 만들면 그 실패가 "git 이 깨졌다"(종료 코드 3)로
 # 읽힌다. 셋 다 앞으로 그러지 않게 지키는 회귀 방지다(한때 isolation-check.sh 만 임시 파일을 썼다).
 run "$T" -c 'TMPDIR="$1" bash "$2" "$3"' _ "$T/no-such-tmp" "$S/same-repo.sh" "$R"
-check "same-repo: 임시 디렉터리에 못 써도 판정한다" NOT_IN_REPO
+check "same-repo: 임시 폴더에 못 써도 판정한다" NOT_IN_REPO
 run "$T" -c 'TMPDIR="$1" bash "$2" "$3"' _ "$T/no-such-tmp" "$S/skill-repo.sh" "$T"
-check "skill-repo: 임시 디렉터리에 못 써도 판정한다" NOT_IN_REPO
+check "skill-repo: 임시 폴더에 못 써도 판정한다" NOT_IN_REPO
 run "$T" -c 'TMPDIR="$1" bash "$2"' _ "$T/no-such-tmp" "$S/isolation-check.sh"
-check "isolation: 임시 디렉터리에 못 써도 판정한다" MOVABLE
+check "isolation: 임시 폴더에 못 써도 판정한다" MOVABLE
 run_in_deleted_cwd "$T/gone-1" "$S/same-repo.sh" "$R"
 check "same-repo: cwd 가 지워짐" CWD_GONE
 run "$R" "$S/same-repo.sh" "$CC/fix+5-unique"
@@ -198,20 +198,20 @@ check "skill-repo: .claude/worktrees 안 워크트리" FOUND
 skill_root_is "skill-repo: 그 레포의 본 체크아웃" "$R"
 run "$R2" "$S/skill-repo.sh" "$RS/.claude/skills/issue"
 check "skill-repo: 다른 레포 안에서 불러도" FOUND
-skill_root_is "skill-repo: 작업 디렉터리와 무관하다" "$RS"
-# 상대경로 인자에 CDPATH 가 걸려도 작업 디렉터리 기준으로 푼다 — 안 비우면 cd 가 CDPATH 쪽 같은 이름으로 가고
+skill_root_is "skill-repo: 작업 폴더와 무관하다" "$RS"
+# 상대경로 인자에 CDPATH 가 걸려도 작업 폴더 기준으로 푼다 — 안 비우면 cd 가 CDPATH 쪽 같은 이름으로 가고
 # 그 자리를 stdout 에 찍어 출력이 섞인다.
 git init -q -b main "$T/skill-repo-other" || setup_fail "skill-repo CDPATH 레포"
 mkdir -p "$T/skill-repo-other/.claude/skills/issue"
 run "$RS" -c 'CDPATH="$1" bash "$2" .claude/skills/issue' _ "$T/skill-repo-other" "$S/skill-repo.sh"
 check "skill-repo: CDPATH 가 있어도" FOUND
-skill_root_is "skill-repo: CDPATH 쪽이 아니라 작업 디렉터리 기준" "$RS"
+skill_root_is "skill-repo: CDPATH 쪽이 아니라 작업 폴더 기준" "$RS"
 # 공유 .git 이 <루트>/.git 꼴이 아니면 본 체크아웃을 구하지 못한 것이니 환경 실패로 멈춘다.
 git init -q -b main --separate-git-dir "$T/skill-repo-sep.git" "$T/skill-repo-sep" || setup_fail "skill-repo separate-git-dir 레포"
 run "$T" "$S/skill-repo.sh" "$T/skill-repo-sep"
 check_rc "skill-repo: 공유 .git 이 <루트>/.git 꼴이 아니면 환경 실패" 3
 run "$T" "$S/skill-repo.sh" "$T/skill-repo-nowhere"
-check "skill-repo: 없는 디렉터리" GONE
+check "skill-repo: 없는 폴더" GONE
 mkdir -p "$T/skill-repo-norepo"
 run "$T" "$S/skill-repo.sh" "$T/skill-repo-norepo"
 check "skill-repo: 레포 밖" NOT_IN_REPO
@@ -225,17 +225,17 @@ run "$T" "$S/skill-repo.sh"
 check_rc "skill-repo: 인자 없음" 2
 # 없는 것만 GONE 이다 — 파일을 넘기면 사용법 오류다(GONE 이면 문서가 앞선 요청의 루트를 다시 쓰게 해 실수를 가린다).
 run "$T" "$S/skill-repo.sh" "$RS/.claude/skills/issue/../../../.git/HEAD"
-check_rc "skill-repo: 디렉터리가 아닌 경로" 2
+check_rc "skill-repo: 폴더가 아닌 경로" 2
 ln -s "$T/skill-repo-nowhere-target" "$T/skill-repo-dangling"
 run "$T" "$S/skill-repo.sh" "$T/skill-repo-dangling"
 check_rc "skill-repo: 끊긴 링크" 2
-# 들어가지 못하는 디렉터리는 레포 밖이 아니라 환경 실패다. root 는 000 폴더도 열므로 root 가 아닐 때만.
+# 들어가지 못하는 폴더는 레포 밖이 아니라 환경 실패다. root 는 000 폴더도 열므로 root 가 아닐 때만.
 if [ "$(id -u)" -ne 0 ]; then
   mkdir -p "$RS/locked-skill"
   chmod 000 "$RS/locked-skill"
   run "$T" "$S/skill-repo.sh" "$RS/locked-skill"
   chmod 755 "$RS/locked-skill"
-  check_rc "skill-repo: 들어가지 못하는 디렉터리는 환경 실패" 3
+  check_rc "skill-repo: 들어가지 못하는 폴더는 환경 실패" 3
   hasnt "skill-repo: 그때 NOT_IN_REPO 를 내지 않는다" "NOT_IN_REPO"
 fi
 RU="$T/skill-repo-\$unsafe"
@@ -246,8 +246,8 @@ has_prefix "skill-repo: 그 루트는 명령에 옮기지 않게 escaped 로" "p
 
 # ---------------------------------------------------------------- isolation-check.sh
 # 옮겨도 되는 세션인지 서 있는 자리로 가린다. 연결 워크트리는 --git-dir 과 --git-common-dir 이 다른지로 본다 —
-# --git-dir 에 /.git/worktrees/ 가 있는지만 보면 공유 git 디렉터리 이름이 .git 이 아닌 레포의 워크트리를 놓친다.
-# 그 경로 검사도 함께 둔다 — 연결 워크트리 안의 서브모듈은 두 값이 같은 디렉터리라 앞의 비교로는 안 걸린다.
+# --git-dir 에 /.git/worktrees/ 가 있는지만 보면 공유 git 폴더 이름이 .git 이 아닌 레포의 워크트리를 놓친다.
+# 그 경로 검사도 함께 둔다 — 연결 워크트리 안의 서브모듈은 두 값이 같은 폴더라 앞의 비교로는 안 걸린다.
 run "$R" "$S/isolation-check.sh"
 check "isolation: 본 체크아웃" MOVABLE
 run "$R/.claude" "$S/isolation-check.sh"
@@ -293,16 +293,16 @@ git init -q -b main --separate-git-dir "$T/isolation-sep.git" "$T/isolation-sep"
 git -C "$T/isolation-sep" commit -q --allow-empty -m init || setup_fail "isolation separate-git-dir 커밋"
 git -C "$T/isolation-sep" worktree add -q "$T/isolation-sep-wt" -b w/1 || setup_fail "isolation separate-git-dir 워크트리"
 run "$T/isolation-sep-wt" "$S/isolation-check.sh"
-check "isolation: 공유 git 디렉터리 이름이 .git 이 아닌 레포의 워크트리" ISOLATED
+check "isolation: 공유 git 폴더 이름이 .git 이 아닌 레포의 워크트리" ISOLATED
 has "isolation: 그것도 연결 워크트리로" "reason linked-worktree"
 run "$T/isolation-sep" "$S/isolation-check.sh"
 check "isolation: 그 레포의 본 체크아웃" MOVABLE
-# 서브모듈 배치를 흉내 낸다 — git 디렉터리를 연결 워크트리의 git 디렉터리 아래 modules/ 에 둔 레포.
+# 서브모듈 배치를 흉내 낸다 — git 폴더를 연결 워크트리의 git 폴더 아래 modules/ 에 둔 레포.
 git init -q -b main "$T/isolation-sup" || setup_fail "isolation 서브모듈 상위 레포"
 git -C "$T/isolation-sup" commit -q --allow-empty -m init || setup_fail "isolation 서브모듈 상위 커밋"
 git -C "$T/isolation-sup" worktree add -q "$T/isolation-sup-wt" -b w/1 || setup_fail "isolation 서브모듈 상위 워크트리"
 sup_wt_gitdir=$(git -C "$T/isolation-sup-wt" rev-parse --path-format=absolute --git-dir) ||
-  setup_fail "isolation 서브모듈 상위 워크트리의 git 디렉터리"
+  setup_fail "isolation 서브모듈 상위 워크트리의 git 폴더"
 mkdir -p "$sup_wt_gitdir/modules" "$T/isolation-sup/.git/modules"
 git init -q -b main --separate-git-dir "$sup_wt_gitdir/modules/lib" "$T/isolation-sup-wt/vendor/lib" ||
   setup_fail "isolation 서브모듈"
@@ -316,7 +316,7 @@ check "isolation: 본 체크아웃 안의 서브모듈" MOVABLE
 run "$T/skill-repo-norepo" "$S/isolation-check.sh"
 check "isolation: 레포 밖" MOVABLE
 run_in_deleted_cwd "$T/isolation-gone" "$S/isolation-check.sh"
-check "isolation: 작업 디렉터리가 지워짐" CWD_GONE
+check "isolation: 작업 폴더가 지워짐" CWD_GONE
 run "$R" "$S/isolation-check.sh" x
 check_rc "isolation: 인자를 받지 않는다" 2
 # git 이 "레포가 아니다" 밖의 이유로 실패하면 MOVABLE 로 통과시키지 않고 멈춘다 — 지워진 등록을 가리키는 .git 파일.
@@ -326,12 +326,12 @@ run "$T/isolation-broken" "$S/isolation-check.sh"
 check_rc "isolation: 지워진 등록을 가리키는 .git 파일은 환경 실패" 3
 hasnt "isolation: 그때 MOVABLE 을 내지 않는다" "MOVABLE"
 has_prefix "isolation: 그 stderr 는 git 오류다" "실패: git 오류(레포 밖이 아니다): fatal: "
-# git rev-parse 를 한 번 불러 두 줄로 받으므로, git 디렉터리 경로에 개행이 있으면 줄을 갈라 읽을 수 없다 — 판정하지
+# git rev-parse 를 한 번 불러 두 줄로 받으므로, git 폴더 경로에 개행이 있으면 줄을 갈라 읽을 수 없다 — 판정하지
 # 않고 멈춘다.
 NL_REPO="$T/isolation-nl"$'\n'"repo"
 git init -q -b main "$NL_REPO" || setup_fail "isolation 개행 경로 레포"
 run "$NL_REPO" "$S/isolation-check.sh"
-check_rc "isolation: git 디렉터리 경로에 개행이 있으면 환경 실패" 3
+check_rc "isolation: git 폴더 경로에 개행이 있으면 환경 실패" 3
 hasnt "isolation: 그때 MOVABLE 을 내지 않는다(개행)" "MOVABLE"
 # lib.sh git_err_not_repo 는 파일 시스템 경계에서 멈춘 문구도 레포 밖으로 친다 — 실제 경계는 테스트에서 만들기 어려워
 # git 이 내는 문구 그대로 본다. 지워진 등록을 가리키는 .git 파일의 문구는 레포 밖이 아니다.
@@ -437,11 +437,11 @@ run "$T/skill-repo-norepo" "$S/branch-issue.sh" "$RB"
 check "branch-issue: 레포 밖" NONE
 has "branch-issue: 레포 밖 사유" "reason not-in-repo"
 run_in_deleted_cwd "$T/bi-gone" "$S/branch-issue.sh" "$RB"
-check "branch-issue: 작업 디렉터리가 지워짐" CWD_GONE
+check "branch-issue: 작업 폴더가 지워짐" CWD_GONE
 run "$RB" "$S/branch-issue.sh"
 check_rc "branch-issue: 레포 루트 없이 부르면 사용법 오류" 2
 run "$RB" "$S/branch-issue.sh" "$T/skill-repo-norepo"
-check_rc "branch-issue: 레포 루트에 .git 디렉터리가 없으면 사용법 오류" 2
+check_rc "branch-issue: 레포 루트에 .git 폴더가 없으면 사용법 오류" 2
 for bad_num in 0 01 abc -1 ''; do
   run "$RB" "$S/branch-issue.sh" "$RB" "$bad_num"
   check_rc "branch-issue: 이슈 번호가 1 이상의 정수가 아니면 사용법 오류([$bad_num])" 2
@@ -667,11 +667,11 @@ run "$R" "$S/residue.sh" 1
 check "residue: 앞자리 0 이 든 남의 이름이 있어도 이슈 1 판정은 그대로" RESIDUE
 hasnt "residue: 앞자리 0 이 든 남의 이름은 잡지 않는다" "branch docs/01-intro"
 g branch -D docs/01-intro
-# 옛 중첩 디렉터리 안의 잔재가 링크여도 잡는다 — 바깥 스캔만 링크를 보면 CLEAN 이 된다(이전 codex 지적).
+# 옛 중첩 폴더 안의 잔재가 링크여도 잡는다 — 바깥 스캔만 링크를 보면 CLEAN 이 된다(이전 codex 지적).
 mkdir -p "$T/linked-target2"
 ln -s "$T/linked-target2" "$C/fix/60-linked"
 run "$R" "$S/residue.sh" 60
-check "residue: 중첩 디렉터리 안의 링크 잔재" RESIDUE
+check "residue: 중첩 폴더 안의 링크 잔재" RESIDUE
 has "residue: 그 링크가 고아로 잡힌다" "orphan $C/fix/60-linked"
 hasnt "residue: 111 은 11 이 아님" "branch fix/111-x"
 run "$R" "$S/residue.sh" 9
@@ -697,7 +697,7 @@ git -C "$CC/fix+3-detached" checkout -q --detach fix/3-detached || setup_fail "�
 run "$CC/fix+3-detached" "$S/residue.sh" 3
 hasnt "residue: detached 유사 줄은 브랜치가 아니다" "branch (HEAD detached at refs/heads/fix/3-detached)"
 count_lines "residue: 그 브랜치 줄은 하나뿐" "branch fix/3-detached" 1
-# 디렉터리를 가리키는 심볼릭 링크도 컨테이너 스캔에 잡혀야 한다 — -type d 만 보면 CLEAN 이 나온다.
+# 폴더를 가리키는 심볼릭 링크도 컨테이너 스캔에 잡혀야 한다 — -type d 만 보면 CLEAN 이 나온다.
 mkdir -p "$T/linked-target"
 ln -s "$T/linked-target" "$C/fix+50-link"
 run "$R" "$S/residue.sh" 50
@@ -706,7 +706,7 @@ has_prefix "residue: 링크가 고아로 잡힌다" "orphan .*fix+50-link"
 # 번호 없는 머지 정리(references/merge-cleanup.md)가 컨테이너를 훑는 명령도 그 링크를 모은다 — 문서의 명령 그대로다.
 OUT=$(find -H "$C" -mindepth 1 -maxdepth 1 \( -type d -o -type l \))
 has "머지 정리 find: 컨테이너 안 링크도 모은다" "$C/fix+50-link"
-has "머지 정리 find: 디렉터리도 모은다" "$C/fix+9-orphan"
+has "머지 정리 find: 폴더도 모은다" "$C/fix+9-orphan"
 # 등록된 워크트리를 가리키는 링크: worktree 줄은 링크 경로가 아니라 등록 경로여야 하고(링크 경로로 내면 화면이
 # 실상과 다르고 등록 목록 루프가 -ef 로 진짜 경로를 건너뛴다), 링크 자체는 link 줄로 따로 낸다.
 mkdir -p "$T/regs"
@@ -719,10 +719,10 @@ hasnt "residue: 링크 경로를 worktree 줄로 내지 않는다" "worktree $C/
 has "residue: 링크 자체는 link 줄로" "link $C/fix+52-linkreg"
 has "residue: 링크가 가리키는 등록은 link-target 줄로" "link-target $T/regs/fix+52-real"
 count_lines "residue: 링크로 닿은 등록도 한 번만" "worktree $T/regs/fix+52-real" 1
-# 컨테이너 안의 등록을 가리키는 링크: 스캔이 링크와 실제 디렉터리로 같은 등록에 두 번 닿아도 한 번만 낸다.
+# 컨테이너 안의 등록을 가리키는 링크: 스캔이 링크와 실제 폴더로 같은 등록에 두 번 닿아도 한 번만 낸다.
 ln -s "$CC/fix+5-unique" "$C/fix+5-alias"
 run "$R" "$S/residue.sh" 5
-count_lines "residue: 링크와 실제 디렉터리로 두 번 닿아도 한 번만" "worktree $CC/fix+5-unique" 1
+count_lines "residue: 링크와 실제 폴더로 두 번 닿아도 한 번만" "worktree $CC/fix+5-unique" 1
 has "residue: 컨테이너 안을 가리키는 링크도 link 줄" "link $C/fix+5-alias"
 hasnt "residue: 링크 경로는 orphan 이 아니다" "orphan $C/fix+5-alias"
 run "$R" "$S/orphan-check.sh" "$C/fix+5-alias"
@@ -748,7 +748,7 @@ run "$R" "$S/residue.sh" 7
 check "residue: prunable 로 남은 브랜치" RESIDUE
 has "residue: prunable 브랜치" "branch fix/7-prunable"
 run "$R" "$S/residue.sh" 24
-check "residue: 디렉터리·브랜치 없이 등록만 남음" RESIDUE
+check "residue: 폴더·브랜치 없이 등록만 남음" RESIDUE
 has "residue: 남은 등록" "worktree $CC/fix+24-ghost"
 hasnt "residue: 지워진 브랜치는 안 나옴" "branch fix/24-ghost"
 run "$R" "$S/residue.sh" 99
@@ -772,8 +772,8 @@ for bad_num in 02 ''; do
 done
 run "$T" "$S/residue.sh" 5
 check_rc "residue: 레포 밖" 3
-# 컨테이너나 옛 중첩 디렉터리를 읽지 못하면 CLEAN(잔재 없음)을 내지 않고 멈춘다 — CLEAN 이면 2단계가 새
-# 워크트리로 가 버린다(이전 codex 지적). root 는 000 디렉터리도 읽으므로 root 가 아닐 때만 본다.
+# 컨테이너나 옛 중첩 폴더를 읽지 못하면 CLEAN(잔재 없음)을 내지 않고 멈춘다 — CLEAN 이면 2단계가 새
+# 워크트리로 가 버린다(이전 codex 지적). root 는 000 폴더도 읽으므로 root 가 아닐 때만 본다.
 if [ "$(id -u)" -ne 0 ]; then
   chmod 000 "$C"
   run "$R" "$S/residue.sh" 99
@@ -785,8 +785,8 @@ if [ "$(id -u)" -ne 0 ]; then
   chmod 000 "$C/fix"
   run "$R" "$S/residue.sh" 11
   chmod 755 "$C/fix"
-  check_rc "residue: 옛 중첩 디렉터리를 읽지 못하면 환경 실패" 3
-  has "residue: 그때 못 읽은 옛 중첩 디렉터리를 짚는다" "실패: 끝까지 읽지 못했다 — 사람이 직접 확인해야 한다: $C/fix"
+  check_rc "residue: 옛 중첩 폴더를 읽지 못하면 환경 실패" 3
+  has "residue: 그때 못 읽은 옛 중첩 폴더를 짚는다" "실패: 끝까지 읽지 못했다 — 사람이 직접 확인해야 한다: $C/fix"
 fi
 # 옛 타입 폴더가 심볼릭 링크면 따라가지 않고 그 링크만 남의 고아로 보고한다 — 링크 너머는 레포 밖일 수 있어 그
 # 안을 고아로 내면 확인 없이 지워진다. 안의 잔재는 놓친다(알려진 한계). 끊긴 링크도 판정을 막지 않는다.
@@ -820,18 +820,18 @@ rm "$RL/.claude/worktrees"
 ln -s "$T/unmounted-volume" "$RL/.claude/worktrees"
 run "$RL" "$S/residue.sh" 78
 check_rc "residue: 끊긴 컨테이너 링크는 환경 실패" 3
-has "residue: 그 링크를 짚는다(컨테이너)" "실패: 컨테이너 자리가 디렉터리가 아니다(끊긴 링크이거나 파일이다) — 사람이 직접 확인해야 한다: $RL/.claude/worktrees"
+has "residue: 그 링크를 짚는다(컨테이너)" "실패: 컨테이너 자리가 폴더가 아니다(끊긴 링크이거나 파일이다) — 사람이 직접 확인해야 한다: $RL/.claude/worktrees"
 rm "$RL/.claude/worktrees"
 touch "$RL/.claude/worktrees"
 run "$RL" "$S/residue.sh" 78
 check_rc "residue: 컨테이너 자리가 파일이면 환경 실패" 3
-has "residue: 그 파일을 짚는다" "실패: 컨테이너 자리가 디렉터리가 아니다(끊긴 링크이거나 파일이다) — 사람이 직접 확인해야 한다: $RL/.claude/worktrees"
+has "residue: 그 파일을 짚는다" "실패: 컨테이너 자리가 폴더가 아니다(끊긴 링크이거나 파일이다) — 사람이 직접 확인해야 한다: $RL/.claude/worktrees"
 rm "$RL/.claude/worktrees"
 rmdir "$RL/.claude"
 ln -s "$T/unmounted-claude" "$RL/.claude"
 run "$RL" "$S/residue.sh" 78
 check_rc "residue: .claude 가 끊긴 링크면 환경 실패" 3
-has "residue: 그 링크를 짚는다(.claude)" "실패: 컨테이너 자리가 디렉터리가 아니다(끊긴 링크이거나 파일이다) — 사람이 직접 확인해야 한다: $RL/.claude"
+has "residue: 그 링크를 짚는다(.claude)" "실패: 컨테이너 자리가 폴더가 아니다(끊긴 링크이거나 파일이다) — 사람이 직접 확인해야 한다: $RL/.claude"
 rm "$RL/.claude"
 mkdir -p "$T/real-claude/worktrees/fix+79-old"
 ln -s "$T/real-claude" "$RL/.claude"
@@ -875,7 +875,7 @@ run "$R" "$S/orphan-check.sh" "$C/nope"
 check "orphan: 없음" MISSING
 mkdir -p "$C/fix+20-empty"
 run "$R" "$S/orphan-check.sh" "$C/fix+20-empty/"
-check "orphan: 빈 디렉터리(끝 /)" EMPTY
+check "orphan: 빈 폴더(끝 /)" EMPTY
 mkdir -p "$C/fix+21-link"
 ln -s / "$C/fix+21-link/root"
 run "$R" "$S/orphan-check.sh" "$C/fix+21-link"
@@ -886,16 +886,16 @@ run "$R" "$S/orphan-check.sh" "$C/fix+23-dslink"
 check "orphan: .DS_Store 이름의 심볼릭 링크" OTHER_FILES
 mkdir -p "$C/fix+22-dsdir/.DS_Store"
 run "$R" "$S/orphan-check.sh" "$C/fix+22-dsdir"
-check "orphan: .DS_Store 가 디렉터리" OTHER_FILES
-# 읽을 수 없는 디렉터리는 판정하지 않는다 — 목록이 비어 EMPTY(묻지 않고 지우는 판정)가 나오면 안 된다.
-# root 는 000 디렉터리도 읽으므로 이 검사는 root 가 아닐 때만 한다.
+check "orphan: .DS_Store 가 폴더" OTHER_FILES
+# 읽을 수 없는 폴더는 판정하지 않는다 — 목록이 비어 EMPTY(묻지 않고 지우는 판정)가 나오면 안 된다.
+# root 는 000 폴더도 읽으므로 이 검사는 root 가 아닐 때만 한다.
 if [ "$(id -u)" -ne 0 ]; then
   mkdir -p "$C/fix+59-locked-top"
   touch "$C/fix+59-locked-top/work.txt"
   chmod 000 "$C/fix+59-locked-top"
   run "$R" "$S/orphan-check.sh" "$C/fix+59-locked-top"
   chmod 755 "$C/fix+59-locked-top"
-  check_rc "orphan: 읽을 수 없는 디렉터리는 환경 실패" 3
+  check_rc "orphan: 읽을 수 없는 폴더는 환경 실패" 3
   hasnt "orphan: 그때 EMPTY 를 내지 않는다" "EMPTY"
   has "orphan: 그때 못 읽은 폴더를 짚는다" "실패: 끝까지 읽지 못했다 — 사람이 직접 확인해야 한다: $C/fix+59-locked-top"
   mkdir -p "$C/fix+60-locked-sub/sub"
@@ -903,23 +903,23 @@ if [ "$(id -u)" -ne 0 ]; then
   chmod 000 "$C/fix+60-locked-sub/sub"
   run "$R" "$S/orphan-check.sh" "$C/fix+60-locked-sub"
   chmod 755 "$C/fix+60-locked-sub/sub"
-  check_rc "orphan: 읽을 수 없는 하위 디렉터리도 환경 실패" 3
+  check_rc "orphan: 읽을 수 없는 하위 폴더도 환경 실패" 3
   # 하위 폴더를 못 읽어도 메시지는 넘긴 폴더를 짚는다 — 사람이 볼 자리는 그 폴더다.
   has "orphan: 하위를 못 읽어도 넘긴 폴더를 짚는다" "실패: 끝까지 읽지 못했다 — 사람이 직접 확인해야 한다: $C/fix+60-locked-sub"
 fi
-# 되살아난 캐시 디렉터리도 사람이 본다 — 하위 디렉터리는 그 자체로 다른 파일이다.
+# 되살아난 캐시 폴더도 사람이 본다 — 하위 폴더는 그 자체로 다른 파일이다.
 mkdir -p "$C/fix+58-cache/.cache"
 touch "$C/fix+58-cache/.cache/.DS_Store"
 run "$R" "$S/orphan-check.sh" "$C/fix+58-cache"
-check "orphan: 하위 디렉터리가 있으면 .DS_Store 뿐이어도 다른 파일" OTHER_FILES
-has "orphan: 하위 디렉터리 목록" "other .cache"
-# 지운 워크트리 자리를 Finder 로 열면 .DS_Store 가 다시 써지며 디렉터리가 되살아난다.
+check "orphan: 하위 폴더가 있으면 .DS_Store 뿐이어도 다른 파일" OTHER_FILES
+has "orphan: 하위 폴더 목록" "other .cache"
+# 지운 워크트리 자리를 Finder 로 열면 .DS_Store 가 다시 써지며 폴더가 되살아난다.
 add "$CC/fix+17-revived" fix/17-revived
 rm -rf "$CC/fix+17-revived"
 mkdir -p "$CC/fix+17-revived"
 touch "$CC/fix+17-revived/.DS_Store"
 run "$R" "$S/orphan-check.sh" "$C/fix+17-revived"
-check "orphan: prunable 등록 자리에 디렉터리가 되살아남" REGISTERED
+check "orphan: prunable 등록 자리에 폴더가 되살아남" REGISTERED
 mkdir -p "$T/outside-orphan"
 run "$R" "$S/orphan-check.sh" "$T/outside-orphan"
 check "orphan: 컨테이너 밖" EMPTY
@@ -1055,8 +1055,8 @@ touch "$IG/scratchpad/issue-rounds/x"
 printf '%s\n' "counted=3 cap=10 streak=0" > "$IG/scratchpad/sub/issue-rounds"
 ln -s "$IG/scratchpad/sub/issue-rounds" "$IG/scratchpad/issue-rereview-rounds"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 셈 기록 이름의 디렉터리·링크·깊은 자리" KEEP
-has "ignored: 셈 기록 이름의 디렉터리" "keep scratchpad/issue-rounds/"
+check "ignored: 셈 기록 이름의 폴더·링크·깊은 자리" KEEP
+has "ignored: 셈 기록 이름의 폴더" "keep scratchpad/issue-rounds/"
 has "ignored: 셈 기록 이름의 링크" "keep scratchpad/issue-rereview-rounds"
 has "ignored: 더 깊은 자리의 셈 기록 이름" "keep scratchpad/sub/"
 rm -rf "$IG/scratchpad"
@@ -1086,26 +1086,26 @@ touch "$IG/scratchpad/issue-round-log.md/x"
 printf '%s\n' '## 1/10 라운드 — 본 커밋 abc1234' >> "$IG/scratchpad/sub/issue-round-log.md"
 ln -s "$IG/scratchpad/sub/issue-round-log.md" "$IG/scratchpad/issue-rereview-round-log.md"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 라운드 기록 이름의 디렉터리·링크·깊은 자리" KEEP
-has "ignored: 라운드 기록 이름의 디렉터리" "keep scratchpad/issue-round-log.md/"
+check "ignored: 라운드 기록 이름의 폴더·링크·깊은 자리" KEEP
+has "ignored: 라운드 기록 이름의 폴더" "keep scratchpad/issue-round-log.md/"
 has "ignored: 라운드 기록 이름의 링크" "keep scratchpad/issue-rereview-round-log.md"
 has "ignored: 더 깊은 자리의 라운드 기록 이름" "keep scratchpad/sub/"
 rm -rf "$IG/scratchpad"
-# - 로 시작하는 이름도 빈 디렉터리로 잘못 읽지 않는다(ls 옵션으로 읽히면 출력이 비어 '빈 디렉터리'가 된다).
+# - 로 시작하는 이름도 빈 폴더로 잘못 읽지 않는다(ls 옵션으로 읽히면 출력이 비어 '빈 폴더'가 된다).
 mkdir -p "$IG/-results"
 touch "$IG/-results/r.json"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: - 로 시작하는 비지 않은 디렉터리" KEEP
-has "ignored: 그 디렉터리 줄" "keep -results/"
+check "ignored: - 로 시작하는 비지 않은 폴더" KEEP
+has "ignored: 그 폴더 줄" "keep -results/"
 rm -rf "$IG/-results"
 # 하네스가 워크트리 안에 만드는 빈 .claude/worktrees/ 는 무시 대상이지만 잃을 것이 없다.
 mkdir -p "$IG/.claude/worktrees"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 빈 무시 디렉터리는 CLEAN" CLEAN
+check "ignored: 빈 무시 폴더는 CLEAN" CLEAN
 mkdir -p "$IG/.claude/worktrees/nested"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: 비지 않은 무시 디렉터리는 KEEP" KEEP
-has "ignored: 그 디렉터리 줄" "keep .claude/worktrees/"
+check "ignored: 비지 않은 무시 폴더는 KEEP" KEEP
+has "ignored: 그 폴더 줄" "keep .claude/worktrees/"
 rmdir "$IG/.claude/worktrees/nested"
 # 이름이 줄바꿈뿐인 파일도 내용이다 — ls 출력을 명령 치환으로 받으면 줄바꿈이 떨어져 '비었다'가 된다.
 : > "$IG/.claude/worktrees/"$'\n'
@@ -1117,12 +1117,12 @@ g config status.showUntrackedFiles no
 run "$R" "$S/ignored-check.sh" "$IG"
 g config --unset status.showUntrackedFiles
 check "ignored: showUntrackedFiles=no 설정에서도 판정" CLEAN
-# .DS_Store 는 파일일 때만 다시 만들 수 있는 것이다 — 같은 이름의 디렉터리는 orphan-check 와 같게 사람이 본다.
+# .DS_Store 는 파일일 때만 다시 만들 수 있는 것이다 — 같은 이름의 폴더는 orphan-check 와 같게 사람이 본다.
 mkdir -p "$IG/src/.DS_Store"
 touch "$IG/src/.DS_Store/notes.txt"
 run "$R" "$S/ignored-check.sh" "$IG"
-check "ignored: .DS_Store 디렉터리는 KEEP" KEEP
-has "ignored: 그 디렉터리 줄" "keep src/.DS_Store/"
+check "ignored: .DS_Store 폴더는 KEEP" KEEP
+has "ignored: 그 폴더 줄" "keep src/.DS_Store/"
 rm -rf "$IG/src/.DS_Store"
 # 링크는 이름이 맞아도 지워도 되는 것으로 치지 않는다.
 ln -s / "$IG/.idea-link"
@@ -1136,11 +1136,11 @@ touch "$IG/keep-probe/x"
 run "$T" "$S/ignored-check.sh" "$IG"
 check "ignored: cwd 가 레포 밖이어도 판정" KEEP
 has "ignored: 무시된 폴더 줄(레포 밖 cwd)" "keep keep-probe/"
-# 상대경로 인자는 작업 디렉터리 기준으로 푼다 — CDPATH 가 걸리면 cd 가 그쪽 같은 이름으로 가고 그 자리를 stdout 에 찍어
+# 상대경로 인자는 작업 폴더 기준으로 푼다 — CDPATH 가 걸리면 cd 가 그쪽 같은 이름으로 가고 그 자리를 stdout 에 찍어
 # 첫 줄이 판정 키워드가 아니게 됐다(skill-repo.sh 와 같은 이유).
 mkdir -p "$T/ign-cdpath/fix+61-ign"
 run "$C" -c 'CDPATH="$1" bash "$2" fix+61-ign' _ "$T/ign-cdpath" "$S/ignored-check.sh"
-check "ignored: CDPATH 가 있어도 작업 디렉터리 기준" KEEP
+check "ignored: CDPATH 가 있어도 작업 폴더 기준" KEEP
 has "ignored: CDPATH 쪽이 아니라 그 워크트리를 판정" "keep keep-probe/"
 rm -rf "$T/ign-cdpath"
 # - 로 시작하는 상대경로도 판정한다 — cd 가 옵션(-66…)이나 OLDPWD(- 하나)로 읽어 들어가지 못했다.
@@ -1161,7 +1161,7 @@ if [ "$(printf '%s\n' "$OUT" | LC_ALL=C grep -c '^keep ')" -eq 20 ]; then ok; el
 rm -rf "$IG/keep-probe" "$IG"/*.keep-probe
 # .git 이 없으면 git 이 상위 레포(본 체크아웃)를 보므로 판정하지 않는다.
 run "$R" "$S/ignored-check.sh" "$C/fix+9-orphan"
-check "ignored: .git 없는 디렉터리" NOT_WORKTREE
+check "ignored: .git 없는 폴더" NOT_WORKTREE
 run "$R" "$S/ignored-check.sh" "$IG/src"
 check "ignored: 워크트리 하위 폴더" NOT_WORKTREE
 run "$R" "$S/ignored-check.sh" "$C/nope"
@@ -1216,13 +1216,13 @@ run "$T" "$S/detached-check.sh" fix/5-unique
 check_rc "detached: 레포 밖" 3
 
 # ---------------------------------------------------------------- 쌍둥이 등록·detached 필터·원격 전용·깨진 HEAD
-# 같은 디렉터리에 표기만 다른 등록이 둘이면, 후보가 하나여도 AMBIGUOUS 여야 한다(절대경로 remove 가 쌍둥이를 지운다).
+# 같은 폴더에 표기만 다른 등록이 둘이면, 후보가 하나여도 AMBIGUOUS 여야 한다(절대경로 remove 가 쌍둥이를 지운다).
 git -C "$R" -c core.precomposeunicode=false worktree add -q --no-track "$C/exp-twin" -b fix/30-twin origin/main \
   >/dev/null 2>&1 || setup_fail "쌍둥이 NFD 등록"
 rm -rf "$C/exp-twin"
 add "$CC/exp-twin" fix/30-other
 run "$R" "$S/find.sh" "$SNAP" fix/30-twin
-check "find: 같은 디렉터리에 표기만 다른 등록이 둘" AMBIGUOUS
+check "find: 같은 폴더에 표기만 다른 등록이 둘" AMBIGUOUS
 has "find: 쌍둥이 표시" "match same-dir"
 
 # DETACHED_CANDIDATES 는 origin/main 에 이미 있는 커밋에 선 detached 를 뺀다.
@@ -1706,22 +1706,22 @@ fi
 
 # ---------------------------------------------------------------- dangling 등록의 remove 동작
 # 문서 0번 ④의 dangling 갈래가 기대는 git 동작을 고정한다.
-# 디렉터리가 남은 dangling 등록: HEAD 를 못 읽어 전부 미커밋으로 보여 remove 가 거부한다.
+# 폴더가 남은 dangling 등록: HEAD 를 못 읽어 전부 미커밋으로 보여 remove 가 거부한다.
 add "$CC/fix+41-dangle" fix/41-dangle
 touch "$CC/fix+41-dangle/wip.txt"
 g update-ref -d refs/heads/fix/41-dangle
 run "$R" -c 'git worktree remove -- "$1"' _ "$CC/fix+41-dangle"
-has_prefix "dangling: 디렉터리가 남으면 remove 가 거부" "fatal: .*contains modified or untracked files"
+has_prefix "dangling: 폴더가 남으면 remove 가 거부" "fatal: .*contains modified or untracked files"
 run "$R" "$S/find.sh" "$SNAP" fix/41-dangle
-check "find: 디렉터리가 남은 dangling 등록" FOUND
+check "find: 폴더가 남은 dangling 등록" FOUND
 has "find: dangling 표시" "dangling yes"
-# 디렉터리까지 없는 dangling 등록(prunable): remove 가 exit 0 으로 등록만 지운다.
+# 폴더까지 없는 dangling 등록(prunable): remove 가 exit 0 으로 등록만 지운다.
 g worktree remove -- "$CC/fix+24-ghost"
 run "$R" "$S/find.sh" "$SNAP" fix/24-ghost
 hasnt "find: dangling+prunable 등록은 remove 로 치워진다" "path $CC/fix+24-ghost"
 
 # ---------------------------------------------------------------- 되살아난 prunable 등록
-# 사람이 디렉터리를 지운 뒤 Finder·JetBrains IDE 가 되살리면 remove 로는 못 지우고 prune 으로만 치운다(문서 3번 갈래의 전제).
+# 사람이 폴더를 지운 뒤 Finder·JetBrains IDE 가 되살리면 remove 로는 못 지우고 prune 으로만 치운다(문서 3번 갈래의 전제).
 # prune 은 다른 prunable 픽스처도 지우므로 맨 끝에 둔다.
 run "$R" "$S/orphan-check.sh" "$C/fix+17-revived"
 check "orphan: 되살아난 prunable 자리" REGISTERED
@@ -1766,10 +1766,10 @@ has "round-count: counted 줄" "counted 3"
 has "round-count: cap 줄" "cap 10"
 has "round-count: streak 줄" "streak 1"
 if [ "$(printf '%s\n' "$OUT" | LC_ALL=C grep -c '')" -eq 4 ]; then ok; else bad "round-count: FOUND 는 네 줄이다" "$OUT"; fi
-# 워크트리 하위 디렉터리에서 불러도 최상위의 기록을 읽는다.
+# 워크트리 하위 폴더에서 불러도 최상위의 기록을 읽는다.
 mkdir -p "$QW/src/deep"
 run "$QW/src/deep" "$S/round-count.sh" review
-has "round-count: 하위 디렉터리에서 불러도 최상위 기록" "counted 3"
+has "round-count: 하위 폴더에서 불러도 최상위 기록" "counted 3"
 # 끝 줄바꿈이 없어도 읽는다(사람이 편집기로 고친 경우).
 printf '%s' "counted=4 cap=10 streak=0" > "$QW/scratchpad/issue-rounds"
 run "$QW" "$S/round-count.sh" review
@@ -1826,12 +1826,12 @@ for v in "counted=0 cap=0 streak=0" "counted=1 cap=10 streak=4"; do
   check "round-count: 셈이 맞지 않으면 BROKEN [$v]" BROKEN
   has "round-count: 셈이 맞지 않으면 reason range [$v]" "reason range"
 done
-# 일반 파일이 아니면 BROKEN type — 디렉터리, 심볼릭 링크(가리키는 파일이 맞는 꼴이어도), 끊긴 링크.
+# 일반 파일이 아니면 BROKEN type — 폴더, 심볼릭 링크(가리키는 파일이 맞는 꼴이어도), 끊긴 링크.
 rm -f "$QW/scratchpad/issue-rounds"
 mkdir "$QW/scratchpad/issue-rounds"
 run "$QW" "$S/round-count.sh" review
-check "round-count: 디렉터리면" BROKEN
-has "round-count: 디렉터리면 reason type" "reason type"
+check "round-count: 폴더면" BROKEN
+has "round-count: 폴더면 reason type" "reason type"
 rmdir "$QW/scratchpad/issue-rounds"
 printf '%s\n' "counted=1 cap=10 streak=0" > "$T/rc-target"
 ln -s "$T/rc-target" "$QW/scratchpad/issue-rounds"
@@ -1933,7 +1933,7 @@ $WANT
 있는 절:
 $HAVE"; fi
 # 제거 절차가 뜨는 사본에 repo/ 가 빠지면 사본의 ignored-check.sh 가 종료 코드 3 으로 멈춘다.
-if LC_ALL=C grep -Fq -- 'cp -R "<스킬 디렉터리>/scripts" "<스킬 디렉터리>/references" "<스킬 디렉터리>/repo" "<스킬 디렉터리>/SKILL.md" "<mktemp 가 낸 경로>/"' "$SKILL_DIR/references/worktree.md"; then ok; else bad "문서: 제거 절차의 사본에 repo/ 가 든다" "worktree.md"; fi
+if LC_ALL=C grep -Fq -- 'cp -R "<스킬 폴더>/scripts" "<스킬 폴더>/references" "<스킬 폴더>/repo" "<스킬 폴더>/SKILL.md" "<mktemp 가 낸 경로>/"' "$SKILL_DIR/references/worktree.md"; then ok; else bad "문서: 제거 절차의 사본에 repo/ 가 든다" "worktree.md"; fi
 
 # 스킬을 부를 때 SKILL.md 본문의 달러+숫자·달러+ARGUMENTS 자리는 인자로 치환된다.
 OUT=$(LC_ALL=C grep -nE '\$[0-9]|\$\{?ARGUMENTS' "$SKILL_DIR/SKILL.md")
@@ -2206,7 +2206,7 @@ if [ -z "$OUT" ]; then ok; else bad "문서: push 거부 뒤 스스로 붙이거
 # 같아야 한다 — 하나만 바뀌면 셈을 못 잇거나 머지 정리가 매번 멈춘다. 쓰기는 git config 가 아니다 — 격리 세션의 명령
 # 가드가 공유 설정에 쓰는 git config 를 거부한다(실측). 사람에게 셈을 알려 달라고 하던 옛 인계 문구가 돌아오면 기록과
 # 사람 말이 둘 다 셈의 출처가 된다.
-for want in '- **셈 기록** — ' 'printf '"'"'%s\n'"'"' "counted=<센 라운드 수> cap=<상한> streak=<연속 3회 셈>" > "<워크트리 루트>/scratchpad/issue-rounds"' 'printf '"'"'%s\n'"'"' "counted=<센 라운드 수> cap=<상한> streak=<연속 3회 셈>" > "<워크트리 루트>/scratchpad/issue-rereview-rounds"' 'mkdir -p "<워크트리 루트>/scratchpad"' 'printf '"'"'%s\n'"'"' "counted=0 cap=10 streak=0" > "<워크트리 루트>/scratchpad/issue-rounds"' 'bash "<스킬 디렉터리>/scripts/round-count.sh" review' '`bash "<스킬 디렉터리>/scripts/round-count.sh" rereview`' '- `NONE`·`BROKEN` — 기록이 없거나' '사람이 그 요청에서 셈을 밝혔으면 밝힌 것은 기록보다 그 값을 쓴다' '일부만 밝혔으면 나머지는 `FOUND` 면 기록에서 잇고' '`streak` 가 3 이면 앞 실행이 연속 3회로 멈춘 것이니' '`counted=0 cap=10 streak=0` 을 쓰고'; do
+for want in '- **셈 기록** — ' 'printf '"'"'%s\n'"'"' "counted=<센 라운드 수> cap=<상한> streak=<연속 3회 셈>" > "<워크트리 루트>/scratchpad/issue-rounds"' 'printf '"'"'%s\n'"'"' "counted=<센 라운드 수> cap=<상한> streak=<연속 3회 셈>" > "<워크트리 루트>/scratchpad/issue-rereview-rounds"' 'mkdir -p "<워크트리 루트>/scratchpad"' 'printf '"'"'%s\n'"'"' "counted=0 cap=10 streak=0" > "<워크트리 루트>/scratchpad/issue-rounds"' 'bash "<스킬 폴더>/scripts/round-count.sh" review' '`bash "<스킬 폴더>/scripts/round-count.sh" rereview`' '- `NONE`·`BROKEN` — 기록이 없거나' '사람이 그 요청에서 셈을 밝혔으면 밝힌 것은 기록보다 그 값을 쓴다' '일부만 밝혔으면 나머지는 `FOUND` 면 기록에서 잇고' '`streak` 가 3 이면 앞 실행이 연속 3회로 멈춘 것이니' '`counted=0 cap=10 streak=0` 을 쓰고'; do
   if LC_ALL=C grep -Fq -- "$want" "$SKILL_DIR/SKILL.md"; then ok; else bad "문서: 셈은 워크트리의 셈 기록 파일로 잇는다" "$want"; fi
 done
 for want in '  review) name=issue-rounds ;;' '  rereview) name=issue-rereview-rounds ;;'; do
@@ -2225,7 +2225,7 @@ if [ -z "$OUT" ]; then ok; else bad "문서: 옛 인계 문구와 브랜치 설�
 # 막는다 — 반영한 뒤의 코드로 보면 고친 지적이 결함 아님으로 적혀 그 라운드로 게이트가 닫히고, 그 규칙은 셀프 리뷰가
 # 라운드마다 새 빈틈을 찾아 덜어 냈다. 끊긴 라운드의 지적을 다음 라운드 후보로 넘기던 문장도 같은 이유로 덜어 냈다
 # (상한 10회를 이 계열의 빈틈을 메우는 데 썼다). 위 검사처럼 줄을 이어 붙인 글에서 찾는다.
-for want in '- **라운드 기록 파일** — ' 'printf '"'"'%s\n'"'"' '"'"'<줄>'"'"' '"'"'<줄>'"'"' >> "<워크트리 루트>/scratchpad/issue-round-log.md"' 'printf '"'"'%s\n'"'"' '"'"'<줄>'"'"' '"'"'<줄>'"'"' >> "<워크트리 루트>/scratchpad/issue-rereview-round-log.md"' '**리뷰 실행이 끝나면** 셈 기록을 쓴 바로 뒤에, 반영하기 전에 덧붙인다' '**반영을 마치면**(반영 커밋을 만든 뒤' '줄 안에는 작은따옴표를 쓰지 않는다' '**이 파일은 덧붙이기만 하고 바꿔 쓰거나 지우지 않는다**' '**PR 본문에 라운드를 실었으면 그 파일에 `PR #<번호> 본문에 여기까지 실음` 한 줄을 덧붙인다**' 'PR 본문과 보고(멈춘 보고도)에는 그 파일을 Read 해 거기서 옮긴다' '**이어받은 실행은 셈 기록을 읽을 때 라운드 기록 파일도 Read 한다**' '파일이 없으면 묻지 않고 새로 적고, 그렇다고 보고한다' '두 파일을 Read 해 거기서 옮긴다' '4단계 "라운드 기록 파일"의 실음 줄 규칙으로 가린다' '최종 목록을 받지 못한 실행은 지적이 없다고 적지 않고 목록을 받지 못했다고 적는다' '지적이 없던 라운드와 버린 라운드는 덧붙일 것이 없다' '기준선이 어긋나 버린 라운드는 지적을 옮기지 않고 버렸다는 것과 이유를 적는다' '라운드마다 한 줄인 표 — 본 커밋, 지적 수, P1·P2 수, 반영 커밋. 그 루프에서 돈 라운드를 모두 싣는다(4단계 루프는 그 파일 전부, 6단계 재리뷰는 이번 반영 지시의 구분 줄 아래다)' '남은 P1·P2 와, 멈춘 이유가 된 지적의 내용' '지금의 셈 — 지금까지 센 라운드 수와 상한(n/10 꼴), 연속 3회 셈' '전체 기록이 있는 곳 — PR 의 기록 칸이나 기록 파일의 절대경로. PR 본문에 아직 안 실린 라운드가 있으면 그렇다고 밝힌다' '파일이 길어 Read 한 번에 다 오지 않으면 끝까지 이어 읽는다' '쓰기가 실패하면 멈추고, 쓰지 못한 라운드를 그 보고에 싣는다' '새 파일이라 구분 줄부터 덧붙이며, 파일이 있으면 같은 지시라 구분 줄은 새로 넣지 않는다' '본문에 옮긴 줄이 있는 파일마다 쓴다' '상한에 닿은 라운드였으면 아래 상한대로 멈추고 묻는다' '라운드 기록 파일에 그렇게 했다고 한 줄 적고 실음 줄을 덧붙인다' '이 지시의 구분 줄이 아직 없으면' '`issue-rereview-round-log.md`)에 4단계처럼 덧붙인다' '무엇을 반영하라는 지시인지 적은 구분 줄을 먼저 덧붙이고' '반영을 마치기 전에 멈추게 되면 그때까지 낸 판정을 덧붙이고 멈춘다' '판정을 잃었으면 지어내거나 다시 판정하지 않고 잃었다고 적은 뒤, 그 라운드로는 게이트를 닫지 않고 한 라운드 더 돈다' '파일에 없는 라운드는 옮겨 싣지 않고, 지적이나 판정이 빠진 라운드는 적힌 그대로 싣는다' '작은따옴표가 들었으면 그대로 옮기지 않고 그 자리를 말로 풀어 적는다' '셀프 리뷰를 마치지 않은 채 올리는 커밋과 그렇게 하라는 답' '그런 줄이 없으면(다른 PR 의 번호가 적힌 줄만 있어도) 전부가 그렇다' '없는 파일은 실을 라운드가 없는 것이다' '그 안의 라운드는 4단계 라운드 기록 파일에 남아 있어 다음에 본문을 쓸 때 실린다' '재리뷰의 반영 지시(기록 파일의 구분 줄)마다의 라운드는 칸을 따로 두고' '센 라운드 수를 1/10부터 다시 센다는 줄이 있으면(연속 3회 셈이나 재출현 셈만 다시 세는 줄은 아니다) 거기서도 칸을 나눠' '**지적이나 판정이 빠진 라운드는 다른 대화가 채우거나 다시 판정하지 않는다** — 적힌 그대로 두고 PR 본문에도 그대로 싣는다' '`# 재리뷰 — <무엇을 반영하라는 지시인지>` 꼴로 적는다' '`# 1/10부터 다시 셈 — <이유>` 꼴' '어느 줄에든(판정 근거, 사람이 준 답도) 홈 디렉터리 경로와 CLAUDE.md 가 커밋에 넣지 말라는 것' '바뀌었거나 새로 낸 판정과 반영 커밋만 덧붙인다' '파일은 레포 기준 상대경로로 적는다' '첫 줄에 몇 번째 라운드의 판정인지와 그 라운드가 본 커밋을 다시 적는다' '성공하면 5단계 그 항목대로 기록 파일에 실음 줄을 덧붙인다' 'PR 에 아직 없는 라운드를(그 항목이 기록 파일에서 고른다' '6단계의 새 반영 지시로 다시 세는 것은 그 지시의 구분 줄이 이 줄을 대신하니 이 줄은 넣지 않는다' '본문을 쓰기 전에 재리뷰 루프의 기록 파일에 먼저 적고' '마크다운이나 GitHub 이 달리 읽는 글자가 든 낱말은 백틱으로 감싸거나 말로 풀어 적는다' '표식 줄(구분 줄, 다시 세는 줄, 실음 줄)은 정한 머리 꼴을 그대로 적는다' '머리 뒤에 적는 지시와 이유는 5단계가 기록 칸의 summary 에 옮기니 그런 낱말을 백틱으로 감싸지 않고 말로 풀어 적는다' 'summary 에 그 칸이 무엇을 담았는지 백틱 없이 짧게 적는다' 'summary 안에서는 백틱이 글자 그대로 보이고 백틱으로 감싼 `#<숫자>` 도 링크가 된다'; do
+for want in '- **라운드 기록 파일** — ' 'printf '"'"'%s\n'"'"' '"'"'<줄>'"'"' '"'"'<줄>'"'"' >> "<워크트리 루트>/scratchpad/issue-round-log.md"' 'printf '"'"'%s\n'"'"' '"'"'<줄>'"'"' '"'"'<줄>'"'"' >> "<워크트리 루트>/scratchpad/issue-rereview-round-log.md"' '**리뷰 실행이 끝나면** 셈 기록을 쓴 바로 뒤에, 반영하기 전에 덧붙인다' '**반영을 마치면**(반영 커밋을 만든 뒤' '줄 안에는 작은따옴표를 쓰지 않는다' '**이 파일은 덧붙이기만 하고 바꿔 쓰거나 지우지 않는다**' '**PR 본문에 라운드를 실었으면 그 파일에 `PR #<번호> 본문에 여기까지 실음` 한 줄을 덧붙인다**' 'PR 본문과 보고(멈춘 보고도)에는 그 파일을 Read 해 거기서 옮긴다' '**이어받은 실행은 셈 기록을 읽을 때 라운드 기록 파일도 Read 한다**' '파일이 없으면 묻지 않고 새로 적고, 그렇다고 보고한다' '두 파일을 Read 해 거기서 옮긴다' '4단계 "라운드 기록 파일"의 실음 줄 규칙으로 가린다' '최종 목록을 받지 못한 실행은 지적이 없다고 적지 않고 목록을 받지 못했다고 적는다' '지적이 없던 라운드와 버린 라운드는 덧붙일 것이 없다' '기준선이 어긋나 버린 라운드는 지적을 옮기지 않고 버렸다는 것과 이유를 적는다' '라운드마다 한 줄인 표 — 본 커밋, 지적 수, P1·P2 수, 반영 커밋. 그 루프에서 돈 라운드를 모두 싣는다(4단계 루프는 그 파일 전부, 6단계 재리뷰는 이번 반영 지시의 구분 줄 아래다)' '남은 P1·P2 와, 멈춘 이유가 된 지적의 내용' '지금의 셈 — 지금까지 센 라운드 수와 상한(n/10 꼴), 연속 3회 셈' '전체 기록이 있는 곳 — PR 의 기록 칸이나 기록 파일의 절대경로. PR 본문에 아직 안 실린 라운드가 있으면 그렇다고 밝힌다' '파일이 길어 Read 한 번에 다 오지 않으면 끝까지 이어 읽는다' '쓰기가 실패하면 멈추고, 쓰지 못한 라운드를 그 보고에 싣는다' '새 파일이라 구분 줄부터 덧붙이며, 파일이 있으면 같은 지시라 구분 줄은 새로 넣지 않는다' '본문에 옮긴 줄이 있는 파일마다 쓴다' '상한에 닿은 라운드였으면 아래 상한대로 멈추고 묻는다' '라운드 기록 파일에 그렇게 했다고 한 줄 적고 실음 줄을 덧붙인다' '이 지시의 구분 줄이 아직 없으면' '`issue-rereview-round-log.md`)에 4단계처럼 덧붙인다' '무엇을 반영하라는 지시인지 적은 구분 줄을 먼저 덧붙이고' '반영을 마치기 전에 멈추게 되면 그때까지 낸 판정을 덧붙이고 멈춘다' '판정을 잃었으면 지어내거나 다시 판정하지 않고 잃었다고 적은 뒤, 그 라운드로는 게이트를 닫지 않고 한 라운드 더 돈다' '파일에 없는 라운드는 옮겨 싣지 않고, 지적이나 판정이 빠진 라운드는 적힌 그대로 싣는다' '작은따옴표가 들었으면 그대로 옮기지 않고 그 자리를 말로 풀어 적는다' '셀프 리뷰를 마치지 않은 채 올리는 커밋과 그렇게 하라는 답' '그런 줄이 없으면(다른 PR 의 번호가 적힌 줄만 있어도) 전부가 그렇다' '없는 파일은 실을 라운드가 없는 것이다' '그 안의 라운드는 4단계 라운드 기록 파일에 남아 있어 다음에 본문을 쓸 때 실린다' '재리뷰의 반영 지시(기록 파일의 구분 줄)마다의 라운드는 칸을 따로 두고' '센 라운드 수를 1/10부터 다시 센다는 줄이 있으면(연속 3회 셈이나 재출현 셈만 다시 세는 줄은 아니다) 거기서도 칸을 나눠' '**지적이나 판정이 빠진 라운드는 다른 대화가 채우거나 다시 판정하지 않는다** — 적힌 그대로 두고 PR 본문에도 그대로 싣는다' '`# 재리뷰 — <무엇을 반영하라는 지시인지>` 꼴로 적는다' '`# 1/10부터 다시 셈 — <이유>` 꼴' '어느 줄에든(판정 근거, 사람이 준 답도) 홈 폴더 경로와 CLAUDE.md 가 커밋에 넣지 말라는 것' '바뀌었거나 새로 낸 판정과 반영 커밋만 덧붙인다' '파일은 레포 기준 상대경로로 적는다' '첫 줄에 몇 번째 라운드의 판정인지와 그 라운드가 본 커밋을 다시 적는다' '성공하면 5단계 그 항목대로 기록 파일에 실음 줄을 덧붙인다' 'PR 에 아직 없는 라운드를(그 항목이 기록 파일에서 고른다' '6단계의 새 반영 지시로 다시 세는 것은 그 지시의 구분 줄이 이 줄을 대신하니 이 줄은 넣지 않는다' '본문을 쓰기 전에 재리뷰 루프의 기록 파일에 먼저 적고' '마크다운이나 GitHub 이 달리 읽는 글자가 든 낱말은 백틱으로 감싸거나 말로 풀어 적는다' '표식 줄(구분 줄, 다시 세는 줄, 실음 줄)은 정한 머리 꼴을 그대로 적는다' '머리 뒤에 적는 지시와 이유는 5단계가 기록 칸의 summary 에 옮기니 그런 낱말을 백틱으로 감싸지 않고 말로 풀어 적는다' 'summary 에 그 칸이 무엇을 담았는지 백틱 없이 짧게 적는다' 'summary 안에서는 백틱이 글자 그대로 보이고 백틱으로 감싼 `#<숫자>` 도 링크가 된다'; do
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 라운드 기록은 워크트리의 라운드 기록 파일에 둔다" "$want"; fi
 done
 if LC_ALL=C grep -Fqx -- '    scratchpad/issue-round-log.md | scratchpad/issue-rereview-round-log.md)' "$S/ignored-check.sh"; then ok; else bad "문서: ignored-check.sh 가 라운드 기록 두 파일을 지워도 되는 것으로 친다" "regenerable()"; fi
@@ -2242,12 +2242,12 @@ for want in '**게이트 결과는 게이트 명령의 종료 코드로 확인�
   if LC_ALL=C grep -Fq -- "$want" <<< "$SKILL_JOINED"; then ok; else bad "문서: 게이트는 종료 코드로 확인한다" "$want"; fi
 done
 
-# 번호 없는 머지 정리는 컨테이너의 링크도 모은다 — -type d 만 보면 디렉터리를 가리키는 링크 잔재를 놓친다(residue.sh 와
-# 같은 이유, 위 "머지 정리 find" 테스트). 고아 디렉터리를 지우기 직전의 재확인과 재개 판정은 other-more 줄까지 본다 —
+# 번호 없는 머지 정리는 컨테이너의 링크도 모은다 — -type d 만 보면 폴더를 가리키는 링크 잔재를 놓친다(residue.sh 와
+# 같은 이유, 위 "머지 정리 find" 테스트). 고아 폴더를 지우기 직전의 재확인과 재개 판정은 other-more 줄까지 본다 —
 # 20개를 보여 주고 승인받은 뒤 새 파일이 21번째 뒤로 가면 other 줄은 그대로다(위 orphan-check.sh 의 20개 경계 테스트).
 if LC_ALL=C grep -Fq -- 'find -H "<레포 루트>/.claude/worktrees" -mindepth 1 -maxdepth 1 \( -type d -o -type l \)' "$SKILL_DIR/references/merge-cleanup.md"; then ok; else bad "문서: 번호 없는 머지 정리가 링크도 모은다" "merge-cleanup.md"; fi
 OUT=$(LC_ALL=C grep -nF -- '-maxdepth 1 -type d`' "${DOCS[@]}")
-if [ -z "$OUT" ]; then ok; else bad "문서: 디렉터리만 모으는 옛 find 가 남지 않았다" "$OUT"; fi
+if [ -z "$OUT" ]; then ok; else bad "문서: 폴더만 모으는 옛 find 가 남지 않았다" "$OUT"; fi
 for want in '`OTHER_FILES` 이고, `other-more` 줄이 없고, 사람이' '`OTHER_FILES` 이고 `other-more` 줄 없이 `other` 목록이'; do
   if LC_ALL=C grep -Fq -- "$want" "$SKILL_DIR/references/worktree.md"; then ok; else bad "문서: 고아 재확인은 other-more 줄까지 본다" "$want"; fi
 done
