@@ -1200,7 +1200,7 @@ def _route(r: Relation, a: PlacedBox, b: PlacedBox, path: str, t: RelationType, 
            aim: Optional[Point] = None) -> tuple[Optional[tuple[Point, ...]], list[str], Point]:
     """관계선의 점들(선 끝은 요소가 향하게 한 점(anchor — 보통 테두리 가운데. 도착 요소에서 종류마다 정한 점(aim, _aim이 고른다)을
     향하는 선은 그 점)에서 첫·마지막 꺾는 점으로, 꺾는 점이 없으면 다른 요소의 그 점으로 가는 선이 테두리와 만나는 곳)과, 그렇게 그을
-    수 없으면 그 까닭들, 그리고 출발 요소에서 선을 낸 점(_from_at — from 쪽 끝 모양도 이 점을 받는다). aim을 향하는 선은 끝 꺾는
+    수 없으면 그 이유들, 그리고 출발 요소에서 선을 낸 점(_from_at — from 쪽 끝 모양도 이 점을 받는다). aim을 향하는 선은 끝 꺾는
     점들의 x를 aim의 x로 맞춘다(_snap)."""
     cb = aim or b.anchor
     assert cb is not None

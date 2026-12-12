@@ -365,7 +365,7 @@ class ClassRules(Rules):
         """실체화의 두 끝 종류를 본다(from 쪽부터). 알릴 것이 없으면 None. 상속으로 바꾸라는 말은 두 끝이 같은 종류이고, 바꿔도
         고리가 생기지 않을 때만 한다(parents는 오류 없는 상속 — to가 이미 from을 상속하면 고리가 된다)."""
         def blocked() -> Optional[str]:
-            """이 실체화를 상속으로 바꾸면 안 되는 까닭 — 같은 상속이 이미 있거나(겹쳐 그린다), to가 이미 from을 상속한다(고리)."""
+            """이 실체화를 상속으로 바꾸면 안 되는 이유 — 같은 상속이 이미 있거나(겹쳐 그린다), to가 이미 from을 상속한다(고리)."""
             if rel.target in parents.get(rel.source, ()):
                 return "a generalization with the same from and to already exists"
             if parent_path(parents, rel.target, rel.source) is not None:

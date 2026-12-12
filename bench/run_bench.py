@@ -657,7 +657,7 @@ def main() -> None:
     rows = []
     base.mkdir(parents=True, exist_ok=True)
     pool = cf.ThreadPoolExecutor(max_workers=args.workers)
-    # 멈출 까닭. 신호 처리기와 결과 쓰기가 적고, 메인 루프가 정해진 자리에서 보고 멈춘다. failed는 results.csv를 닫지 못한 것
+    # 멈출 이유. 신호 처리기와 결과 쓰기가 적고, 메인 루프가 정해진 자리에서 보고 멈춘다. failed는 results.csv를 닫지 못한 것
     stop = {"why": None, "failed": False}
 
     def on_stop(signum, frame):
