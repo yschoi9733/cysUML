@@ -343,7 +343,7 @@ class _Plan:
     def offer(self, path: str, what: str, options: list[tuple[str, str, Union[Edge, list[Edge]], str]], maybe: bool,
               together: str = "") -> str:
         """options는 (뒤에 말이 이어지는 꼴, 끝맺는 꼴, 그 말대로 바꾼 관계 — 여럿이면 다 되어야 한다, 그 바꿈을 부르는 말 — 의존·일반화 등) — 다른 뜻의
-        바꿈이다. 문제가 없는 것만 권하고 그 관계를 계획에 더한다. 막힌 바꿈은 까닭을 적는다 — 적지 않으면 그 바꿈도 된다고 읽힌다.
+        바꿈이다. 문제가 없는 것만 권하고 그 관계를 계획에 더한다. 막힌 바꿈은 이유를 적는다 — 적지 않으면 그 바꿈도 된다고 읽힌다.
         maybe면 권하는 말이 뜻에 따른 것이라(…이면 바꾼다) 끝에 아니면 지우라는 말을 붙인다. what은 이 관계를 부르는
         말(관계·연관·일반화)이다. together는 모든 바꿈이 될 때 하나로 묶어 쓰는 말(뒤에 말이 이어지는 꼴)이다."""
         drop = f"delete this {what}"
@@ -352,7 +352,7 @@ class _Plan:
 
         def problem(o) -> Optional[str]:
             found = list(dict.fromkeys(p for p in map(self.clash, edges(o)) if p))
-            # 두 방향(_either)이 다 막혔으면 거꾸로의 까닭도 적는다 — 하나만 적으면 뒤집으면 되는 것으로 읽힌다
+            # 두 방향(_either)이 다 막혔으면 거꾸로의 이유도 적는다 — 하나만 적으면 뒤집으면 되는 것으로 읽힌다
             return None if not found else found[0] if len(found) == 1 else f"{found[0]}; with from and to swapped, {found[1]}"
 
         problems = [problem(o) for o in options]
@@ -360,7 +360,7 @@ class _Plan:
         for o in good:
             for edge in edges(o):
                 self.add(edge, path)
-        if not good:  # 바꿈이 여럿이면 저마다 막힌 까닭을 이름과 함께 적는다
+        if not good:  # 바꿈이 여럿이면 저마다 막힌 이유를 이름과 함께 적는다
             if len(options) == 1:
                 return f"{sentence(problems[0])}. {sentence(drop)}"
             return "".join(f"{sentence(o[3])} is not an option ({p}). " for o, p in zip(options, problems)) + sentence(drop)
@@ -405,7 +405,7 @@ ACTOR_TO_USE_CASE = "Connect an actor and a use case with an association without
 def _either(plan: _Plan, clause: str, edge: Edge, name: str, side: str, extra: str = "") -> tuple[str, str, list[Edge], str]:
     """방향이 없는 연관을 방향이 있는 관계(edge — from·to는 연관 그대로)로 바꾸라는 바꿈 하나(_Plan.offer의 options 꼴). side는
     from이 무엇인지(포함하는 쪽·자식 등)이고, extra는 같은 괄호에 덧붙일 말이다. 뜻에 맞게 from·to를 바꿔도 되게 두 방향을 다 계획으로 보고, 한 방향만 되면 어느 쪽인지
-    적는다. 두 방향 다 막히면 offer가 막힌 까닭을 적는다."""
+    적는다. 두 방향 다 막히면 offer가 막힌 이유를 적는다."""
     kind, a, b, stereotype = edge
     back = (kind, b, a, stereotype)
     ahead, behind = plan.clash(edge), plan.clash(back)
@@ -415,7 +415,7 @@ def _either(plan: _Plan, clause: str, edge: Edge, name: str, side: str, extra: s
         return f"{clause} (from is the {side}{extra} — do not swap from and to: {behind})", "", [edge], name
     if behind is None:
         return f"{clause} (from is the {side}{extra} — not as given; swap from and to: {ahead})", "", [back], name
-    return clause, "", [edge, back], name  # offer가 두 방향의 막힌 까닭을 함께 적는다
+    return clause, "", [edge, back], name  # offer가 두 방향의 막힌 이유를 함께 적는다
 
 
 def _explain(plan: _Plan, fault: str, path: str, rel: B.Relation, s: str, t: str,

@@ -16,7 +16,7 @@ from run_bench import FIELDS, build_row, is_measured, load_problem, run_dir_for,
 
 
 class Kept(Exception):
-    """다시 읽지 않고 원래 줄을 둘 까닭."""
+    """다시 읽지 않고 원래 줄을 둘 이유."""
 
 
 def rescore_row(tag_dir: Path, r: dict) -> dict:

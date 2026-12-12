@@ -489,7 +489,7 @@ REFUND = inside("sys", "use_case", "환불한다", 480, 160)
       rel("generalization", "주문한다", "결제한다", stereotype="extend")],
      "Generalization is not an option (as a generalization, it would form a cycle ('주문한다' → '결제한다' → '환불한다' → "
      "'주문한다')). If it is an «extend», change kind to 'dependency'; otherwise delete this relation"),
-    # 막힌 까닭을 모두 적는다
+    # 막힌 이유를 모두 적는다
     ([rel("generalization", "결제한다", "주문한다"), rel("dependency", "주문한다", "결제한다", stereotype="include"),
       rel("generalization", "주문한다", "결제한다", stereotype="include")],
      "Dependency is not an option (a dependency with stereotype «include» and the same from and to already exists). Generalization is not "
